@@ -83,6 +83,8 @@ a{color:var(--accent)}
   .ym-table tr:last-child{border-bottom:none}
   .ym-table td{padding:0;border:none}
   .ym-table td.when{display:none}
+  .ym-table td.when.seen{display:block;grid-column:1 / -1}
+  .ym-table td.when.seen::before{content:"마지막 접속일 ";color:var(--txt-faint);font-family:var(--sans)}
   .ym-table td:last-child{grid-column:1 / -1}
   .ym-table td:last-child:has(.acts:empty){display:none}
   .ym-table .acts{justify-content:flex-start}

@@ -61,6 +61,19 @@ export async function currentUser(req, { fresh = false, fetcher = fetch, now = D
   return user;
 }
 
+// Identity 관리 API 호출(회원 목록·권한·접속일 기록). 관리용 토큰은 Function 안에서만 쓴다.
+export async function adminCall(identity, path, options = {}, fetcher = fetch) {
+  const response = await call(`${identity.url}${path}`, {
+    ...options,
+    headers: { Authorization: `Bearer ${identity.token}`, "Content-Type": "application/json" },
+  }, fetcher);
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(detail.msg || `Identity 요청 실패 (HTTP ${response.status})`), { status: response.status });
+  }
+  return response;
+}
+
 export function forget() {
   remembered.clear();
 }

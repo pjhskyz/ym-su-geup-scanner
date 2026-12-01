@@ -6,22 +6,10 @@
 // 권한은 Netlify Identity 사용자 정보의 app_metadata.roles 에 저장되고,
 // _redirects 의 Role 조건이 이 값을 보고 화면과 자료를 열어 준다.
 import L from "../../auth/auth_logic.js";
-import { call, crossOrigin, currentUser, identityOf, json } from "../lib/identity.mjs";
+import { adminCall as admin, crossOrigin, currentUser, identityOf, json } from "../lib/identity.mjs";
 
 const PER_PAGE = 100;
 const MAX_PAGES = 20;
-
-async function admin(identity, path, options = {}) {
-  const response = await call(`${identity.url}${path}`, {
-    ...options,
-    headers: { Authorization: `Bearer ${identity.token}`, "Content-Type": "application/json" },
-  });
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(detail.msg || `Identity 요청 실패 (HTTP ${response.status})`), { status: response.status });
-  }
-  return response;
-}
 
 async function listAll(identity) {
   const users = [];

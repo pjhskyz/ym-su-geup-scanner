@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { crossOrigin, currentUser, forget, identityOf, tokenOf } from "./netlify/lib/identity.mjs";
 import members from "./netlify/functions/members.mjs";
 import kisNight from "./netlify/functions/kis-night.mjs";
+import seen from "./netlify/functions/seen.mjs";
 
 const SITE = "https://scanner.example";
 const ROY = "3f2b1c9e-7a44-4c1d-9b0e-5d6f7a8b9c0d";
@@ -179,6 +180,106 @@ test("회원 Function: 관리용 토큰이 없으면 503 으로 알린다", asyn
     const response = await members(request("/.netlify/functions/members", { token: jwt(ROY) }));
     assert.equal(response.status, 503);
     assert.match((await response.json()).error, /Identity/);
+  } finally {
+    identity.restore();
+  }
+});
+
+test("접속일 Function: 로그인 전·승인 대기·다른 사이트·GET 은 기록하지 않는다", async () => {
+  const users = people();
+  const identity = fakeIdentity(users);
+  const post = options => seen(request("/.netlify/functions/seen", { method: "POST", origin: SITE, ...options }));
+  try {
+    assert.equal((await post({})).status, 401);
+    assert.equal((await post({ token: jwt(STAFF) })).status, 401, "승인 대기 계정");
+    assert.equal((await post({ token: jwt(ROY), origin: "https://evil.example" })).status, 403);
+    assert.equal((await seen(request("/.netlify/functions/seen", { token: jwt(ROY) }))).status, 405);
+    assert.ok(!identity.calls.some(call => call.startsWith("PUT")), "어떤 경우에도 쓰지 않는다");
+    assert.equal(users[ROY].user_metadata, undefined);
+  } finally {
+    identity.restore();
+  }
+});
+
+test("접속일 Function: 하루에 한 번만 적고 권한·이름은 건드리지 않는다", async () => {
+  const users = people();
+  users[STAFF].app_metadata.roles = ["member"];
+  users[STAFF].user_metadata = { full_name: "직원", avatar_url: "https://x/p.png" };
+  const identity = fakeIdentity(users);
+  const post = () => seen(request("/.netlify/functions/seen", { method: "POST", origin: SITE, cookie: `nf_jwt=${jwt(STAFF)}` }));
+  const puts = () => identity.calls.filter(call => call.startsWith("PUT")).length;
+  try {
+    const first = await (await post()).json();
+    assert.equal(first.updated, true);
+    assert.match(first.day, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(puts(), 1);
+    const stored = users[STAFF].user_metadata;
+    assert.ok(Math.abs(Date.parse(stored.last_seen) - Date.now()) < 5000);
+    assert.deepEqual({ ...stored, last_seen: null }, { full_name: "직원", avatar_url: "https://x/p.png", last_seen: null });
+    assert.deepEqual(users[STAFF].app_metadata, { provider: "google", roles: ["member"] });
+
+    const again = await (await post()).json();
+    assert.equal(again.updated, false, "같은 날 다시 열어도 또 적지 않는다");
+    assert.equal(puts(), 1);
+
+    users[STAFF].user_metadata.last_seen = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
+    assert.equal((await (await post()).json()).updated, true, "날짜가 바뀌면 다시 적는다");
+    assert.equal(puts(), 2);
+    assert.deepEqual(users[ROY].user_metadata, undefined, "다른 사람의 기록은 건드리지 않는다");
+  } finally {
+    identity.restore();
+  }
+});
+
+test("접속일 Function: 기록하다 권한 정보가 지워지면 되돌리고 실패로 알린다", async () => {
+  const users = people();
+  users[STAFF].app_metadata.roles = ["member"];
+  const identity = fakeIdentity(users);
+  const realFetch = globalThis.fetch; // fakeIdentity 가 바꿔 둔 가짜
+  globalThis.fetch = async (url, options = {}) => {
+    const response = await realFetch(url, options);
+    // Identity 가 예상과 달리 user_metadata 만 보낸 요청에서 app_metadata 를 비워 버리는 상황
+    if (options.method === "PUT" && JSON.parse(options.body).user_metadata) users[STAFF] = { ...users[STAFF], app_metadata: {} };
+    return options.method === "PUT" ? new Response(JSON.stringify(users[STAFF]), { status: 200 }) : response;
+  };
+  try {
+    const response = await seen(request("/.netlify/functions/seen", { method: "POST", origin: SITE, token: jwt(STAFF) }));
+    assert.equal(response.status, 500);
+    assert.deepEqual(users[STAFF].app_metadata, { provider: "google", roles: ["member"] }, "권한을 원래대로 되돌린다");
+  } finally {
+    identity.restore();
+  }
+});
+
+test("접속일 Function: 관리자가 같은 순간 권한을 바꾼 경우에는 그 변경을 되돌리지 않는다", async () => {
+  const users = people();
+  users[STAFF].app_metadata.roles = ["member"];
+  const identity = fakeIdentity(users);
+  const faked = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.method === "PUT") users[STAFF].app_metadata = { provider: "google", roles: [] }; // 직전에 승인 해제됨
+    return faked(url, options);
+  };
+  try {
+    const response = await seen(request("/.netlify/functions/seen", { method: "POST", origin: SITE, token: jwt(STAFF) }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(users[STAFF].app_metadata.roles, [], "승인 해제가 유지된다");
+    assert.equal(identity.calls.filter(call => call.startsWith("PUT")).length, 1);
+  } finally {
+    identity.restore();
+  }
+});
+
+test("회원 Function: 목록에 마지막 접속일을 싣는다(관리자만 받는다)", async () => {
+  const users = people();
+  users[STAFF].app_metadata.roles = ["member"];
+  users[STAFF].user_metadata = { last_seen: "2026-12-01T23:44:00.000Z" };
+  const identity = fakeIdentity(users);
+  try {
+    const list = await (await members(request("/.netlify/functions/members", { token: jwt(ROY) }))).json();
+    assert.equal(list.members.find(item => item.email === "staff@x.com").lastSeenAt, "2026-12-01T23:44:00.000Z");
+    assert.equal(list.members.find(item => item.email === "roy@x.com").lastSeenAt, null);
+    assert.equal((await members(request("/.netlify/functions/members", { token: jwt(STAFF) }))).status, 403, "일반 회원은 목록을 받지 못한다");
   } finally {
     identity.restore();
   }

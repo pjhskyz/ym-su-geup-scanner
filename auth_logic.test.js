@@ -93,9 +93,32 @@ test('회원 목록: 필요한 항목만 추리고 대기 → 관리자 → 회�
   assert.deepEqual(list.map(item => item.email), ['new1@x.com', 'new2@x.com', 'roy@x.com', 'a@x.com', 'b@x.com']);
   assert.deepEqual(list.map(item => item.status), ['pending', 'pending', 'admin', 'member', 'member']);
   assert.deepEqual(L.counts(list), { pending: 2, member: 2, admin: 1, total: 5 });
-  assert.deepEqual(Object.keys(list[2]).sort(), ['createdAt', 'email', 'id', 'name', 'picture', 'provider', 'roles', 'status']);
+  assert.deepEqual(Object.keys(list[2]).sort(), ['createdAt', 'email', 'id', 'lastSeenAt', 'name', 'picture', 'provider', 'roles', 'status']);
   assert.equal(list[1].name, '둘');
   assert.equal(list[1].provider, 'google');
+});
+
+test('마지막 접속일: 한국 시간 날짜와 표시 문구', () => {
+  assert.equal(L.dayKST('2026-12-01T14:59:59Z'), '2026-12-01');
+  assert.equal(L.dayKST('2026-12-01T15:00:00Z'), '2026-12-02', '한국 시간 자정에 날짜가 바뀐다');
+  assert.equal(L.dayKST(Date.parse('2026-12-01T23:44:00Z')), '2026-12-02');
+  for (const bad of [null, undefined, '', 'nope', {}, NaN]) assert.equal(L.dayKST(bad), null);
+
+  const now = Date.parse('2026-12-02T00:10:00Z'); // 한국 시간 12/2 09:10
+  assert.equal(L.seenLabel('2026-12-01T23:44:00Z', now), '2026-12-02 (오늘)');
+  assert.equal(L.seenLabel('2026-12-01T03:00:00Z', now), '2026-12-01 (어제)');
+  assert.equal(L.seenLabel('2026-11-27T03:00:00Z', now), '2026-11-27 (5일 전)');
+  assert.equal(L.seenLabel(null, now), '—');
+  assert.equal(L.seenLabel('nope', now), '—');
+  assert.equal(L.seenLabel('2026-12-03T03:00:00Z', now), '2026-12-03 (오늘)', '시계 차이로 미래 값이 와도 음수로 표시하지 않는다');
+});
+
+test('회원 정보의 마지막 접속일: 시각으로 읽히는 값만 내보낸다', () => {
+  const user = seen => L.publicUser({ id: 'a', email: 'a@x.com', user_metadata: { full_name: '가', last_seen: seen } });
+  assert.equal(user('2026-12-01T23:44:00.000Z').lastSeenAt, '2026-12-01T23:44:00.000Z');
+  assert.equal(user('어제').lastSeenAt, null);
+  assert.equal(user(undefined).lastSeenAt, null);
+  assert.equal(L.publicUser({ id: 'a' }).lastSeenAt, null);
 });
 
 test('요청 헤더 읽기: 쿠키와 Bearer', () => {

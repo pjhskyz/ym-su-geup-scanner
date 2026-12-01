@@ -105,6 +105,8 @@
       picture: text(meta.avatar_url),
       provider: text(app.provider),
       createdAt: text(raw.created_at),
+      // 마지막 접속일: seen Function 이 하루 한 번 적어 두는 값. 회원 목록(관리자 전용)에만 내보낸다.
+      lastSeenAt: dayKST(meta.last_seen) ? meta.last_seen : null,
       roles,
       status: statusOf(roles),
     };
@@ -156,6 +158,22 @@
     return path;
   }
 
+  // 한국 시간 기준 날짜(YYYY-MM-DD). 시각으로 읽을 수 없는 값이면 null.
+  function dayKST(value) {
+    const time = typeof value === 'number' ? value : Date.parse(typeof value === 'string' ? value : '');
+    if (!Number.isFinite(time)) return null;
+    return new Date(time + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
+  // 마지막 접속일 표시: "2026-12-02 (오늘)", "(어제)", "(5일 전)". 기록이 없으면 "—".
+  function seenLabel(value, now) {
+    const day = dayKST(value);
+    const today = dayKST(now);
+    if (!day || !today) return '—';
+    const gap = Math.round((Date.parse(today) - Date.parse(day)) / 86400000);
+    return `${day} (${gap <= 0 ? '오늘' : gap === 1 ? '어제' : gap + '일 전'})`;
+  }
+
   function dateLabel(value) {
     const time = Date.parse(value || '');
     if (!Number.isFinite(time)) return '—';
@@ -168,6 +186,6 @@
     MEMBER, ADMIN, ACTIONS,
     isUuid, decodeJwt, rolesOf, isAdmin, canView, statusOf, access, needsRefresh, parseCallback,
     nextRoles, refusal, publicUser, sortMembers, counts,
-    cookieValue, bearer, safeNext, dateLabel,
+    cookieValue, bearer, safeNext, dateLabel, dayKST, seenLabel,
   };
 });

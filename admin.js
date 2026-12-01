@@ -86,7 +86,8 @@
     if (!mine) for (const spec of BUTTONS[member.status] || []) acts.append(actionButton(member, spec));
     const cell = element('td');
     cell.append(acts);
-    line.append(status, who, element('td', 'when', L.dateLabel(member.createdAt)), cell);
+    const seen = element('td', 'when seen', L.seenLabel(member.lastSeenAt, Date.now()));
+    line.append(status, who, element('td', 'when', L.dateLabel(member.createdAt)), seen, cell);
     return line;
   }
 

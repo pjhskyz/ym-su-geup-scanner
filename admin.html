@@ -34,7 +34,7 @@
   <div class="ym-note" id="ymNotice" hidden role="status"></div>
   <div class="ym-tablebox">
     <table class="ym-table">
-      <thead><tr><th>상태</th><th>계정</th><th>가입 요청</th><th style="text-align:right">처리</th></tr></thead>
+      <thead><tr><th>상태</th><th>계정</th><th>가입 요청</th><th title="승인된 회원이 화면을 연 마지막 날(한국 시간). 관리자에게만 보입니다.">마지막 접속일</th><th style="text-align:right">처리</th></tr></thead>
       <tbody id="ymRows"></tbody>
     </table>
     <div class="ym-empty" id="ymEmpty">불러오는 중입니다…</div>
@@ -42,7 +42,8 @@
   <div class="ym-help">
     · 승인하면 상대방의 대기 화면이 1분 안에 자동으로 넘어갑니다(<b>승인되었는지 확인</b>을 누르면 바로).<br>
     · 승인 해제·삭제는 이미 로그인해 있는 기기에는 최대 1시간 뒤에 적용됩니다.<br>
-    · 거절(삭제)한 계정도 다시 로그인하면 새 요청으로 올라옵니다.
+    · 거절(삭제)한 계정도 다시 로그인하면 새 요청으로 올라옵니다.<br>
+    · <b>마지막 접속일</b>은 승인된 회원이 스캐너 화면을 연 마지막 날이며 관리자에게만 보입니다. 이 기능을 넣은 뒤의 접속부터 기록됩니다.
   </div>
 </main>
 <script src="/auth/auth_logic.js"></script>
