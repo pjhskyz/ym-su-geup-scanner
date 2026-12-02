@@ -1,0 +1,139 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const L = require('./brief_logic.js');
+
+const sample = () => JSON.parse(fs.readFileSync('./briefs/2026-12-02.json', 'utf8'));
+
+test('표시 형식: 부호·방향·숫자·날짜', () => {
+  assert.equal(L.signed(1.234), '+1.23%');
+  assert.equal(L.signed(-13.1, 1, 'bp'), '-13.1bp');
+  assert.equal(L.signed(0), '0.00%');
+  assert.equal(L.signed(null), '—');
+  assert.equal(L.direction(0.1), 'up');
+  assert.equal(L.direction(-0.1), 'down');
+  assert.equal(L.direction(undefined), 'flat');
+  assert.equal(L.number(7404.2), '7,404.20');
+  assert.equal(L.number(5.054, 3), '5.054');
+  assert.equal(L.number(NaN), '—');
+  assert.equal(L.dateLabel('2026-12-02'), '2026-12-02 (수)');
+  assert.equal(L.dateLabel('2026-02-30'), '—');
+  assert.equal(L.shortDate('2026-12-01'), '12/1');
+  assert.equal(L.isDate('2026-12-01'), true);
+  assert.equal(L.isDate('20261201'), false);
+});
+
+test('순매수 금액은 억 원 단위로 줄여 쓴다', () => {
+  assert.equal(L.eok(7429897000), '+74억');
+  assert.equal(L.eok(-593400000000), '-5,934억');
+  assert.equal(L.eok(40000000), '+0.4억');
+  assert.equal(L.eok(999000000), '+10억');
+  assert.equal(L.eok(-590000000), '-5.9억');
+  assert.equal(L.eok(0), '0.0억');
+  assert.equal(L.eok(undefined), '—');
+});
+
+test('막대 길이는 가장 큰 절댓값을 100으로 본다', () => {
+  assert.equal(L.maxAbs([2.28, -1.37, null]), 2.28);
+  assert.equal(L.barWidth(-1.14, 2.28), 50);
+  assert.equal(L.barWidth(5, 2.28), 100);
+  assert.equal(L.barWidth(1, 0), 0);
+  assert.equal(L.barWidth(null, 2), 0);
+});
+
+test('목록: 최근 날짜가 앞에 오고, 없는 날짜를 고르면 최근 것을 연다', () => {
+  const items = [{id: '2026-12-01', date: '2026-12-01'}, {id: '2026-12-03', date: '2026-12-03'}, {id: 'x', date: 'bad'}, null, {id: '2026-12-02', date: '2026-12-02'}];
+  assert.deepEqual(L.sortIndex(items).map(i => i.id), ['2026-12-03', '2026-12-02', '2026-12-01']);
+  assert.equal(L.pick(items, '2026-12-02').id, '2026-12-02');
+  assert.equal(L.pick(items, '2026-11-30').id, '2026-12-03');
+  assert.equal(L.pick([], 'a'), null);
+  assert.equal(L.pick(undefined), null);
+});
+
+test('링크는 https 주소만 통과한다', () => {
+  assert.equal(L.httpLink('https://www.bls.gov/news.release/jolts.nr0.htm'), 'https://www.bls.gov/news.release/jolts.nr0.htm');
+  assert.equal(L.httpLink('http://example.com'), '');
+  assert.equal(L.httpLink('javascript:alert(1)'), '');
+  assert.equal(L.httpLink('https://a.com/"onclick="x'), '');
+  assert.equal(L.httpLink(null), '');
+});
+
+test('12/2 견본은 작성 규칙을 모두 지킨다', () => {
+  const brief = sample();
+  assert.deepEqual(L.validate(brief), []);
+  assert.equal(brief.summary.length, 3);
+  assert.equal(brief.sectors.rows.length, 11);
+  assert.ok(brief.movers.up.length <= 8 && brief.movers.down.length <= 8);
+  assert.ok(brief.korea.themes.every(t => t.stocks.length && t.check));
+});
+
+test('견본의 숫자가 서로 맞는다', () => {
+  const brief = sample();
+  const fig = id => brief.figures.find(f => f.id === id);
+  // 등락률은 종가와 전일 대비 변화에서 다시 계산한 값과 같아야 한다.
+  ['spx', 'ixic', 'dji', 'rut', 'sox', 'vix', 'dxy', 'wti'].forEach(id => {
+    const f = fig(id), previous = f.value - f.change;
+    assert.ok(Math.abs(f.change / previous * 100 - f.pct) < 0.02, id);
+  });
+  assert.ok(Math.abs((5.054 - 4.923) * 100 - fig('tnx').change) < 0.05);
+  // 테마 묶음 등락률은 종목 등락률의 단순 평균이다.
+  brief.themes.rows.forEach(r => {
+    const mean = r.members.reduce((sum, m) => sum + m[1], 0) / r.members.length;
+    assert.ok(Math.abs(mean - r.d1) < 0.006, r.name);
+  });
+  // 업종은 등락률 순, 특징주는 등락 폭 순으로 놓는다.
+  const d1 = brief.sectors.rows.map(r => r.d1);
+  assert.deepEqual(d1, d1.slice().sort((a, b) => b - a));
+  assert.deepEqual(brief.movers.up.map(m => m.pct), brief.movers.up.map(m => m.pct).sort((a, b) => b - a));
+  assert.deepEqual(brief.movers.down.map(m => m.pct), brief.movers.down.map(m => m.pct).sort((a, b) => a - b));
+});
+
+test('견본의 한국 종목은 테마 목록 파일에 있는 종목이다', () => {
+  const brief = sample();
+  const themes = JSON.parse(fs.readFileSync('./brief_themes.json', 'utf8')).themes;
+  const byId = Object.fromEntries(themes.map(t => [t.id, t]));
+  brief.korea.themes.forEach(t => {
+    assert.ok(byId[t.id], t.id);
+    assert.deepEqual(t.stocks.map(s => s.code), byId[t.id].stocks.map(s => s.code));
+    assert.equal(t.name, byId[t.id].name);
+  });
+  themes.forEach(t => t.stocks.forEach(s => { assert.match(s.code, /^[0-9A-Z]{6}$/); assert.ok(L.BASES[s.basis]); }));
+});
+
+test('목록 파일은 본문 파일과 맞는다', () => {
+  const index = JSON.parse(fs.readFileSync('./briefs/index.json', 'utf8'));
+  L.sortIndex(index.items).forEach(item => {
+    const brief = JSON.parse(fs.readFileSync(`./briefs/${item.id}.json`, 'utf8'));
+    assert.equal(brief.id, item.id);
+    assert.equal(brief.report_date, item.date);
+    assert.equal(brief.title, item.title);
+  });
+});
+
+test('규칙 위반을 잡아낸다', () => {
+  const has = (brief, word) => assert.ok(L.validate(brief).some(p => p.includes(word)), word + ' / ' + L.validate(brief).join(' | '));
+  let b = sample(); b.summary.pop(); has(b, '30초 요약은 3줄');
+  b = sample(); delete b.summary[0].kind; has(b, '사실/언론 해석/추론 표시');
+  b = sample(); b.sectors.rows.pop(); has(b, '11개');
+  b = sample(); b.movers.up.push({...b.movers.up[0]}); has(b, '최대 8개');
+  b = sample(); b.movers.down[0].pct = 1.2; has(b, '부호가 다릅니다');
+  b = sample(); b.movers.up[0].why = ''; has(b, '촉매 미확인');
+  b = sample(); b.korea.themes[0].check = ''; has(b, '확인 조건');
+  b = sample(); b.korea.themes[0].stocks[0].basis = 'direct'; has(b, '근거 링크');
+  b = sample(); b.korea.themes[0].stocks[0].code = '12'; has(b, '종목코드');
+  b = sample(); b.figures[0].value = null; has(b, '값이 없습니다');
+  b = sample(); b.unverified = []; has(b, '"미확인" 목록이 비어');
+  b = sample(); b.news.topics[0].link = 'http://insecure.example'; has(b, '링크 주소');
+  b = sample(); b.us_trade_date = '2026-12-02'; has(b, '앞서야');
+  b = sample(); b.summary[0].text = '전력기기 비중 확대 의견을 유지합니다.'; has(b, '매수·매도 의견');
+  b = sample(); b.news.market[0].body = 'HD현대일렉트릭 목표가 상향.'; has(b, '매수·매도 의견');
+  b = sample(); b.summary[1].text = '07:14:33에 작성을 마쳤습니다.'; has(b, '작업 과정의 흔적');
+  b = sample(); b.etf.lines[0].text = 'monitor.py 실행 결과 기준입니다.'; has(b, '작업 과정의 흔적');
+  assert.deepEqual(L.validate(null), ['브리핑 자료가 비어 있습니다.']);
+});
+
+test('순매수·순매도 같은 일반 서술은 의견으로 보지 않는다', () => {
+  const b = sample();
+  b.summary[0].text = '외국인은 삼성전자를 순매수했고 기관은 순매도했습니다. 발표 시각은 22:15입니다.';
+  assert.deepEqual(L.validate(b), []);
+});

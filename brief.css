@@ -1,0 +1,125 @@
+/* 모닝 브리핑 화면. 공통 틀(.rs-panel, .rs-card, .rs-table 등)은 research.css 것을 쓴다. */
+.mb{max-width:1280px}
+.mb-date{background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:7px;padding:6px 10px;font-family:var(--mono);font-size:12px}
+.mb-problem{color:var(--gold)!important;border-color:rgba(255,176,32,.4)!important;cursor:help}
+
+.mb-hero{background:linear-gradient(135deg,rgba(31,209,163,.08),rgba(61,139,255,.06));border:1px solid var(--line2);border-radius:12px;padding:16px 18px}
+.mb-hero-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--txt-dim)}
+.mb-hero-top span{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:3px 8px}
+.mb-hero-top .mb-sample{background:var(--gold-dim);border-color:rgba(255,176,32,.45);color:var(--gold);font-weight:600}
+.mb-hero h2{font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-.5px;margin:10px 0 12px;word-break:keep-all}
+.mb-legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mb-legend small{font-size:11px;color:var(--txt-faint);line-height:1.5;flex:1 1 260px}
+
+.mb-tag,.mb-wait{display:inline-block;font-size:10.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;margin-right:6px;white-space:nowrap;vertical-align:1px}
+.mb-fact{background:rgba(31,209,163,.14);color:var(--accent)}
+.mb-press{background:var(--gold-dim);color:var(--gold)}
+.mb-infer{background:rgba(176,140,255,.16);color:#b08cff}
+.mb-wait{background:transparent;color:var(--txt-dim);border:1px dashed var(--line2);cursor:help}
+
+.mb-panel h2{display:flex;align-items:center;gap:8px;font-size:15px}
+.mb-no{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font-family:var(--mono);font-size:11px;color:var(--txt-dim)}
+.mb-nono .mb-no{display:none}
+.mb-panel .rs-panel-head p{max-width:860px}
+.mb-sub{font-size:11.5px;font-weight:600;color:var(--txt-dim);margin:2px 0 8px;letter-spacing:.2px}
+
+.mb-summary{list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:mb}
+.mb-summary li{display:flex;align-items:flex-start;gap:4px;font-size:14px;line-height:1.75;word-break:keep-all}
+.mb-summary li .mb-tag{margin-top:6px;flex:none}
+.mb-etf{margin-bottom:12px}
+.mb-etf li{font-size:13px}
+
+.mb-figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.mb-fig-k{font-size:11.5px;color:var(--txt-dim);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.mb-fig-k .mb-wait{margin-right:0;font-size:9.5px}
+.mb-fig-v{font-family:var(--mono);font-size:20px;font-weight:600;margin-top:6px;letter-spacing:-.5px}
+.mb-fig-c{font-family:var(--mono);font-size:12px;margin-top:2px}
+.mb-fig-n{font-size:10.5px;color:var(--txt-faint);margin-top:6px;line-height:1.45;word-break:keep-all}
+
+.mb-bars{display:flex;flex-direction:column;gap:5px}
+.mb-bar-row{display:grid;grid-template-columns:118px minmax(60px,1fr) 62px 54px 54px;gap:8px;align-items:center;font-size:12px}
+.mb-bar-head{font-size:10.5px;color:var(--txt-faint);text-align:right}
+.mb-bar-name small{font-family:var(--mono);font-size:10px;color:var(--txt-faint);margin-left:5px}
+.mb-bar{display:grid;grid-template-columns:1fr 1fr;height:14px;background:var(--panel);border-radius:3px;position:relative}
+.mb-bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line2)}
+.mb-bar-half{display:flex}.mb-bar-half.mb-neg{justify-content:flex-end}
+.mb-bar-half i{display:block;height:100%;border-radius:2px}
+.mb-neg i{background:var(--down)}.mb-pos i{background:var(--up)}
+.mb-bar-v,.mb-bar-s{font-family:var(--mono);text-align:right}
+.mb-bar-s{font-size:11px;opacity:.85}
+.mb-bar-market{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line2)}
+.mb-bar-market .mb-bar-name{color:var(--txt-dim)}
+
+.mb-themes{display:flex;flex-direction:column;gap:9px}
+.mb-theme-top{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
+.mb-theme-top span{font-family:var(--mono);font-weight:600}
+.mb-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.mb-chips>span{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.mb-etfs>span{font-family:var(--sans);font-size:11px}.mb-etfs small{font-family:var(--mono);color:var(--txt-faint)}
+.mb-etf-title{margin-top:16px}
+
+.mb-kr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mb-kr h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.mb-kr p{font-size:12.5px;line-height:1.7;color:var(--txt-dim);word-break:keep-all}
+.mb-kr em,.mb-news-react em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--txt-faint);border:1px solid var(--line2);border-radius:4px;padding:2px 6px;margin-right:6px;white-space:nowrap}
+.mb-kr-table{margin:9px 0;border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.mb-kr-table .rs-table{min-width:0}
+.mb-kr-table .rs-table th{position:static}
+.mb-stock{background:none;border:0;color:var(--txt);font:inherit;font-weight:500;cursor:pointer;padding:0;text-align:left}
+.mb-stock:hover{color:var(--accent);text-decoration:underline}
+.mb-kr .mb-link,.mb-direct{font-size:10px;margin-left:5px;color:var(--accent)}
+.mb-kr-check{margin-top:6px;color:var(--txt)!important}
+.mb-kr-basis{margin-top:8px;font-size:10.5px!important;color:var(--txt-faint)!important}
+
+.mb-mover{padding:9px 0;border-top:1px solid var(--line)}
+.mb-sub+.mb-mover{border-top:0;padding-top:2px}
+.mb-mover-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mb-mover-name b{font-size:13px;font-weight:600}
+.mb-mover-name small{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);margin-left:6px}
+.mb-mover-num{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:12px;white-space:nowrap}
+.mb-mover-num>span:first-child{color:var(--txt-dim)}
+.mb-mover-num small{font-size:10.5px;color:var(--txt-faint)}
+.mb-mover p{font-size:12px;line-height:1.65;color:var(--txt-dim);margin-top:4px;word-break:keep-all}
+
+.mb-news{padding:10px 0;border-top:1px solid var(--line)}
+.mb-sub+.mb-news{border-top:0;padding-top:2px}
+.mb-news h3{font-size:13.5px;font-weight:600;line-height:1.5;word-break:keep-all}
+.mb-news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0;font-size:11px;color:var(--txt-faint)}
+.mb-news-meta .mb-tag,.mb-news-meta .mb-wait{margin-right:0}
+.mb-news p{font-size:12.5px;line-height:1.7;color:var(--txt-dim);word-break:keep-all}
+.mb-news-react{margin-top:5px}
+.mb-link{color:var(--accent);text-decoration:none;font-size:11px}
+.mb-link:hover{text-decoration:underline}
+
+.mb-cal,.mb-list{list-style:none;display:flex;flex-direction:column}
+.mb-cal li{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.mb-cal li:first-child{border-top:0}
+.mb-cal b{font-family:var(--mono);font-weight:500;color:var(--txt)}
+.mb-cal small{font-size:10.5px;color:var(--txt-faint)}
+.mb-list li{padding:7px 0 7px 14px;border-top:1px solid var(--line);font-size:12px;line-height:1.65;color:var(--txt-dim);position:relative;word-break:keep-all}
+.mb-list li:first-child{border-top:0}
+.mb-list li::before{content:"";position:absolute;left:2px;top:15px;width:4px;height:4px;border-radius:50%;background:var(--txt-faint)}
+.mb-unv li::before{background:var(--gold)}
+.mb-src li b{display:block;font-weight:600;color:var(--txt)}
+.mb-src .mb-link{font-size:12px}
+.mb .rs-foot{margin-top:12px}
+
+@media(max-width:820px){
+  .mb-kr-grid{grid-template-columns:1fr}
+  .mb-hero h2{font-size:18px}
+}
+@media(max-width:560px){
+  .mb-figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mb-fig-v{font-size:17px}
+  .mb-bar-row{grid-template-columns:86px minmax(40px,1fr) 56px 46px 46px;gap:5px;font-size:11.5px}
+  .mb-bar-name small{display:none}
+  .mb-mover-top{flex-direction:column;gap:2px}
+  .mb-cal li{grid-template-columns:104px 1fr}
+  .mb-cal small{grid-column:2}
+  .mb-summary li{font-size:13.5px}
+  .mb-kr-table .rs-table{font-size:11.5px}
+  .mb-kr-table .rs-table th,.mb-kr-table .rs-table td{padding:6px 6px}
+  /* 좁은 화면에서는 5일 수익률 열을 접고, 긴 종목 이름은 줄을 바꾼다. */
+  .mb-kr-table .rs-table th:nth-child(3),.mb-kr-table .rs-table td:nth-child(3){display:none}
+  .mb-kr-table .rs-table td:first-child{white-space:normal;word-break:keep-all}
+}
