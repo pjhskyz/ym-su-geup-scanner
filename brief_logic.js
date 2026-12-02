@@ -96,7 +96,8 @@
       if (!isText(f.name)) add('핵심 수치: 이름이 없습니다.');
       if (!STATUSES[f.status]) add(`핵심 수치 ${f.name || ''}: 확인 상태가 없습니다.`);
       if (!isText(f.source)) add(`핵심 수치 ${f.name || ''}: 출처가 없습니다.`);
-      if (f.status === 'verified' && !isNumber(f.value)) add(`핵심 수치 ${f.name || ''}: 확인했다고 표시했는데 값이 없습니다.`);
+      if (!isNumber(f.value)) add(`핵심 수치 ${f.name || ''}: 값이 없습니다(얻지 못했으면 카드를 빼고 "확인하지 못한 것"에 적습니다).`);
+      if (f.status === 'quoted' && isText(f.source) === false) add(`핵심 수치 ${f.name || ''}: 옮겨 적은 값은 어디서 옮겼는지 적습니다.`);
     });
 
     const sectorRows = brief.sectors && Array.isArray(brief.sectors.rows) ? brief.sectors.rows : [];
@@ -107,6 +108,8 @@
     themes.forEach(t => {
       if (!isText(t.name)) add('한국 연결: 테마 이름이 없습니다.');
       if (!isText(t.check)) add(`한국 연결 ${t.name || ''}: 확인 조건이 없습니다.`);
+      if (!isText(t.us)) add(`한국 연결 ${t.name || ''}: 미국 변화 설명이 없습니다.`);
+      if (!isText(t.read) || !KINDS[t.read_kind]) add(`한국 연결 ${t.name || ''}: 한국 쪽 해설이나 사실/추론 표시가 없습니다.`);
       const stocks = Array.isArray(t.stocks) ? t.stocks : [];
       if (!stocks.length) add(`한국 연결 ${t.name || ''}: 종목이 없습니다.`);
       stocks.forEach(s => {
