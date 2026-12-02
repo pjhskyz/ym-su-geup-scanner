@@ -39,7 +39,7 @@
         <div class="mb-fig-v">${L.number(f.value, L.isNumber(f.digits) ? f.digits : 2)}${f.unit === '%' ? '%' : ''}</div>
         <div class="mb-fig-c rs-${dir}">${esc(change || '—')}</div><div class="mb-fig-n">${esc(f.note || '')}</div></div>`;
     }).join('');
-    return panel(2, '핵심 수치', '출처는 맨 아래 9번에 모았습니다.', `<div class="mb-figs">${cards}</div>`);
+    return panel(2, '핵심 수치', '출처는 맨 아래 9번에서 눌러 볼 수 있습니다.', `<div class="mb-figs">${cards}</div>`);
   }
   function sectors(b) {
     const s = b.sectors || {}, rows = s.rows || [], max = L.maxAbs(rows.map(r => r.d1));
@@ -100,10 +100,13 @@
   }
   function basis(b) {
     const unverified = (b.unverified || []).map(t => `<li>${esc(t)}</li>`).join('');
-    const sources = (b.sources || []).map(s => `<li><b>${link(s.url, s.name) || esc(s.name)}</b><span>${esc(s.what || '')}</span></li>`).join('');
+    const list = b.sources || [];
+    const sources = list.map(s => `<li><b>${link(s.url, s.name) || esc(s.name)}</b><span>${esc(s.what || '')}</span></li>`).join('');
+    // 출처 목록은 접어 두고, 누르면 펼친다. 확인하지 못한 것은 항상 보인다.
+    const fold = sources ? `<details class="mb-fold"><summary>출처 ${list.length}곳<small>눌러서 보기</small></summary><ul class="mb-list mb-src">${sources}</ul></details>` : '';
     return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">9</span>기준과 출처</h2></div></div>
-      <div class="rs-grid rs-g2"><div><div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : '<div class="rs-empty">없습니다.</div>'}</div>
-      <div><div class="mb-sub">출처</div><ul class="mb-list mb-src">${sources}</ul></div></div>
+      <div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : '<div class="rs-empty">없습니다.</div>'}
+      ${fold}
       <p class="rs-foot">이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이며 시간외 거래는 넣지 않았습니다.</p></section>`;
   }
 
