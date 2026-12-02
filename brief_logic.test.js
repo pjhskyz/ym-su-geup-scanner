@@ -122,6 +122,9 @@ test('규칙 위반을 잡아낸다', () => {
   b = sample(); b.korea.themes[0].stocks[0].basis = 'direct'; has(b, '근거 링크');
   b = sample(); b.korea.themes[0].stocks[0].code = '12'; has(b, '종목코드');
   b = sample(); b.figures[0].value = null; has(b, '값이 없습니다');
+  b = sample(); b.figures[9].value = null; has(b, '카드를 빼고');
+  b = sample(); b.korea.themes[1].us = ''; has(b, '미국 변화 설명');
+  b = sample(); b.korea.themes[1].read = ''; has(b, '한국 쪽 해설');
   b = sample(); b.unverified = []; has(b, '"미확인" 목록이 비어');
   b = sample(); b.news.topics[0].link = 'http://insecure.example'; has(b, '링크 주소');
   b = sample(); b.us_trade_date = '2026-12-02'; has(b, '앞서야');
