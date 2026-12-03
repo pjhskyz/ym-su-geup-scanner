@@ -15,6 +15,7 @@ on:
     branches: [feature/brief-quotes]
     paths:
       - 'brief_tools/collect_quotes.py'
+      - 'brief_tools/probe_naver.py'
       - '.github/workflows/brief-quotes.yml'
 
 permissions:
@@ -36,7 +37,7 @@ jobs:
       - name: Collect US closes
         env:
           US_DAY: ${{ inputs.us_day }}
-        run: python -u brief_tools/collect_quotes.py --out brief_quotes.json --us-day "$US_DAY"
+        run: python -u brief_tools/probe_naver.py && exit 1   # 임시 점검: 결과만 보고 멈춘다
       - name: Publish quotes
         run: |
           python -c "import json; d=json.load(open('brief_quotes.json')); assert d['schema_version']==1 and d['status'] in ('ok','no_session') and d['us_day']"
