@@ -1,4 +1,4 @@
-/* 모닝 브리핑: 화면과 자동 작성이 함께 쓰는 순수 함수.
+/* 모닝 브리핑·오전장 브리핑: 화면과 자동 작성이 함께 쓰는 순수 함수.
    표시 형식, 목록 정렬, 그리고 "작성 규칙을 지켰는지" 검사(validate)를 담는다. */
 (function (root, factory) {
   const api = factory();
@@ -18,6 +18,7 @@
   const BASES = {direct: '직접 관계 확인', business: '사업 연관 기준'};
   const MAX_MOVERS = 8, SUMMARY_LINES = 3;
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  const CODE = /^[0-9A-Z]{6}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
   // ---- 표시 형식 ----
   function signed(value, digits = 2, suffix = '%') {
@@ -34,6 +35,13 @@
     const value = won / 1e8, abs = Math.abs(value);
     const text = abs >= 9.95 ? Math.round(abs).toLocaleString('ko-KR') : abs.toFixed(1);
     return (value > 0 ? '+' : value < 0 ? '-' : '') + text + '억';
+  }
+  // 거래대금(원) → "15.6조" · "3,731억" · "0.4억". 부호를 붙이지 않는다.
+  function amount(won) {
+    if (!isNumber(won)) return '—';
+    const value = Math.abs(won) / 1e8;
+    if (value >= 9999.5) return (value / 1e4).toFixed(1) + '조';
+    return (value >= 9.95 ? Math.round(value).toLocaleString('ko-KR') : value.toFixed(1)) + '억';
   }
   function isDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -77,20 +85,12 @@
     else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => { if (!skip.has(k)) texts(v, out, skip); });
     return out;
   }
-  function validate(brief) {
-    const problems = [], add = text => problems.push(text);
-    if (!brief || typeof brief !== 'object') return ['브리핑 자료가 비어 있습니다.'];
-    if (brief.schema_version !== 1) add('schema_version이 1이 아닙니다.');
-    ['report_date', 'us_trade_date', 'kr_trade_date'].forEach(key => { if (!isDate(brief[key])) add(`${key} 날짜 형식이 맞지 않습니다.`); });
-    if (isDate(brief.report_date) && isDate(brief.us_trade_date) && brief.us_trade_date >= brief.report_date) add('미국 거래일이 보고서 날짜보다 앞서야 합니다.');
-    if (!isText(brief.title)) add('제목이 없습니다.');
-
-    const kinded = (item, where) => { if (!item || !isText(item.text)) add(`${where}: 문장이 비어 있습니다.`); else if (!KINDS[item.kind]) add(`${where}: 사실/언론 해석/추론 표시가 없습니다.`); };
-    const summary = Array.isArray(brief.summary) ? brief.summary : [];
-    if (summary.length !== SUMMARY_LINES) add(`30초 요약은 ${SUMMARY_LINES}줄이어야 합니다(현재 ${summary.length}줄).`);
-    summary.forEach((item, i) => kinded(item, `요약 ${i + 1}`));
-
-    const figures = Array.isArray(brief.figures) ? brief.figures : [];
+  // ---- 두 브리핑이 함께 쓰는 검사 조각 ----
+  function checkKinded(item, where, add) {
+    if (!item || !isText(item.text)) add(`${where}: 문장이 비어 있습니다.`);
+    else if (!KINDS[item.kind]) add(`${where}: 사실/언론 해석/추론 표시가 없습니다.`);
+  }
+  function checkFigures(figures, add) {
     if (!figures.length) add('핵심 수치가 없습니다.');
     figures.forEach(f => {
       if (!isText(f.name)) add('핵심 수치: 이름이 없습니다.');
@@ -99,11 +99,48 @@
       if (!isNumber(f.value)) add(`핵심 수치 ${f.name || ''}: 값이 없습니다(얻지 못했으면 카드를 빼고 "확인하지 못한 것"에 적습니다).`);
       if (f.status === 'quoted' && isText(f.source) === false) add(`핵심 수치 ${f.name || ''}: 옮겨 적은 값은 어디서 옮겼는지 적습니다.`);
     });
+  }
+  function checkNews(rows, add) {
+    rows.forEach(n => {
+      if (!isText(n.title)) add('뉴스: 제목이 없습니다.');
+      if (!KINDS[n.kind]) add(`뉴스 ${n.title || ''}: 사실/언론 해석/추론 표시가 없습니다.`);
+      if (!STATUSES[n.status]) add(`뉴스 ${n.title || ''}: 확인 상태가 없습니다.`);
+      if (n.link && !httpLink(n.link)) add(`뉴스 ${n.title || ''}: 링크 주소가 맞지 않습니다.`);
+    });
+  }
+  function checkSources(brief, quoted, add) {
+    (Array.isArray(brief.sources) ? brief.sources : []).forEach(s => { if (s.url && !httpLink(s.url)) add(`출처 ${s.name || ''}: 링크 주소가 맞지 않습니다.`); });
+    // 재확인 대기로 표시한 것이 있으면 맨 아래 "미확인" 목록에도 적혀 있어야 한다.
+    if (quoted && !(Array.isArray(brief.unverified) && brief.unverified.length)) add('재확인 대기 항목이 있는데 "미확인" 목록이 비어 있습니다.');
+  }
+  function checkWording(value, add) {
+    texts(value).forEach(text => {
+      if (OPINION.test(text)) add(`매수·매도 의견으로 읽히는 문장이 있습니다: "${text.slice(0, 40)}"`);
+      if (TRACE.test(text)) add(`작업 과정의 흔적이 본문에 있습니다: "${text.slice(0, 40)}"`);
+    });
+  }
+  const rowsOf = (object, key) => object && Array.isArray(object[key]) ? object[key] : [];
 
-    const sectorRows = brief.sectors && Array.isArray(brief.sectors.rows) ? brief.sectors.rows : [];
+  // ---- 모닝 브리핑 ----
+  function validate(brief) {
+    const problems = [], add = text => problems.push(text);
+    if (!brief || typeof brief !== 'object') return ['브리핑 자료가 비어 있습니다.'];
+    if (brief.schema_version !== 1) add('schema_version이 1이 아닙니다.');
+    ['report_date', 'us_trade_date', 'kr_trade_date'].forEach(key => { if (!isDate(brief[key])) add(`${key} 날짜 형식이 맞지 않습니다.`); });
+    if (isDate(brief.report_date) && isDate(brief.us_trade_date) && brief.us_trade_date >= brief.report_date) add('미국 거래일이 보고서 날짜보다 앞서야 합니다.');
+    if (!isText(brief.title)) add('제목이 없습니다.');
+
+    const summary = Array.isArray(brief.summary) ? brief.summary : [];
+    if (summary.length !== SUMMARY_LINES) add(`30초 요약은 ${SUMMARY_LINES}줄이어야 합니다(현재 ${summary.length}줄).`);
+    summary.forEach((item, i) => checkKinded(item, `요약 ${i + 1}`, add));
+
+    const figures = Array.isArray(brief.figures) ? brief.figures : [];
+    checkFigures(figures, add);
+
+    const sectorRows = rowsOf(brief.sectors, 'rows');
     if (sectorRows.length !== 11) add(`미국 업종은 11개여야 합니다(현재 ${sectorRows.length}개).`);
 
-    const themes = brief.korea && Array.isArray(brief.korea.themes) ? brief.korea.themes : [];
+    const themes = rowsOf(brief.korea, 'themes');
     if (!themes.length) add('한국 연결 테마가 없습니다.');
     themes.forEach(t => {
       if (!isText(t.name)) add('한국 연결: 테마 이름이 없습니다.');
@@ -113,7 +150,7 @@
       const stocks = Array.isArray(t.stocks) ? t.stocks : [];
       if (!stocks.length) add(`한국 연결 ${t.name || ''}: 종목이 없습니다.`);
       stocks.forEach(s => {
-        if (!/^[0-9A-Z]{6}$/.test(String(s.code || ''))) add(`한국 연결 ${t.name || ''}: 종목코드가 맞지 않습니다(${s.name || '이름 없음'}).`);
+        if (!CODE.test(String(s.code || ''))) add(`한국 연결 ${t.name || ''}: 종목코드가 맞지 않습니다(${s.name || '이름 없음'}).`);
         if (!isText(s.name)) add(`한국 연결 ${t.name || ''}: 종목 이름이 없습니다.`);
         if (!BASES[s.basis]) add(`한국 연결 ${s.name || ''}: 직접 관계/사업 연관 표시가 없습니다.`);
         if (s.basis === 'direct' && !httpLink(s.basis_link)) add(`한국 연결 ${s.name || ''}: 직접 관계로 표시하려면 근거 링크가 있어야 합니다.`);
@@ -121,7 +158,7 @@
     });
 
     ['up', 'down'].forEach(side => {
-      const rows = brief.movers && Array.isArray(brief.movers[side]) ? brief.movers[side] : [];
+      const rows = rowsOf(brief.movers, side);
       if (rows.length > MAX_MOVERS) add(`특징주(${side === 'up' ? '상승' : '하락'})는 최대 ${MAX_MOVERS}개입니다.`);
       rows.forEach(m => {
         if (!isText(m.ticker) || !isNumber(m.pct)) add('특징주: 티커나 등락률이 없습니다.');
@@ -130,37 +167,84 @@
       });
     });
 
-    ['market', 'topics'].forEach(group => {
-      const rows = brief.news && Array.isArray(brief.news[group]) ? brief.news[group] : [];
-      rows.forEach(n => {
-        if (!isText(n.title)) add('뉴스: 제목이 없습니다.');
-        if (!KINDS[n.kind]) add(`뉴스 ${n.title || ''}: 사실/언론 해석/추론 표시가 없습니다.`);
-        if (!STATUSES[n.status]) add(`뉴스 ${n.title || ''}: 확인 상태가 없습니다.`);
-        if (n.link && !httpLink(n.link)) add(`뉴스 ${n.title || ''}: 링크 주소가 맞지 않습니다.`);
+    ['market', 'topics'].forEach(group => checkNews(rowsOf(brief.news, group), add));
+
+    const etfLines = rowsOf(brief.etf, 'lines');
+    if (etfLines.length > 3) add('ETF 점검 요약은 3줄까지입니다.');
+    etfLines.forEach((item, i) => checkKinded(item, `ETF 점검 ${i + 1}`, add));
+
+    const quoted = figures.filter(f => f.status === 'quoted').length
+      + ['market', 'topics'].reduce((n, g) => n + rowsOf(brief.news, g).filter(x => x.status === 'quoted').length, 0);
+    checkSources(brief, quoted, add);
+    checkWording(brief, add);
+    return problems;
+  }
+
+  // ---- 오전장 브리핑 ----
+  function validateNoon(brief) {
+    const problems = [], add = text => problems.push(text);
+    if (!brief || typeof brief !== 'object') return ['브리핑 자료가 비어 있습니다.'];
+    if (brief.schema_version !== 1) add('schema_version이 1이 아닙니다.');
+    if (brief.kind !== 'kr-noon') add('오전장 브리핑 자료가 아닙니다(kind).');
+    if (!isDate(brief.report_date)) add('report_date 날짜 형식이 맞지 않습니다.');
+    if (!TIME.test(String(brief.asof || ''))) add('기준 시각(asof)이 없거나 형식이 맞지 않습니다.');
+    if (!isText(brief.title)) add('제목이 없습니다.');
+
+    const summary = Array.isArray(brief.summary) ? brief.summary : [];
+    if (summary.length !== SUMMARY_LINES) add(`오전장 요약은 ${SUMMARY_LINES}줄이어야 합니다(현재 ${summary.length}줄).`);
+    summary.forEach((item, i) => checkKinded(item, `요약 ${i + 1}`, add));
+
+    const figures = Array.isArray(brief.figures) ? brief.figures : [];
+    checkFigures(figures, add);
+    const market = rowsOf(brief.market, 'rows');
+    if (!market.length) add('시장 내부(지수별 등락·수급) 자료가 없습니다.');
+    market.forEach(m => { if (!isText(m.name) || !isNumber(m.value) || !isNumber(m.pct)) add(`시장 내부 ${m.name || ''}: 지수 값이나 등락률이 없습니다.`); });
+
+    const news = rowsOf(brief.news, 'market');
+    if (!news.length) add('오전 핵심 재료가 없습니다(확인한 것이 없으면 그렇게 적은 항목을 하나 둡니다).');
+    checkNews(news, add);
+
+    if (rowsOf(brief.sectors, 'rows').length < 5) add('업종 등락 자료가 부족합니다.');
+    rowsOf(brief.themes, 'rows').forEach(t => {
+      if (!isText(t.name) || !isNumber(t.d1)) add('관심 테마: 이름이나 등락률이 없습니다.');
+      if (isText(t.read) && !KINDS[t.read_kind]) add(`관심 테마 ${t.name || ''}: 해설에 사실/추론 표시가 없습니다.`);
+      const stocks = Array.isArray(t.stocks) ? t.stocks : [];
+      if (!stocks.length) add(`관심 테마 ${t.name || ''}: 종목이 없습니다.`);
+      stocks.forEach(s => { if (!CODE.test(String(s.code || '')) || !isText(s.name) || !isNumber(s.pct)) add(`관심 테마 ${t.name || ''}: 종목코드·이름·등락률을 확인하세요(${s.name || '이름 없음'}).`); });
+    });
+
+    ['up', 'down'].forEach(side => {
+      const rows = rowsOf(brief.movers, side);
+      if (rows.length > MAX_MOVERS) add(`특징주(${side === 'up' ? '상승' : '하락'})는 최대 ${MAX_MOVERS}개입니다.`);
+      rows.forEach(m => {
+        if (!CODE.test(String(m.code || '')) || !isText(m.name) || !isNumber(m.pct)) add('특징주: 종목코드·이름·등락률을 확인하세요.');
+        else if ((side === 'up') !== (m.pct > 0)) add(`특징주 ${m.name}: 상승·하락 구분과 등락률 부호가 다릅니다.`);
+        if (!isText(m.why)) add(`특징주 ${m.name || ''}: 이유가 비어 있습니다(없으면 "촉매 미확인"이라고 적습니다).`);
+        if (m.link && !httpLink(m.link)) add(`특징주 ${m.name || ''}: 링크 주소가 맞지 않습니다.`);
       });
     });
 
-    const etfLines = brief.etf && Array.isArray(brief.etf.lines) ? brief.etf.lines : [];
-    if (etfLines.length > 3) add('ETF 점검 요약은 3줄까지입니다.');
-    etfLines.forEach((item, i) => kinded(item, `ETF 점검 ${i + 1}`));
-    (Array.isArray(brief.sources) ? brief.sources : []).forEach(s => { if (s.url && !httpLink(s.url)) add(`출처 ${s.name || ''}: 링크 주소가 맞지 않습니다.`); });
+    const afternoon = Array.isArray(brief.afternoon) ? brief.afternoon : [];
+    if (afternoon.length < 2 || afternoon.length > 5) add(`오후장 관전 포인트는 2~5줄입니다(현재 ${afternoon.length}줄).`);
+    afternoon.forEach((item, i) => checkKinded(item, `오후장 관전 포인트 ${i + 1}`, add));
 
-    // 재확인 대기로 표시한 것이 있으면 맨 아래 "미확인" 목록에도 적혀 있어야 한다.
-    const quoted = figures.filter(f => f.status === 'quoted').length
-      + ['market', 'topics'].reduce((n, g) => n + ((brief.news && brief.news[g]) || []).filter(x => x.status === 'quoted').length, 0);
-    if (quoted && !(Array.isArray(brief.unverified) && brief.unverified.length)) add('재확인 대기 항목이 있는데 "미확인" 목록이 비어 있습니다.');
-
-    const body = texts(brief);
-    body.forEach(text => {
-      if (OPINION.test(text)) add(`매수·매도 의견으로 읽히는 문장이 있습니다: "${text.slice(0, 40)}"`);
-      if (TRACE.test(text)) add(`작업 과정의 흔적이 본문에 있습니다: "${text.slice(0, 40)}"`);
+    const reports = brief.reports || {};
+    [...rowsOf(reports, 'company'), ...rowsOf(reports, 'strategy')].forEach(r => {
+      if (!isText(r.title) || !isText(r.broker)) add('증권사 리포트: 증권사나 제목이 없습니다.');
+      if (r.link && !httpLink(r.link)) add(`증권사 리포트 ${r.title || ''}: 링크 주소가 맞지 않습니다.`);
     });
+
+    const quoted = figures.filter(f => f.status === 'quoted').length + news.filter(x => x.status === 'quoted').length
+      + ['up', 'down'].reduce((n, side) => n + rowsOf(brief.movers, side).filter(x => x.status === 'quoted').length, 0);
+    checkSources(brief, quoted, add);
+    // 증권사 리포트 제목은 남의 글을 그대로 옮긴 것이라 문장 검사에서 뺀다.
+    checkWording({...brief, reports: null}, add);
     return problems;
   }
 
   return {
     KINDS, STATUSES, BASES, MAX_MOVERS, SUMMARY_LINES,
-    isNumber, isDate, signed, direction, number, eok, dateLabel, shortDate,
-    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, validate,
+    isNumber, isDate, signed, direction, number, eok, amount, dateLabel, shortDate,
+    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, validate, validateNoon,
   };
 });

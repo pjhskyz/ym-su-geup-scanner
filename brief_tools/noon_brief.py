@@ -32,8 +32,8 @@ SOURCE = '네이버 증권 국내 시세(서버 수집)'
 EOK = 1e8
 
 MOVERS = 8                    # 특징주: 상승·하락 각각 최대
-MOVER_MIN_VALUE = 150 * EOK   # 특징주 후보: 수집 시각까지 거래대금 150억 원 이상
-MOVER_MIN_CAP = 3000 * EOK    # 특징주 후보: 시가총액 3,000억 원 이상
+MOVER_MIN_VALUE = 200 * EOK   # 특징주 후보: 수집 시각까지 거래대금 200억 원 이상
+MOVER_MIN_CAP = 5000 * EOK    # 특징주 후보: 시가총액 5,000억 원 이상
 FLOW = 10                     # 거래대금 상위
 GROUPS = 5                    # 업종·테마 상하위 개수
 GROUP_MIN_COUNT = 5           # 종목이 이보다 적은 업종·테마는 뺀다
@@ -105,7 +105,7 @@ def internals(data):
 
 
 def sector_rows(stocks, scan):
-    """스캐너 업종(11개)별 시가총액 가중 등락률. 직전 시가총액 = 현재 시가총액 ÷ (1 + 등락률)."""
+    """스캐너 업종(10개)별 시가총액 가중 등락률. 업종이 비어 있는 종목은 뺀다. 직전 시가총액 = 현재 시가총액 ÷ (1 + 등락률)."""
     sector_of = {row[23]: row[1] for row in scan['rows']}
     acc = {}
     for s in stocks:
@@ -126,7 +126,7 @@ def group_rows(getter, kind, by_code):
     rows = []
     for g in paged(getter, f'{M}stocks/{kind}', 'groups'):
         d1 = num(g.get('changeRate'))
-        if d1 is not None and (g.get('totalCount') or 0) >= GROUP_MIN_COUNT:
+        if d1 is not None and (g.get('totalCount') or 0) >= GROUP_MIN_COUNT and '기업인수목적' not in str(g.get('name')):
             rows.append({'no': g['no'], 'name': g['name'], 'd1': d1, 'up': g.get('riseCount'), 'down': g.get('fallCount'), 'count': g.get('totalCount')})
     out = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:GROUPS],
            'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:GROUPS]}
@@ -339,7 +339,7 @@ def build_draft(report_day, snap, morning=None):
         'market': {'basis': f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다. 상승·하락 종목 수의 괄호는 상한가·하한가입니다.',
                    'rows': market_rows(snap)},
         'news': {'market': []},
-        'sectors': {'basis': '스캐너 업종 분류(11개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.', 'rows': snap['sectors']},
+        'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.', 'rows': snap['sectors']},
         'groups': {'basis': f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외). 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
         'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.', 'rows': themes},
@@ -356,7 +356,7 @@ def build_draft(report_day, snap, morning=None):
             {'name': '하나은행 고시 환율(네이버 증권)', 'what': '원/달러', 'url': 'https://m.stock.naver.com/marketindex/exchange/FX_USDKRW'},
             {'name': '국고채 금리(네이버 증권, 레피니티브 기준)', 'what': '국고채 3년·10년', 'url': 'https://m.stock.naver.com/marketindex/bond/KR3YT=RR'},
             {'name': '네이버 증권 리서치', 'what': '오늘 나온 증권사 리포트 제목', 'url': 'https://m.stock.naver.com/research'},
-            {'name': 'YM리서치 스캐너', 'what': '업종 분류(11개), 관심 테마 종목 목록', 'url': ''},
+            {'name': 'YM리서치 스캐너', 'what': '업종 분류(10개), 관심 테마 종목 목록', 'url': ''},
         ],
         '_hints': {
             '특징주 오늘 기사 제목(제목만 본 것이면 제목에 있는 내용까지만 쓴다)': {names.get(code, code): rows for code, rows in (hints.get('stock_news') or {}).items()},
