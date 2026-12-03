@@ -1,81 +1,63 @@
-"""임시 점검: 깃허브 서버에서 네이버 국내 장중 자료가 열리는지 본다. 병합 전에 지운다."""
+"""임시 점검 2: 실제 값 모양을 본다. 병합 전에 지운다."""
 import json, sys, urllib.request
+UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Referer': 'https://m.stock.naver.com/'}
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as res:
+        return json.loads(res.read().decode('utf-8'))
+def show(label, value, limit=1500):
+    print('##', label); print(json.dumps(value, ensure_ascii=False)[:limit]); sys.stdout.flush()
+KEEP = ['stockEndType', 'itemCode', 'stockName', 'sosok', 'closePrice', 'compareToPreviousClosePrice', 'fluctuationsRatio', 'accumulatedTradingValue', 'accumulatedTradingValueKrwHangeul', 'marketValue', 'marketValueHangeul', 'marketStatus', 'tradeStopType', 'tradableStatus', 'tradableStatusCode', 'compareToPreviousClosePriceRaw', 'closePriceRaw', 'accumulatedTradingVolumeRaw', 'accumulatedTradingValueRaw', 'marketValueRaw', 'localTradedAt', 'stockType']
+def slim(s): return {k: (s[k] if not isinstance(s.get(k), dict) else s[k].get('name') or s[k]) for k in KEEP if k in s}
+def safe(label, fn):
+    try: fn()
+    except Exception as e: print('##', label, 'ERR', type(e).__name__, str(e)[:160]); sys.stdout.flush()
 
-UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
-      'Referer': 'https://m.stock.naver.com/'}
-URLS = [
-    'https://m.stock.naver.com/api/index/KOSPI/basic',
-    'https://m.stock.naver.com/api/index/KOSDAQ/basic',
-    'https://m.stock.naver.com/api/index/KOSPI/integration',
-    'https://m.stock.naver.com/api/index/KOSDAQ/integration',
-    'https://m.stock.naver.com/api/index/KPI200/basic',
-    'https://m.stock.naver.com/api/index/FUT/basic',
-    'https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI,KOSDAQ,KPI200,FUT',
-    'https://api.stock.naver.com/index/KOSPI/price?page=1&pageSize=3',
-    'https://m.stock.naver.com/api/index/KOSPI/price?page=1&pageSize=3',
-    'https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=100',
-    'https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=2&pageSize=100',
-    'https://m.stock.naver.com/api/stocks/marketValue/KOSDAQ?page=1&pageSize=100',
-    'https://m.stock.naver.com/api/stocks/marketValue/all?page=1&pageSize=100',
-    'https://m.stock.naver.com/api/stocks/up/KOSPI?page=1&pageSize=20',
-    'https://m.stock.naver.com/api/stocks/down/KOSPI?page=1&pageSize=20',
-    'https://m.stock.naver.com/api/stocks/priceTop/KOSPI?page=1&pageSize=20',
-    'https://m.stock.naver.com/api/stocks/quantTop/KOSPI?page=1&pageSize=20',
-    'https://m.stock.naver.com/api/stocks/searchTop/all?page=1&pageSize=20',
-    'https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100',
-    'https://m.stock.naver.com/api/stocks/theme?page=1&pageSize=30',
-    'https://m.stock.naver.com/api/stocks/etf?page=1&pageSize=5',
-    'https://m.stock.naver.com/api/stock/005930/basic',
-    'https://m.stock.naver.com/api/stock/005930/integration',
-    'https://m.stock.naver.com/api/stock/005930/trend?pageSize=3',
-    'https://polling.finance.naver.com/api/realtime/domestic/stock/005930,000660',
-    'https://api.stock.naver.com/marketindex/exchange/FX_USDKRW',
-    'https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=3',
-    'https://m.stock.naver.com/front-api/marketIndex/productDetail?category=exchange&reutersCode=FX_USDKRW',
-    'https://api.stock.naver.com/marketindex/bond/KR3YT%3DRR',
-    'https://api.stock.naver.com/marketindex/bond/KR3YT%3DRR/prices?page=1&pageSize=3',
-    'https://api.stock.naver.com/marketindex/bond/KR10YT%3DRR/prices?page=1&pageSize=3',
-    'https://api.stock.naver.com/marketindex/bond',
-    'https://m.stock.naver.com/front-api/marketIndex/bondList?countryCode=KOR',
-    'https://m.stock.naver.com/api/index/KOSPI/investors',
-    'https://m.stock.naver.com/api/index/KOSPI/trend?pageSize=3',
-    'https://m.stock.naver.com/api/index/KOSPI/dealTrend',
-    'https://m.stock.naver.com/api/index/KOSPI/programTrend',
-    'https://m.stock.naver.com/api/index/KOSPI/enrollStocks?page=1&pageSize=5',
-    'https://finance.naver.com/sise/sise_index.naver?code=KOSPI',
-    'https://finance.naver.com/sise/investorDealTrendTime.naver?bizdate=20261203&sosok=',
-    'https://finance.naver.com/sise/sise_deal_rank_iframe.naver?sosok=01&investor_gubun=9000&type=buy',
-    'https://finance.naver.com/sise/sise_quant_high.naver',
-]
-
-def shape(v, depth=0):
-    if isinstance(v, dict):
-        if depth >= 2:
-            return '{' + ','.join(list(v)[:40]) + '}'
-        return {k: shape(x, depth + 1) for k, x in list(v.items())[:60]}
-    if isinstance(v, list):
-        return ['len=%d' % len(v)] + ([shape(v[0], depth + 1)] if v else [])
-    s = str(v)
-    return s if len(s) <= 60 else s[:57] + '...'
-
-for url in URLS:
-    print('=' * 8, url)
-    try:
-        req = urllib.request.Request(url, headers=UA)
-        with urllib.request.urlopen(req, timeout=15) as res:
-            raw = res.read()
-            code = res.status
-        print('status', code, 'bytes', len(raw))
+def a():
+    d = get('https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=100')
+    show('kospi p1 first2', [slim(s) for s in d['stocks'][:2]], 2200)
+    types = {}
+    for page in (1, 9, 10, 12, 20, 25):
+        dd = get(f'https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page={page}&pageSize=100')
+        for s in dd['stocks']:
+            types[s.get('stockEndType')] = types.get(s.get('stockEndType'), 0) + 1
+        st = dd['stocks']
+        print('page', page, len(st), [(s['itemCode'], s['stockName'], s['stockEndType'], s['fluctuationsRatio'], s.get('tradeStopType', {}).get('name') if isinstance(s.get('tradeStopType'), dict) else s.get('tradeStopType')) for s in st[:2] + st[-1:]])
+    print('types', types)
+    d = get('https://m.stock.naver.com/api/stocks/marketValue/KOSDAQ?page=1&pageSize=100'); print('kosdaq total', d['totalCount'], slim(d['stocks'][0]))
+    d = get('https://m.stock.naver.com/api/stocks/down/KOSPI?page=1&pageSize=5'); show('down sample', [slim(s) for s in d['stocks'][:2]], 1600)
+safe('lists', a)
+def b():
+    d = get('https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI,KOSDAQ,KPI200,FUT')
+    for x in d['datas']:
+        x = {k: v for k, v in x.items() if k not in ('stockExchangeType',)}
+        show('poll ' + x['itemCode'], x, 900)
+safe('poll', b)
+def c():
+    for m in ('KOSPI', 'KOSDAQ'):
+        d = get(f'https://m.stock.naver.com/api/index/{m}/integration')
+        show(m + ' totalInfos', d['totalInfos'], 900); show(m + ' deal', [d['dealTrendInfo'], d['programTrendInfo'], d['upDownStockInfo']], 700)
+safe('integration', c)
+def e():
+    d = get('https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100'); g = d['groups']; show('industry first3', g[:3], 600); show('industry last2', g[-2:], 400)
+    no = g[0]['no']
+    for u in (f'https://m.stock.naver.com/api/stocks/industry/{no}?page=1&pageSize=5', f'https://m.stock.naver.com/api/stocks/industry/{no}/stocks?page=1&pageSize=5'):
         try:
-            data = json.loads(raw.decode('utf-8'))
-            print(json.dumps(shape(data), ensure_ascii=False)[:2600])
-        except Exception:
-            text = raw.decode('euc-kr', 'replace') if b'euc-kr' in raw[:2000].lower() or b'EUC-KR' in raw[:2000] else raw.decode('utf-8', 'replace')
-            import re
-            text = re.sub(r'<script.*?</script>|<style.*?</style>', ' ', text, flags=re.S)
-            text = re.sub(r'<[^>]+>', ' ', text)
-            text = re.sub(r'\s+', ' ', text)
-            print('TEXT', text[:1500])
-    except Exception as e:
-        print('ERR', type(e).__name__, str(e)[:200])
-    sys.stdout.flush()
+            dd = get(u); print('OK', u, list(dd)[:8] if isinstance(dd, dict) else type(dd)); st = dd.get('stocks') or []; print([(s['itemCode'], s['stockName'], s['fluctuationsRatio']) for s in st[:5]], dd.get('totalCount'))
+        except Exception as ex: print('ERR', u, ex)
+    d = get('https://m.stock.naver.com/api/stocks/theme?page=1&pageSize=100'); g = d['groups']; print('theme n', len(g), d['totalCount']); show('theme first4', g[:4], 700)
+    no = g[0]['no']
+    for u in (f'https://m.stock.naver.com/api/stocks/theme/{no}?page=1&pageSize=5', f'https://m.stock.naver.com/api/stocks/theme/{no}/stocks?page=1&pageSize=5'):
+        try:
+            dd = get(u); print('OK', u, list(dd)[:8] if isinstance(dd, dict) else type(dd)); st = dd.get('stocks') or []; print([(s['itemCode'], s['stockName'], s['fluctuationsRatio']) for s in st[:5]], dd.get('totalCount'))
+        except Exception as ex: print('ERR', u, ex)
+    d = get('https://m.stock.naver.com/api/stocks/theme?page=3&pageSize=100'); print('theme p3', len(d['groups']), d['groups'][-1])
+safe('groups', e)
+def f():
+    d = get('https://m.stock.naver.com/front-api/marketIndex/bondList?countryCode=KOR'); show('bondList', [{k: v for k, v in r.items() if k in ('name', 'closePrice', 'fluctuations', 'fluctuationsRatio', 'localTradedAt', 'marketStatus', 'reutersCode', 'delayTimeName')} for r in d['result']], 1800)
+    d = get('https://api.stock.naver.com/marketindex/exchange/FX_USDKRW'); x = d['exchangeInfo']; show('fx', {k: x[k] for k in ('localTradedAt', 'closePrice', 'fluctuations', 'fluctuationsRatio', 'marketStatus', 'description', 'degreeCount', 'priceDataType')}, 500)
+    d = get('https://api.stock.naver.com/marketindex/bond/KR3YT%3DRR'); show('kr3y', {k: d[k] for k in ('localTradedAt', 'closePrice', 'fluctuations', 'fluctuationsRatio', 'marketStatus', 'statementSource', 'delayTimeName')}, 500); show('kr3y totals', d['marketIndexTotalInfos'], 600)
+    for u in ('https://m.stock.naver.com/api/stocks/high52week/KOSPI?page=1&pageSize=5', 'https://m.stock.naver.com/api/stocks/newHigh/KOSPI?page=1&pageSize=5', 'https://m.stock.naver.com/api/stocks/foreignBuy/KOSPI?page=1&pageSize=5', 'https://m.stock.naver.com/api/stocks/upperLimit/KOSPI?page=1&pageSize=5', 'https://m.stock.naver.com/api/index/KOSPI/trend', 'https://m.stock.naver.com/api/index/KOSDAQ/trend', 'https://m.stock.naver.com/api/stock/005930/trend?pageSize=2'):
+        try:
+            dd = get(u); print('OK', u, json.dumps(dd, ensure_ascii=False)[:420])
+        except Exception as ex: print('ERR', u, ex)
+safe('macro', f)
