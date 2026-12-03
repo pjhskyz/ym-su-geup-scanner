@@ -611,12 +611,12 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
                              f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다.')
                             + ' 상승·하락 종목 수의 괄호는 상한가·하한가입니다.', 'rows': market},
         'news': {'market': []},
-        'sectors': {'basis': '맨 위 줄은 스캐너 업종 대분류(10개)의 시가총액 가중 등락률입니다.' + (f' 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['sectors']},
-        'groups': {'basis': (f'세부 업종은 네이버 증권 업종 분류(약 80개)입니다. 업종에 속한 보통주의 종가로 시가총액 가중 등락률을 다시 계산해 많이 오른 {INDUSTRIES}개와 많이 내린 {INDUSTRIES}개를 골랐습니다({basis_price}).' if krx else
-                             f'세부 업종은 네이버 증권 업종 분류(약 80개)에서 등락률이 높은 {INDUSTRIES}개와 낮은 {INDUSTRIES}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 네이버 증권 집계).')
-                            + f' 오른쪽 숫자는 업종 안에서 오른 종목과 내린 종목 수, 종목 이름은 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
-                   'theme_basis': (f'네이버 증권 테마 분류에서 많이 오른 {GROUPS}개와 많이 내린 {GROUPS}개입니다. 테마에 속한 보통주의 종가 등락률을 단순 평균했습니다(네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
-                                   f'네이버 증권 테마 분류에서 등락률이 높은 {GROUPS}개와 낮은 {GROUPS}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 네이버 증권 집계).')
+        'sectors': {'basis': '맨 위 줄은 스캐너 업종 대분류(10개)의 시가총액 가중 등락률입니다.', 'rows': snap['sectors']},
+        'groups': {'basis': (f'세부 업종은 네이버 증권 업종 분류(약 80개)에서 많이 오른 {INDUSTRIES}개와 많이 내린 {INDUSTRIES}개입니다. 등락률은 업종에 속한 보통주의 KRX 종가로 다시 계산한 시가총액 가중 값입니다.' if krx else
+                             f'세부 업종은 네이버 증권 업종 분류(약 80개)에서 많이 오른 {INDUSTRIES}개와 많이 내린 {INDUSTRIES}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 등락률은 네이버 증권 집계).')
+                            + f' 오른쪽 숫자는 업종 안에서 오른 종목과 내린 종목 수이고, 종목 이름은 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
+                   'theme_basis': (f'네이버 증권 테마 분류에서 많이 오른 {GROUPS}개와 많이 내린 {GROUPS}개입니다. 등락률은 테마에 속한 보통주의 KRX 종가 등락률을 단순 평균한 값입니다(네이버 등락률 상하위 {GROUP_POOL}개 가운데서 고름).' if krx else
+                                   f'네이버 증권 테마 분류에서 많이 오른 {GROUPS}개와 많이 내린 {GROUPS}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 등락률은 네이버 증권 집계).')
                                   + f' 종목 이름은 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
         'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.'

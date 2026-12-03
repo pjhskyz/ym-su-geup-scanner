@@ -224,6 +224,8 @@ test('오전장: 숫자가 어긋나면 올리기 전 검사에 걸린다', () =
   assert.match(broken(b => { b.themes.rows[0].d1 += 1; }), /종목 평균과 다릅니다/);
   assert.match(broken(b => { b.themes.rows[0].stocks[0].code = '000001'; }), /테마 목록 파일에 없는 종목/);
   assert.match(broken(b => { b.groups.industry.down[0].d1 = 0.3; }), /부호가 다릅니다/);
+  assert.match(broken(b => { b.groups.industry.up.reverse(); }), /세부 업종 상하위가 등락률 순서가 아닙니다/);
+  assert.match(broken(b => { b.groups.theme.up.reverse(); }), /테마 상하위가 등락률 순서가 아닙니다/);
   assert.match(broken(b => { b.id = b.report_date = '2026-12-05'; }), /주말/);
   assert.match(broken(b => { b._hints = {}; }), /초안용 칸이 남아 있습니다/);
 });
@@ -238,6 +240,9 @@ test('마감 견본은 작성 규칙을 지키고 숫자가 서로 맞는다', (
   assert.equal(brief.kind, 'kr-close');
   assert.equal(brief.asof, '15:30');
   assert.equal(brief.days.length, 5);
+  assert.equal(brief.groups.industry.up.length, 10);            // 세부 업종은 상하위 10개씩
+  assert.ok(brief.groups.industry.down.length <= 10 && brief.groups.theme.up.length <= 5);
+  assert.ok(brief.groups.theme_basis && brief.sectors.rows.length === 10);
   assert.ok(brief.flows.frgn.buy.length > 0 && brief.movers.up.every(m => Number.isFinite(m.frgn) && Number.isFinite(m.inst)));
   // 오전장 검사와 모닝 브리핑 검사로는 통과하지 못한다(세 검사가 섞이지 않는다).
   assert.match(L.validateNoon(brief).join('\n'), /오전장 브리핑 자료가 아닙니다/);
