@@ -22,7 +22,7 @@
 
 **시작하자마자 다음 실행부터 예약한다.** 다음 평일(금요일 다음은 월요일) 16:06에 같은 내용의 메시지가 오도록 예약해 두고 나서 일을 시작한다. 이미 예약돼 있으면 또 만들지 않는다. 모닝 브리핑(화~토 06:52), 오전장 브리핑(월~금 11:40) 예약과는 별개다.
 
-시간 배분(목표): 수집 16:06~16:08 → 초안·조사·작성 ~16:22 → 게시 16:25 → 화면 반영 16:28.
+시간 배분(목표): 수집 16:06~16:10(2~3분 걸린다. 그동안 기사 조사를 먼저 시작한다) → 초안·작성 ~16:23 → 게시 16:25 → 화면 반영 16:28.
 
 ## 1. 준비
 
@@ -32,11 +32,11 @@
 
 ## 2. 자료 모으기
 
-**네이버 수집을 먼저 돌려 놓고**(1~2분 걸린다) 그동안 스캐너 자료를 기다린다.
+**네이버 수집을 먼저 돌려 놓고**(2~3분 걸린다) 그동안 스캐너 자료를 확인하고, "코스피 마감 <월일>" 검색으로 마감 시황 기사부터 찾아 둔다.
 
 ```
 gh workflow run close-quotes.yml --ref main
-sleep 75; gh run list --workflow close-quotes.yml --limit 1      # completed · success 가 될 때까지 20초 간격으로 다시 본다
+sleep 120; gh run list --workflow close-quotes.yml --limit 1     # completed · success 가 될 때까지 20초 간격으로 다시 본다
 git pull --ff-only origin main
 python3 brief_tools/noon_brief.py plan --edition close
 ```

@@ -18,7 +18,7 @@
 
 **시작하자마자 다음 실행부터 예약한다.** 다음 평일(금요일 다음은 월요일) 11:40에 같은 내용의 메시지가 오도록 예약해 두고 나서 일을 시작한다. 이미 예약돼 있으면 또 만들지 않는다. 모닝 브리핑 예약(화~토 06:52), 마감 브리핑 예약(월~금 16:06)과는 별개다.
 
-시간 배분(목표): 수집 11:41~11:44 → 초안·조사·작성 ~11:55 → 게시 11:57 → 화면 반영 12:00.
+시간 배분(목표): 수집 11:41~11:44(2분 안팎 걸린다) → 초안·조사·작성 ~11:55 → 게시 11:57 → 화면 반영 12:00.
 
 ## 1. 준비
 
@@ -32,7 +32,7 @@
 
 ```
 gh workflow run noon-quotes.yml --ref main
-sleep 75; gh run list --workflow noon-quotes.yml --limit 1      # completed · success 가 될 때까지 20초 간격으로 다시 본다(보통 1~2분)
+sleep 100; gh run list --workflow noon-quotes.yml --limit 1     # completed · success 가 될 때까지 20초 간격으로 다시 본다(보통 2분 안팎)
 git pull --ff-only origin main
 python3 brief_tools/noon_brief.py plan
 ```
