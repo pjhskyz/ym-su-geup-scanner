@@ -1,60 +1,68 @@
 {
- "note": "모닝 브리핑이 시세를 가져오는 미국 종목·지수 목록입니다. 특징주는 stocks 안에서 고릅니다(시가총액 상위 500개 전체가 아닙니다). 종목을 넣으려면 stocks에 \"티커\": [\"한글 이름\", \"업종\"]을 추가합니다.",
- "updated": "2026-12-02",
+ "note": "모닝 브리핑이 시세를 가져오는 미국 종목·지수 목록입니다. 특징주는 stocks 안에서 고릅니다(시가총액 상위 500개 전체가 아닙니다). 종목을 넣으려면 stocks에 \"티커\": [\"한글 이름\", \"업종\"]을 추가합니다. indices의 naver는 서버 수집이 쓰는 네이버 경로이고, naver_codes는 티커와 네이버 종목코드가 다른 예외입니다(나머지는 자동으로 찾습니다).",
+ "updated": "2026-12-03",
  "indices": [
   {
    "id": "spx",
    "sym": "^GSPC",
    "name": "S&P 500",
-   "kind": "index"
+   "kind": "index",
+   "naver": "index/.INX/price"
   },
   {
    "id": "ixic",
    "sym": "^IXIC",
    "name": "나스닥 종합",
-   "kind": "index"
+   "kind": "index",
+   "naver": "index/.IXIC/price"
   },
   {
    "id": "dji",
    "sym": "^DJI",
    "name": "다우존스",
-   "kind": "index"
+   "kind": "index",
+   "naver": "index/.DJI/price"
   },
   {
    "id": "rut",
-   "sym": "^RUT",
-   "name": "러셀 2000",
-   "kind": "index"
+   "sym": "IWM",
+   "name": "러셀 2000 ETF(IWM)",
+   "kind": "etf"
   },
   {
    "id": "sox",
    "sym": "^SOX",
    "name": "필라델피아 반도체",
-   "kind": "index"
+   "kind": "index",
+   "naver": "index/.SOX/price"
   },
   {
    "id": "vix",
    "sym": "^VIX",
    "name": "VIX",
-   "kind": "level"
+   "kind": "level",
+   "naver": "index/.VIX/price"
   },
   {
    "id": "tnx",
    "sym": "^TNX",
    "name": "미 10년물 금리",
-   "kind": "yield"
+   "kind": "yield",
+   "naver": "marketindex/bond/US10YT%3DRR/prices"
   },
   {
    "id": "dxy",
    "sym": "DX-Y.NYB",
    "name": "달러인덱스",
-   "kind": "level"
+   "kind": "level",
+   "naver": "marketindex/exchange/.DXY/prices"
   },
   {
    "id": "wti",
    "sym": "CL=F",
    "name": "WTI 근월물",
-   "kind": "wti"
+   "kind": "wti",
+   "naver": "marketindex/energy/CLcv1/prices"
   }
  ],
  "market": {
@@ -705,5 +713,12 @@
    "앨버말",
    "리튬"
   ]
+ },
+ "naver_codes": {
+  "BRK-B": "BRKb"
+ },
+ "fx": {
+  "name": "원/달러",
+  "naver": "marketindex/exchange/FX_USDKRW/prices"
  }
 }

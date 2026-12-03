@@ -40,7 +40,8 @@ class Parse(unittest.TestCase):
         self.assertEqual(quotes['^GSPC']['d1'], 0.81)
         self.assertEqual(quotes['CL=F']['c'], 86.41)          # 파일에는 CL_F 로 적힌다
         self.assertIsNone(quotes['^SOX']['volx'])
-        self.assertEqual(set(B.all_symbols(UNIVERSE)), set(quotes))
+        # 브라우저 수집 때는 러셀 2000 지수(^RUT)를, 지금 목록은 같은 자리에 ETF(IWM)를 쓴다.
+        self.assertEqual(set(B.all_symbols(UNIVERSE)) - {'IWM'}, set(quotes) - {'^RUT'})
 
     def test_stops_on_wrong_day_missing_cut_or_changed(self):
         with self.assertRaisesRegex(ValueError, '기대한 날짜'):

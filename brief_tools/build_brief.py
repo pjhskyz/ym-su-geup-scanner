@@ -50,6 +50,29 @@ def all_symbols(universe):
     return out
 
 
+def essential_symbols(universe):
+    """없으면 브리핑을 만들 수 없는 시세: 주요 지수, 시장 대표 ETF, 업종 ETF 11개."""
+    return [i['sym'] for i in universe['indices'] if i['kind'] == 'index'] + [universe['market']['sym']] + [s for _, s in universe['sectors']]
+
+
+def quotes_from_json(data, us_day):
+    """서버 수집 파일(brief_quotes.json) → (시세, 실패 목록, 부가 정보). 날짜가 다르거나 휴장이면 멈춘다."""
+    if data.get('schema_version') != 1:
+        raise ValueError('시세 파일 형식이 다릅니다.')
+    if data.get('us_day') != us_day:
+        raise ValueError(f'시세 파일의 미국 거래일({data.get("us_day")})이 기대한 날짜({us_day})와 다릅니다. 수집이 아직 돌지 않았습니다.')
+    if data.get('status') == 'no_session':
+        raise ValueError(f'미국 휴장: {us_day}에는 장이 열리지 않았습니다(마지막 거래일 {data.get("last_session")}).')
+    if data.get('status') != 'ok':
+        raise ValueError(f'시세 파일 상태가 정상이 아닙니다: {data.get("status")}')
+    quotes = {}
+    for sym, q in (data.get('quotes') or {}).items():
+        if not q or not q.get('c') or not q.get('pc') or q['c'] <= 0 or q['pc'] <= 0:
+            continue
+        quotes[sym] = dict(q, d1=round((q['c'] / q['pc'] - 1) * 100, 2))
+    return quotes, dict(data.get('errors') or {}), {'fx': data.get('fx') or [], 'source': data.get('source') or '서버 수집'}
+
+
 def checksum(text):
     """브라우저 쪽과 같은 검사합: 글자마다 합×31+글자코드를 99991로 나눈 나머지."""
     total = 0
@@ -111,9 +134,8 @@ def parse_quotes(text, us_day):
     return quotes, errors
 
 
-def figures(universe, quotes, us_day):
+def figures(universe, quotes, us_day, source='Yahoo Finance 일별 종가(스캐너 시세 연결)', fx=None, kr_day=None):
     out, day = [], md(us_day)
-    source = 'Yahoo Finance 일별 종가(스캐너 시세 연결)'
     for item in universe['indices']:
         q = quotes.get(item['sym'])
         if not q:
@@ -123,16 +145,23 @@ def figures(universe, quotes, us_day):
             base.update(value=round(q['c'], 3), digits=3, unit='%', change=round((q['c'] - q['pc']) * 100, 1), change_unit='bp', pct=None,
                         note=f'{day} 종가 기준 · 전일 {q["pc"]:.3f}%')
         else:
-            unit = '달러' if item['kind'] == 'wti' else 'pt'
-            note = {'index': f'{day} 정규장 종가', 'level': f'{day} 종가',
+            unit = '달러' if item['kind'] in ('wti', 'etf') else 'pt'
+            note = {'index': f'{day} 정규장 종가', 'level': f'{day} 종가', 'etf': f'{day} 정규장 종가',
                     'wti': f'{day} 근월물 종가 · 전일 {q["pc"]:.2f}달러'}[item['kind']]
             base.update(value=round(q['c'], 2), digits=2, change=round(q['c'] - q['pc'], 2), change_unit=unit, pct=q['d1'], note=note)
             if item['kind'] == 'wti':
                 base['unit'] = '달러/배럴'
         out.append(base)
     # 아래 두 값은 시세 연결로 얻을 수 없다. 작성자가 확인해 채우거나, 못 얻으면 카드를 지우고 "확인하지 못한 것"에 적는다.
-    out.append({'id': 'krw', 'name': '원/달러', 'value': None, 'digits': 2, 'unit': '원', 'change': None, 'change_unit': '원', 'pct': None,
-                'note': '서울 주간 종가(15:30)', 'status': 'quoted', 'source': ''})
+    krw = {'id': 'krw', 'name': '원/달러', 'value': None, 'digits': 2, 'unit': '원', 'change': None, 'change_unit': '원', 'pct': None,
+           'note': '서울 주간 종가(15:30)', 'status': 'quoted', 'source': ''}
+    rows = sorted((d, c) for d, c in (fx or []) if d and c)
+    at = next((i for i, row in enumerate(rows) if row[0] == kr_day), -1)
+    if at >= 1:
+        # 서버 수집에 하나은행 고시 환율이 있으면 한국 거래일 종가로 채운다(서울 외환시장 15:30 종가와는 조금 다르다).
+        krw.update(value=round(rows[at][1], 2), change=round(rows[at][1] - rows[at - 1][1], 2), status='verified',
+                   note=f'{md(kr_day)} 하나은행 고시 종가', source='네이버 증권(하나은행 고시 환율)')
+    out.append(krw)
     out.append({'id': 'k200f', 'name': '코스피200 야간선물', 'value': None, 'digits': 2, 'unit': '', 'change': None, 'change_unit': 'pt', 'pct': None,
                 'note': '야간 마감 참고값 · eSignal 추정 · KRX 공식 종가 아님', 'status': 'quoted', 'source': ''})
     return out
@@ -166,8 +195,8 @@ def movers(universe, quotes, us_day):
                          'volx': None if q['volx'] is None else round(q['volx'], 2), 'why': ''})
     up = sorted((r for r in rows if r['pct'] > 0), key=lambda r: -r['pct'])[:MOVERS]
     down = sorted((r for r in rows if r['pct'] < 0), key=lambda r: r['pct'])[:MOVERS]
-    return {'basis': f'미국 시가총액 상위 대형주와 관심 테마 종목 {len(rows)}개 표본 안에서 등락률 순으로 골랐습니다(시가총액 상위 500개 전체가 아닙니다). '
-                     f'거래량 배율은 {md(us_day)} 거래량을 직전 20거래일 평균으로 나눈 값입니다.',
+    volume_note = f' 거래량 배율은 {md(us_day)} 거래량을 직전 20거래일 평균으로 나눈 값입니다.' if any(r['volx'] is not None for r in rows) else ''
+    return {'basis': f'미국 시가총액 상위 대형주와 관심 테마 종목 {len(rows)}개 표본 안에서 등락률 순으로 골랐습니다(시가총액 상위 500개 전체가 아닙니다).' + volume_note,
             'up': up, 'down': down, '_advancers': sum(r['pct'] > 0 for r in rows), '_decliners': sum(r['pct'] < 0 for r in rows)}
 
 
@@ -217,10 +246,20 @@ def etf_facts(etf):
     return out
 
 
-def build_draft(report_day, us_day, quotes_text, universe, themes, scan, etf):
-    quotes, errors = parse_quotes(quotes_text, us_day)
-    must = [i['sym'] for i in universe['indices'] if i['kind'] == 'index'] + [universe['market']['sym']] + [s for _, s in universe['sectors']]
-    lost = [s for s in must if s not in quotes]
+def build_draft(report_day, us_day, quotes_input, universe, themes, scan, etf):
+    """quotes_input: 브라우저에서 옮겨 적은 조각 글(str) 또는 서버 수집 파일 내용(dict)."""
+    if isinstance(quotes_input, dict):
+        quotes, errors, extra = quotes_from_json(quotes_input, us_day)
+        source, source_name = extra['source'], '네이버 증권 해외 시세'
+        source_what = f'지수·업종 ETF·테마 종목·특징주의 {md(us_day)} 종가와 등락률 (서버 수집)'
+        source_url = 'https://m.stock.naver.com/worldstock/home/USA/marketValue/NASDAQ'
+    else:
+        quotes, errors = parse_quotes(quotes_input, us_day)
+        extra = {'fx': []}
+        source, source_name = 'Yahoo Finance 일별 종가(스캐너 시세 연결)', 'Yahoo Finance 일별 종가'
+        source_what = f'지수·업종 ETF·테마 종목·특징주의 {md(us_day)} 종가, 등락률, 20일 거래량 배율 (스캐너 시세 연결로 조회)'
+        source_url = 'https://finance.yahoo.com/'
+    lost = [s for s in essential_symbols(universe) if s not in quotes]
     if lost:
         raise ValueError(f'지수·업종 시세가 빠져 초안을 만들 수 없습니다: {lost} {errors}')
     kr, kr_day = korea(themes, scan, quotes)
@@ -233,7 +272,7 @@ def build_draft(report_day, us_day, quotes_text, universe, themes, scan, etf):
         'schema_version': 1, 'id': report_day, 'kind': 'us-market-morning',
         'report_date': report_day, 'us_trade_date': us_day, 'kr_trade_date': kr_day,
         'title': '', 'summary': [],
-        'figures': figures(universe, quotes, us_day),
+        'figures': figures(universe, quotes, us_day, source, extra['fx'], kr_day),
         'sectors': sectors(universe, quotes, us_day),
         'themes': baskets(universe, quotes, us_day),
         'korea': kr, 'movers': mv,
@@ -243,7 +282,7 @@ def build_draft(report_day, us_day, quotes_text, universe, themes, scan, etf):
                 'lines': [], 'link': {'tab': 'etf', 'label': 'ETF 주도섹터 화면에서 전체 보기'}},
         'unverified': [],
         'sources': [
-            {'name': 'Yahoo Finance 일별 종가', 'what': f'지수·업종 ETF·테마 종목·특징주의 {md(us_day)} 종가, 등락률, 20일 거래량 배율 (스캐너 시세 연결로 조회)', 'url': 'https://finance.yahoo.com/'},
+            {'name': source_name, 'what': source_what, 'url': source_url},
             {'name': '스캐너 수급 자료', 'what': f'한국 종목의 {md(kr_day)} 등락률, 기관·외국인 순매수', 'url': ''},
             {'name': '스캐너 ETF 주도섹터 자료', 'what': 'ETF 고점 근접, 21거래일 시장 대비 수익률', 'url': ''},
         ],
@@ -293,8 +332,8 @@ def publish(brief, root=ROOT, check=True):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
-    p = sub.add_parser('plan'); p.add_argument('--date')
-    d = sub.add_parser('draft'); d.add_argument('--quotes', required=True); d.add_argument('--date', required=True); d.add_argument('--us-day'); d.add_argument('--out', required=True)
+    p = sub.add_parser('plan'); p.add_argument('--date'); p.add_argument('--browser', action='store_true')
+    d = sub.add_parser('draft'); d.add_argument('--quotes'); d.add_argument('--quotes-json', default=str(ROOT / 'brief_quotes.json')); d.add_argument('--date', required=True); d.add_argument('--us-day'); d.add_argument('--out', required=True)
     d.add_argument('--scanner', default=str(ROOT / 'scanner_data.json')); d.add_argument('--etf', default=str(ROOT / 'etf_data.json'))
     u = sub.add_parser('publish'); u.add_argument('--brief', required=True)
     args = parser.parse_args(argv)
@@ -304,10 +343,19 @@ def main(argv=None):
             report = args.date or datetime.now(KST).date().isoformat()
             us_day = expected_us_day(report)
             print(f'보고서 날짜(한국): {report}\n기대하는 미국 거래일: {us_day}')
-            print('브라우저 호출문:\nawait window.__briefFetch("' + ' '.join(all_symbols(universe)) + f'", "{us_day}")')
+            quotes_file = ROOT / 'brief_quotes.json'
+            if quotes_file.exists():
+                q = load(quotes_file)
+                fresh = q.get('us_day') == us_day
+                print(f'서버 수집 시세: 미국 {q.get("us_day")} · 상태 {q.get("status")} · {q.get("count")}개 → ' + ('오늘 쓸 수 있음' if fresh and q.get('status') == 'ok' else '휴장' if fresh else '아직 오늘 것이 아님'))
+            else:
+                print('서버 수집 시세: 파일 없음')
+            if args.browser:
+                print('브라우저 호출문:\nawait window.__briefFetch("' + ' '.join(all_symbols(universe)) + f'", "{us_day}")')
         elif args.command == 'draft':
             us_day = args.us_day or expected_us_day(args.date)
-            draft = build_draft(args.date, us_day, Path(args.quotes).read_text(encoding='utf-8'), universe,
+            source = Path(args.quotes).read_text(encoding='utf-8') if args.quotes else load(args.quotes_json)
+            draft = build_draft(args.date, us_day, source, universe,
                                 load(ROOT / 'brief_themes.json'), load(args.scanner), load(args.etf))
             dump(args.out, draft)
             print(f'초안: {args.out} (미국 {draft["us_trade_date"]} · 한국 {draft["kr_trade_date"]})')

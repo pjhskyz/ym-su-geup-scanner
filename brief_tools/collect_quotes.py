@@ -1,7 +1,8 @@
 """모닝 브리핑 미국 시세 수집(서버용).
 
-GitHub Actions에서 실행한다. Yahoo Finance 일별 종가를 종목마다 읽어 brief_quotes.json 한 파일로 만든다.
-사람 컴퓨터나 브라우저가 필요 없다. 계산식은 brief_tools/fetch_quotes.js(브라우저용)와 같다.
+GitHub Actions에서 실행한다. 네이버 증권 해외 시세(기존 ETF 수집과 같은 곳)에서 일별 종가를 읽어
+brief_quotes.json 한 파일로 만든다. 사람 컴퓨터나 브라우저가 필요 없다.
+(Yahoo Finance는 GitHub 서버에서 막혀 있어 쓰지 않는다.)
 
   python3 brief_tools/collect_quotes.py --out brief_quotes.json [--us-day YYYY-MM-DD]
 """
@@ -12,54 +13,33 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 try:
     from brief_tools import build_brief as B
 except ImportError:  # python3 brief_tools/collect_quotes.py 로 직접 실행할 때
     import build_brief as B
 
-HOSTS = ('query1.finance.yahoo.com', 'query2.finance.yahoo.com')
+API = 'https://api.stock.naver.com/'
+SEARCH = 'https://ac.stock.naver.com/ac?target=stock%2Cindex%2Cmarketindicator&q='
 AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+SOURCE = '네이버 증권 해외 시세(서버 수집)'
 
 
 class NoSession(ValueError):
     """그 날짜의 일봉이 없다(휴장이거나 아직 장이 끝나지 않음)."""
 
 
-def summarize(chart, day):
-    """Yahoo 차트 응답 → {c, pc, pd, d5, d20, volx}. day(거래소 현지 날짜)의 일봉이 없으면 NoSession."""
-    result = chart['chart']['result'][0]
-    zone = ZoneInfo(result['meta']['exchangeTimezoneName'])
-    quote = result['indicators']['quote'][0]
-    rows = []
-    for ts, close, volume in zip(result.get('timestamp') or [], quote.get('close') or [], quote.get('volume') or []):
-        if close is not None:
-            rows.append((datetime.fromtimestamp(ts, zone).date().isoformat(), float(close), volume))
-    index = next((i for i, row in enumerate(rows) if row[0] == day), -1)
-    if index < 1:
-        raise NoSession(rows[-1][0] if rows else 'empty')
-    close = rows[index][1]
-    back = lambda n: round((close / rows[index - n][1] - 1) * 100, 2) if index - n >= 0 else None
-    ratio = None
-    if index >= 20 and rows[index][2]:
-        mean = sum((row[2] or 0) for row in rows[index - 20:index]) / 20
-        if mean > 0:
-            ratio = round(rows[index][2] / mean, 2)
-    previous = rows[index - 1]
-    return {'c': round(close, 4), 'pc': round(previous[1], 4), 'pd': previous[0][5:].replace('-', ''),
-            'd5': back(5), 'd20': back(20), 'volx': ratio}
+def number(text):
+    return float(str(text).replace(',', ''))
 
 
-def fetch(symbol, opener=urllib.request.urlopen, pause=time.sleep):
-    path = '/v8/finance/chart/' + urllib.parse.quote(symbol, safe='') + '?range=6mo&interval=1d&includePrePost=false'
+def get(url, opener=urllib.request.urlopen, pause=time.sleep):
     last = None
-    for attempt in range(4):
-        url = 'https://' + HOSTS[attempt % len(HOSTS)] + path
+    for attempt in range(3):
         try:
-            request = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'application/json'})
+            request = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'application/json', 'Referer': 'https://m.stock.naver.com/'})
             with opener(request, timeout=20) as response:
                 return json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as error:
@@ -68,34 +48,102 @@ def fetch(symbol, opener=urllib.request.urlopen, pause=time.sleep):
                 break
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
             last = type(error).__name__
-        pause(1.5 * (attempt + 1))
+        pause(1.2 * (attempt + 1))
     raise ConnectionError(last or 'failed')
 
 
-def collect(symbols, day, fetcher=fetch, pause=time.sleep):
-    quotes, errors, missing_session = {}, {}, {}
-    for symbol in symbols:
+def closes(items):
+    """네이버 일별 시세 목록(최신순) → [(날짜, 종가)] 오래된 순."""
+    rows = {}
+    for item in items if isinstance(items, list) else []:
+        day, close = str(item.get('localTradedAt', ''))[:10], item.get('closePrice')
+        if len(day) == 10 and close not in (None, ''):
+            rows[day] = number(close)
+    return sorted(rows.items())
+
+
+def summarize(rows, day, volumes=None):
+    """[(날짜, 종가)] → {c, pc, pd, d5, d20, volx}. day의 일봉이 없으면 NoSession."""
+    index = next((i for i, row in enumerate(rows) if row[0] == day), -1)
+    if index < 1:
+        raise NoSession(rows[-1][0] if rows else 'empty')
+    close = rows[index][1]
+    back = lambda n: round((close / rows[index - n][1] - 1) * 100, 2) if index - n >= 0 and rows[index - n][1] else None
+    ratio = None
+    if volumes:
+        ordered = sorted(volumes.items())
+        at = next((i for i, row in enumerate(ordered) if row[0] == day), -1)
+        if at >= 20 and ordered[at][1]:
+            mean = sum(v for _, v in ordered[at - 20:at]) / 20
+            if mean > 0:
+                ratio = round(ordered[at][1] / mean, 2)
+    return {'c': round(close, 4), 'pc': round(rows[index - 1][1], 4), 'pd': rows[index - 1][0][5:].replace('-', ''),
+            'd5': back(5), 'd20': back(20), 'volx': ratio}
+
+
+def resolve(symbol, getter=get):
+    """미국 티커 → 네이버 종목코드(예: NVDA → NVDA.O, XLRE → XLRE.K)."""
+    items = (getter(SEARCH + urllib.parse.quote(symbol)) or {}).get('items') or []
+    for item in items:
+        if item.get('code') == symbol and item.get('nationCode') == 'USA' and item.get('reutersCode'):
+            return item['reutersCode']
+    raise LookupError('code_not_found')
+
+
+def volumes_of(code, day, getter=get):
+    """일별 거래량 {날짜: 거래량}. 얻지 못하면 빈 값(거래량 배율만 비게 된다)."""
+    end = date.fromisoformat(day)
+    url = (API + 'chart/foreign/item/' + urllib.parse.quote(code, safe='') + '/day?startDateTime='
+           + (end - timedelta(days=60)).strftime('%Y%m%d') + '0000&endDateTime=' + end.strftime('%Y%m%d') + '2359')
+    try:
+        data = getter(url)
+    except (ConnectionError, ValueError):
+        return {}
+    out = {}
+    for item in data if isinstance(data, list) else []:
+        raw, volume = str(item.get('localDate') or item.get('localTradedAt') or ''), item.get('accumulatedTradingVolume')
+        day_text = f'{raw[:4]}-{raw[4:6]}-{raw[6:8]}' if len(raw) >= 8 and raw[:8].isdigit() else raw[:10]
+        if len(day_text) == 10 and volume not in (None, ''):
+            out[day_text] = number(volume)
+    return out
+
+
+def build(report_day, us_day, universe, known_codes=None, getter=get, pause=time.sleep, now=None):
+    codes = dict(universe.get('naver_codes') or {})
+    codes.update({k: v for k, v in (known_codes or {}).items() if k not in codes})
+    fixed = {i['sym']: i['naver'] for i in universe['indices'] if i.get('naver')}
+    stocks = set(universe['stocks'])
+    quotes, errors, missing = {}, {}, {}
+    for symbol in B.all_symbols(universe):
         try:
-            quotes[symbol] = summarize(fetcher(symbol), day)
+            if symbol in fixed:
+                rows, volumes = closes(getter(API + fixed[symbol] + '?page=1&pageSize=60')), None
+            else:
+                if symbol not in codes:
+                    codes[symbol] = resolve(symbol, getter)
+                    pause(0.1)
+                rows = closes(getter(API + 'stock/' + urllib.parse.quote(codes[symbol], safe='') + '/price?page=1&pageSize=60'))
+                volumes = volumes_of(codes[symbol], us_day, getter) if symbol in stocks else None
+            quotes[symbol] = summarize(rows, us_day, volumes)
         except NoSession as gap:
-            missing_session[symbol] = str(gap)
-        except (ConnectionError, KeyError, IndexError, TypeError, ValueError) as error:
+            missing[symbol] = str(gap)
+        except (ConnectionError, LookupError, KeyError, IndexError, TypeError, ValueError) as error:
             errors[symbol] = f'{type(error).__name__} {error}'[:60]
-        pause(0.15)
-    return quotes, errors, missing_session
-
-
-def build(report_day, us_day, universe, fetcher=fetch, pause=time.sleep, now=None):
-    symbols = B.all_symbols(universe)
-    quotes, errors, missing_session = collect(symbols, us_day, fetcher, pause)
+            codes.pop(symbol, None) if symbol not in (universe.get('naver_codes') or {}) else None
+        pause(0.1)
     anchor = universe['indices'][0]['sym']
     # 대표 지수에 그날 일봉이 없으면 미국 장이 열리지 않은 것으로 본다.
-    status = 'no_session' if anchor in missing_session else 'ok'
-    errors.update({s: 'nodate ' + last for s, last in missing_session.items()})
-    return {'schema_version': 1, 'status': status, 'report_day': report_day, 'us_day': us_day,
-            'last_session': missing_session.get(anchor), 'source': 'Yahoo Finance 일별 종가(서버 수집)',
-            'generated_at': (now or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'count': len(quotes), 'quotes': quotes, 'errors': errors}
+    status = 'no_session' if anchor in missing else 'ok'
+    errors.update({s: 'nodate ' + last for s, last in missing.items()})
+    fx = []
+    try:
+        fx = [[d, c] for d, c in closes(getter(API + universe['fx']['naver'] + '?page=1&pageSize=20'))][-12:] if universe.get('fx') else []
+    except (ConnectionError, ValueError, TypeError) as error:
+        errors['원/달러'] = type(error).__name__
+    return {'schema_version': 1, 'status': status, 'report_day': report_day, 'us_day': us_day, 'last_session': missing.get(anchor),
+            'source': SOURCE, 'generated_at': (now or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+            'count': len(quotes), 'volume_count': sum(1 for q in quotes.values() if q['volx'] is not None),
+            'quotes': quotes, 'fx': fx, 'errors': errors, 'codes': codes}
 
 
 def main(argv=None):
@@ -108,12 +156,29 @@ def main(argv=None):
     us_day = args.us_day.strip() or B.expected_us_day(report_day)
     date.fromisoformat(us_day)
     universe = B.load(B.ROOT / 'brief_universe.json')
-    data = build(report_day, us_day, universe)
-    essential = [i['sym'] for i in universe['indices'] if i['kind'] == 'index'] + [universe['market']['sym']] + [s for _, s in universe['sectors']]
-    lost = [s for s in essential if s not in data['quotes']]
-    print(f'미국 거래일 {us_day} · 상태 {data["status"]} · 시세 {data["count"]}개 · 실패 {len(data["errors"])}개')
+    known = {}
+    if Path(args.out).exists():
+        try:
+            known = B.load(args.out).get('codes') or {}
+        except ValueError:
+            known = {}
+    data = build(report_day, us_day, universe, known)
+    lost = [s for s in B.essential_symbols(universe) if s not in data['quotes']]
+    print(f'미국 거래일 {us_day} · 상태 {data["status"]} · 시세 {data["count"]}개 · 거래량 {data["volume_count"]}개 · 실패 {len(data["errors"])}개')
     if data['errors']:
         print('실패:', dict(list(data['errors'].items())[:15]))
+    if data['status'] == 'ok' and not data['volume_count']:
+        # 거래량을 하나도 못 얻었을 때 원인을 볼 수 있게 응답 앞부분을 남긴다.
+        code = data['codes'].get(next(iter(universe['stocks'])))
+        end = date.fromisoformat(us_day)
+        url = (API + 'chart/foreign/item/' + urllib.parse.quote(code or '', safe='') + '/day?startDateTime='
+               + (end - timedelta(days=60)).strftime('%Y%m%d') + '0000&endDateTime=' + end.strftime('%Y%m%d') + '2359')
+        try:
+            request = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'application/json', 'Referer': 'https://m.stock.naver.com/'})
+            with urllib.request.urlopen(request, timeout=20) as response:
+                print('거래량 응답 점검:', response.status, response.read().decode('utf-8')[:300])
+        except Exception as error:  # noqa: BLE001
+            print('거래량 응답 점검 실패:', type(error).__name__, str(error)[:120])
     if data['status'] == 'ok' and lost:
         print('지수·업종 시세가 빠져 파일을 쓰지 않습니다:', lost, file=sys.stderr)
         return 1
