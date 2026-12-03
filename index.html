@@ -308,7 +308,7 @@
   </div>
   <nav class="nav" id="nav">
     <button data-tab="brief" data-group="research" hidden>모닝 브리핑</button>
-    <button data-tab="noon" data-group="research" hidden>오전장 브리핑</button>
+    <button data-tab="noon" data-group="research" hidden>한국장 브리핑</button>
     <button data-tab="r-overview" data-group="research" hidden>시장 종합 현황</button>
     <button data-tab="r-heatmap" data-group="research" hidden>시장 히트맵</button>
     <button data-tab="r-breadth" data-group="research" hidden>시장 수급 변화</button>
@@ -1438,6 +1438,7 @@ function gWsStop(){
 const TAB_HASH={brief:"#brief",noon:"#noon",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
+HASH_TAB["#close"]="noon";   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
 // 상단 묶음(투자 리서치 / 스캐너): 선택한 묶음의 탭만 보여 준다.
 function setNavGroup(group){
   document.querySelectorAll("#navGroups button").forEach(g=>g.classList.toggle("on",g.dataset.group===group));

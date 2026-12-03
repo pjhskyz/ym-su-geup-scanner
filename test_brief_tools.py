@@ -263,7 +263,7 @@ def noon_scan():
     return {'asof': '20261202', 'rows': rows, 'rank_details': {}}
 
 
-def noon_getter(day='2026-12-03', clock='11:40:07', broken=()):
+def noon_getter(day='2026-12-03', clock='11:40:07', broken=(), status='OPEN'):
     """네이버 증권 응답을 흉내 낸다. broken 에 든 글자가 주소에 있으면 실패한다."""
     stamp = f'{day}T{clock}+09:00'
 
@@ -275,7 +275,7 @@ def noon_getter(day='2026-12-03', clock='11:40:07', broken=()):
     def index(code, value, change, pct):
         return {'itemCode': code, 'closePriceRaw': str(value), 'compareToPreviousClosePriceRaw': str(change), 'fluctuationsRatioRaw': str(pct),
                 'openPriceRaw': str(value - change + 1), 'highPriceRaw': str(value + 5), 'lowPriceRaw': str(value - change - 1),
-                'accumulatedTradingValueRaw': '8000000000000', 'marketStatus': 'OPEN', 'localTradedAt': stamp}
+                'accumulatedTradingValueRaw': '8000000000000', 'marketStatus': status, 'localTradedAt': stamp}
 
     def get(url):
         if any(word in url for word in broken):
@@ -285,6 +285,18 @@ def noon_getter(day='2026-12-03', clock='11:40:07', broken=()):
         for market, rows in NOON_STOCKS.items():
             if f'stocks/marketValue/{market}?' in url:
                 return {'stocks': [stock(r) for r in rows] if 'page=1&' in url else [], 'totalCount': str(len(rows))}
+        if 'index/KOSPI/price' in url or 'index/KOSDAQ/price' in url:
+            rows = [('2026-12-04', '9.99', 'RISING'), (day, '0.96', 'RISING'), ('2026-12-02', '1.22', 'RISING'), ('2026-12-01', '0.50', 'FALLING'),
+                    ('2026-11-30', '6.21', 'RISING'), ('2026-11-27', '4.34', 'RISING'), ('2026-11-26', '0.29', 'RISING')]
+            return [{'localTradedAt': d, 'fluctuationsRatio': p, 'compareToPreviousPrice': {'name': n}} for d, p, n in rows]
+        if '/disclosure' in url:
+            if 'stock/267260/' in url:
+                return [{'title': '에이치디현대일렉트릭(주) 주식선물ㆍ주식옵션 2단계 가격제한폭 확대요건 도달(상승)', 'datetime': f'{day}T10:16:00'},
+                        {'title': '에이치디현대일렉트릭(주) 단일판매ㆍ공급계약체결', 'datetime': f'{day}T13:05:00'},
+                        {'title': '에이치디현대일렉트릭(주) 타인에대한채무보증결정', 'datetime': '2026-11-09T06:52:00'}]
+            if 'stock/278470/' in url:
+                return [{'title': '(주)에이피알 자기주식취득결정', 'datetime': f'{day}T15:42:00'}]
+            return []
         if '/integration' in url:
             return {'dealTrendInfo': {'bizdate': day.replace('-', ''), 'personalValue': '-7,000', 'foreignValue': '+350', 'institutionalValue': '+5,570'},
                     'programTrendInfo': {'indexTotalReal': '-316'},
@@ -488,6 +500,230 @@ class NoonPublish(unittest.TestCase):
             B.publish(draft)
         self.assertFalse(target.exists())
         self.assertEqual((ROOT / 'briefs' / 'noon' / 'index.json').read_text(encoding='utf-8'), before)
+
+
+# ---- 마감 브리핑 ----
+def close_snapshot(**kwargs):
+    kwargs.setdefault('clock', '16:06:10')
+    kwargs.setdefault('status', 'CLOSE')
+    with mock.patch.object(N, 'MIN_STOCKS', 5):
+        return N.build('2026-12-03', noon_getter(**kwargs), noon_scan(), THEMES, datetime(2026, 12, 3, 16, 6, 30, tzinfo=B.KST), pause=lambda s: None, edition='close')
+
+
+# KRX 종가(스캐너가 16시에 받아 두는 자료)의 가짜본. 네이버 값과 일부러 다르게 둔다.
+KRX_CLOSES = {   # 코드: 최근 6거래일 종가(맨 끝이 오늘)
+    '005930': [180000, 185000, 190000, 192000, 195500, 201000],     # +2.81%
+    '000660': [1200000, 1250000, 1280000, 1300000, 1291000, 1337000],
+    '267260': [400000, 418000, 453000, 480000, 493000, 592000],     # +20.08% (네이버 가짜값 17.65)
+    '001440': [18000, 19000, 20000, 20100, 20250, 23750],           # +17.28% (네이버 가짜값 16.42)
+    '278470': [320000, 322000, 335000, 330000, 327000, 315500],     # -3.52%
+    '196170': [190000, 191000, 189000, 190500, 189800, 193600],     # +2.00% (네이버 가짜값 -1.00)
+    '456010': [16860, 21150, 23200, 28200, 27700, 36000],           # +29.96%
+    '222220': [1000, 1000, 1000, 1000, 1000, 1299],
+    '333330': [50000, 50000, 50000, 50000, 50000, 25000],           # 반 토막: 액면분할 같은 조정 → 공식 등락률을 쓴다
+}
+KRX_FLOWS = {   # 코드: [기관 일별, 외국인 일별] (백만 원)
+    '005930': ([-45368, 8935, 290400], [100, 200, 300, 592880, 241440, 303343]),
+    '000660': ([-10, -20, -30, -40, -50, -60, -60200], [5000, -28900]),
+    '267260': ([7430, -7182, 3800], [2789, 5442, 27400]),
+    '001440': ([100, 9300], [300, -15400]),
+    '278470': ([-7500], [100, -12100]),
+}
+
+
+def close_stocks_data(day='20261203'):
+    dates = ['20261126', '20261127', '20261130', '20261201', '20261202', day]
+    return {'dates': dates, 'names': {}, 'updated': '2026-12-03 16:05',
+            'c': {code: [closes, closes, closes, closes, [1] * len(closes)] for code, closes in KRX_CLOSES.items()},
+            's': {code: [inst, frgn] for code, (inst, frgn) in KRX_FLOWS.items()}}
+
+
+def close_scan(day='20261203'):
+    names = {r[0]: r[1] for rows in NOON_STOCKS.values() for r in rows}
+    caps = {r[0]: r[5] for rows in NOON_STOCKS.values() for r in rows}
+    official = {'005930': 2.8, '000660': 3.6, '267260': 20.1, '001440': 17.3, '278470': -3.5, '196170': 2.0, '456010': 30.0, '222220': 29.9, '333330': 1.2}
+    net = {'005930': (3033e8, 2904e8), '000660': (-289e8, -602e8), '267260': (274e8, 38e8), '001440': (-154e8, 93e8), '278470': (-121e8, -75e8)}
+    rows, details = [], {}
+    for code, sector in NOON_SECTORS.items():
+        row = [None] * 28
+        row[0], row[1], row[20], row[23] = names[code], sector, official[code], code
+        rows.append(row)
+        details[code] = {'cap_won': caps[code] * EOK, 'market': 'KOSPI'}
+        if code in net:
+            details[code]['net_won'] = {'frgn': net[code][0], 'inst': net[code][1]}
+    return {'asof': day, 'updated': '2026-12-03T16:03:57+09:00', 'rows': rows, 'rank_details': details}
+
+
+class CloseCollect(unittest.TestCase):
+    def test_close_snapshot_waits_for_the_market_to_close(self):
+        snap = close_snapshot(status='OPEN')
+        self.assertEqual((snap['status'], snap['edition'], snap['market_status']), ('not_closed', 'close', 'OPEN'))
+        with self.assertRaisesRegex(ValueError, '아직 장이 끝나지 않았습니다'):
+            N.build_draft('2026-12-03', snap, edition='close')
+
+    def test_close_snapshot_marks_the_regular_close_and_keeps_what_the_draft_needs(self):
+        snap = close_snapshot()
+        self.assertEqual((snap['status'], snap['edition'], snap['asof'], snap['errors']), ('ok', 'close', '15:30', []))   # 시간외 시각이 아니라 정규장 마감 시각
+        self.assertEqual(snap['universe']['267260'], ['HD현대일렉트릭', 'KOSPI', 2712.0])
+        self.assertEqual(snap['universe']['196170'], ['알테오젠', 'KOSDAQ', 467.0])
+        self.assertNotIn('333330', snap['universe'])                       # 거래대금 30억 미만이고 관심 테마도 아니다
+        for excluded in ('229200', '005935', '111110', '444440'):          # ETF·우선주·거래정지·스팩
+            self.assertNotIn(excluded, snap['universe'])
+        self.assertEqual(snap['groups']['industry']['up'][0]['codes'], ['222220', '267260', '001440'])   # 보통주 구성 종목
+        self.assertEqual(snap['groups']['industry']['down'][0]['codes'], ['278470', '333330'])
+
+    def test_index_history_ends_today_and_counts_the_streak(self):
+        hist = close_snapshot()['history']
+        self.assertEqual(hist['days'], ['2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'])   # 내일 날짜 줄은 버린다
+        self.assertEqual(hist['indices']['kospi'], [4.34, 6.21, -0.5, 1.22, 0.96])                              # "하락" 표시는 음수로
+        self.assertEqual(hist['streak'], {'kospi': 2, 'kosdaq': 2})
+
+    def test_disclosures_are_todays_and_skip_exchange_notices(self):
+        rows = close_snapshot()['disclosures']
+        self.assertEqual([(r['name'], r['title'], r['time']) for r in rows],
+                         [('HD현대일렉트릭', '에이치디현대일렉트릭(주) 단일판매ㆍ공급계약체결', '13:05'), ('에이피알', '(주)에이피알 자기주식취득결정', '15:42')])
+
+    def test_noon_snapshot_has_no_close_only_parts(self):
+        snap = noon_snapshot()
+        for key in ('universe', 'history', 'disclosures'):
+            self.assertNotIn(key, snap)
+        self.assertNotIn('codes', snap['groups']['industry']['up'][0])
+        with self.assertRaisesRegex(ValueError, '마감 브리핑용 수집 파일이 아닙니다'):
+            N.build_draft('2026-12-03', snap, edition='close')
+        with self.assertRaisesRegex(ValueError, '오전장 브리핑용 수집 파일이 아닙니다'):
+            N.build_draft('2026-12-03', close_snapshot())
+
+
+class KrxTable(unittest.TestCase):
+    def test_close_to_close_change_and_five_day_history(self):
+        krx = N.krx_table(close_stocks_data(), close_scan(), '2026-12-03')
+        self.assertEqual(krx['days'], ['2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'])
+        hd = krx['stocks']['267260']
+        self.assertEqual((hd['price'], hd['pct']), (592000, 20.08))
+        self.assertEqual(hd['days'], [4.5, 8.37, 5.96, 2.71, 20.08])
+        self.assertEqual(krx['stocks']['005930']['pct'], 2.81)
+
+    def test_adjusted_days_fall_back_to_the_official_change(self):
+        krx = N.krx_table(close_stocks_data(), close_scan(), '2026-12-03')
+        self.assertEqual(krx['stocks']['333330']['pct'], 1.2)              # 종가 비교는 -50%지만 KRX 공식 등락률은 +1.2%
+        self.assertEqual(krx['stocks']['333330']['days'][-1], 1.2)
+        self.assertEqual(krx['stocks']['456010']['pct'], 29.96)            # 반올림 차이(30.0)는 그대로 둔다
+        self.assertIsNone(N.krx_table(close_stocks_data(), None, '2026-12-03')['stocks']['333330']['days'][-1] if '333330' in N.krx_table(close_stocks_data(), None, '2026-12-03')['stocks'] else None)
+
+    def test_flow_streaks(self):
+        krx = N.krx_table(close_stocks_data(), close_scan(), '2026-12-03')['stocks']
+        self.assertEqual((krx['005930']['frgn_days'], krx['005930']['inst_days']), (6, 2))
+        self.assertEqual((krx['000660']['inst_days'], krx['000660']['frgn_days']), (-7, -1))
+        self.assertEqual((krx['456010']['frgn_days'], krx['456010']['inst_days']), (0, 0))
+        self.assertEqual([N.run_length(x) for x in ([], [0], [1, -1, 0], [-2, 3, 4], [5, None, 6])], [0, 0, 0, 2, 1])
+
+    def test_stale_price_file_is_not_used(self):
+        self.assertIsNone(N.krx_table(close_stocks_data('20261202'), close_scan(), '2026-12-03'))
+        self.assertIsNone(N.krx_table(None, close_scan(), '2026-12-03'))
+
+
+class CloseDraft(unittest.TestCase):
+    def draft(self, **kwargs):
+        kwargs.setdefault('scan', close_scan())
+        kwargs.setdefault('stocks_data', close_stocks_data())
+        return N.build_draft('2026-12-03', close_snapshot(), B.load(ROOT / 'briefs' / '2026-12-03.json'), 'close', **kwargs)
+
+    def test_stock_numbers_come_from_the_exchange_close_not_the_quote_site(self):
+        d = self.draft()
+        self.assertEqual((d['kind'], d['asof'], d['unverified']), ('kr-close', '15:30', []))
+        up = [(m['name'], m['pct'], m['price']) for m in d['movers']['up']]
+        self.assertEqual(up, [('아이씨티케이', 29.96, 36000), ('HD현대일렉트릭', 20.08, 592000), ('대한전선', 17.28, 23750), ('SK하이닉스', 3.56, 1337000),
+                              ('삼성전자', 2.81, 201000), ('알테오젠', 2.0, 193600)])     # 알테오젠은 네이버 값으로는 하락이었다
+        self.assertEqual([m['name'] for m in d['movers']['down']], ['에이피알'])
+        self.assertEqual((d['movers']['up'][1]['frgn'], d['movers']['up'][1]['inst'], d['movers']['up'][1]['value']), (274e8, 38e8, 2712e8))
+        self.assertNotIn('frgn', d['movers']['up'][0])                     # 수급 자료가 없는 종목에는 붙이지 않는다
+        self.assertEqual([(r['name'], r['pct']) for r in d['flow']['rows'][:3]], [('SK하이닉스', 3.56), ('삼성전자', 2.81), ('대한전선', 17.28)])
+        self.assertIn('KRX 정규장 종가 기준', d['movers']['basis'])
+        self.assertIn('next', d)
+        self.assertNotIn('afternoon', d)
+
+    def test_sector_theme_and_group_moves_use_the_close(self):
+        d = self.draft()
+        sectors = {r['name']: r for r in d['sectors']['rows']}
+        caps = {'267260': (209000, 20.08), '001440': (44000, 17.28), '222220': (1000, 29.9)}
+        expect = round((sum(c for c, _ in caps.values()) / sum(c / (1 + p / 100) for c, p in caps.values()) - 1) * 100, 2)
+        self.assertEqual((sectors['산업재']['d1'], sectors['산업재']['up']), (expect, 3))
+        power = next(t for t in d['themes']['rows'] if t['id'] == 'power')
+        self.assertEqual((power['d1'], [s['pct'] for s in power['stocks']]), (round((20.08 + 17.28) / 2, 2), [20.08, 17.28]))
+        self.assertEqual(len(power['days']), 5)
+        self.assertEqual(power['days'][-1], power['d1'])
+        self.assertEqual(power['days'][0], round((4.5 + 5.56) / 2, 2))
+        self.assertEqual(d['days'][-1], '2026-12-03')
+        industry = d['groups']['industry']
+        self.assertEqual([(g['name'], g['d1'], [l[1] for l in g['leaders']]) for g in industry['up']], [('전기장비', expect, ['작은급등주', 'HD현대일렉트릭', '대한전선'])])
+        self.assertNotIn('codes', industry['up'][0])
+        self.assertEqual(industry['down'], [])                             # 구성 종목이 3개 미만인 묶음은 뺀다
+        self.assertEqual(d['market']['rows'][0]['days'], [4.34, 6.21, -0.5, 1.22, 0.96])
+        self.assertEqual(d['market']['rows'][0]['streak'], 2)
+
+    def test_flow_tables_rank_by_amount_and_carry_streaks(self):
+        flows = self.draft()['flows']
+        self.assertEqual([(r['name'], r['frgn'], r['frgn_days'], r['pct']) for r in flows['frgn']['buy']], [('삼성전자', 3033e8, 6, 2.81), ('HD현대일렉트릭', 274e8, 3, 20.08)])
+        self.assertEqual([r['name'] for r in flows['frgn']['sell']], ['SK하이닉스', '대한전선', '에이피알'])
+        self.assertEqual([r['name'] for r in flows['inst']['buy']], ['삼성전자', '대한전선', 'HD현대일렉트릭'])
+        self.assertEqual([(r['name'], r['inst_days']) for r in flows['inst']['sell']], [('SK하이닉스', -7), ('에이피알', -1)])
+        self.assertEqual([r['name'] for r in flows['both']['buy']], ['삼성전자', 'HD현대일렉트릭'])
+        self.assertEqual([r['name'] for r in flows['both']['sell']], ['SK하이닉스', '에이피알'])
+        self.assertNotIn('by_code', flows)
+
+    def test_versus_noon_needs_a_real_noon_brief_of_the_same_day(self):
+        sample = B.load(ROOT / 'briefs' / 'noon' / '2026-12-03.json')
+        self.assertNotIn('versus', self.draft(noon=sample))                # 견본과는 비교하지 않는다
+        self.assertNotIn('versus', self.draft(noon=dict(sample, sample=False, report_date='2026-12-02')))
+        real = {k: v for k, v in sample.items() if k != 'sample'}
+        v = self.draft(noon=real)['versus']
+        self.assertEqual(v['asof'], '15:08')
+        self.assertEqual(v['index'][0], {'name': '코스피', 'noon': 5477.4, 'noon_pct': 2.4, 'close': 5400.0, 'close_pct': 0.96})
+        self.assertIn({'name': '코스피 외국인', 'noon': 3854.0, 'close': 350.0}, v['investors'])
+        gaps = [round(t['close_pct'] - t['noon_pct'], 2) for t in v['themes']]
+        self.assertEqual(gaps, sorted(gaps, reverse=True))                 # 오전보다 많이 오른 순서
+        self.assertEqual({t['name'] for t in v['themes']}, {'전력기기·데이터센터 전력', 'AI 반도체·메모리', '바이오', '화장품'})
+        self.assertEqual(v['themes'][0]['name'], '전력기기·데이터센터 전력')
+        self.assertEqual(len(v['points']), len(sample['afternoon']))
+
+    def test_without_todays_exchange_files_it_falls_back_and_says_so(self):
+        d = self.draft(scan=close_scan('20261202'), stocks_data=close_stocks_data('20261202'))
+        self.assertNotIn('flows', d)
+        self.assertEqual([m['name'] for m in d['movers']['up'][:3]], ['아이씨티케이', 'HD현대일렉트릭', '대한전선'])
+        self.assertEqual(d['movers']['up'][1]['pct'], 17.65)               # 네이버 값
+        self.assertNotIn('codes', d['groups']['industry']['up'][0])
+        notes = ' '.join(d['unverified'])
+        self.assertIn('네이버 증권 값', notes)
+        self.assertIn('종목별 외국인·기관 순매수', notes)
+        self.assertNotIn('days', d['themes']['rows'][0])
+        self.assertEqual(d['days'][-1], '2026-12-03')                      # 지수 추이는 남는다
+
+    def test_real_files_of_the_sample_day_make_a_consistent_draft(self):
+        snap, scan, prices = B.load(ROOT / 'close_quotes.json'), B.load(ROOT / 'scanner_data.json'), B.load(ROOT / 'stocks_data.json')
+        if not (scan['asof'] == prices['dates'][-1] == snap['report_day'].replace('-', '')):
+            self.skipTest('저장소의 수집 파일과 스캐너 자료의 날짜가 다르다(다른 날 자료로 바뀐 뒤).')
+        d = N.build_draft(snap['report_day'], snap, edition='close', scan=scan, stocks_data=prices)
+        self.assertEqual(d['unverified'], [])
+        self.assertEqual(len(d['movers']['up']), N.MOVERS)
+        self.assertEqual(len(d['flows']['frgn']['buy']), N.FLOW_BUY)
+
+
+class ClosePublish(unittest.TestCase):
+    def test_close_brief_goes_to_its_own_folder(self):
+        sample = B.load(ROOT / 'briefs' / 'close' / '2026-12-03.json')
+        with tempfile.TemporaryDirectory() as tmp:
+            B.publish(sample, root=tmp, check=False)
+            index = B.load(Path(tmp) / 'briefs' / 'close' / 'index.json')
+            self.assertEqual([(i['id'], i['asof'], i['title']) for i in index['items']], [('2026-12-03', '15:30', sample['title'])])
+            self.assertFalse((Path(tmp) / 'briefs' / 'noon').exists())
+            self.assertFalse((Path(tmp) / 'briefs' / 'index.json').exists())
+
+    def test_unfinished_close_draft_is_refused(self):
+        draft = N.build_draft('2026-12-03', close_snapshot(), edition='close', scan=close_scan(), stocks_data=close_stocks_data())
+        draft['id'] = draft['report_date'] = '2026-12-30'
+        with self.assertRaisesRegex(ValueError, '작성 규칙 검사'):
+            B.publish(draft)
+        self.assertFalse((ROOT / 'briefs' / 'close' / '2026-12-30.json').exists())
 
 
 if __name__ == '__main__':

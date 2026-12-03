@@ -1,6 +1,8 @@
 /* 브리핑 화면 두 개를 그린다.
-   모닝 브리핑(#brief):   briefs/index.json · briefs/<날짜>.json
-   오전장 브리핑(#noon):  briefs/noon/index.json · briefs/noon/<날짜>.json */
+   모닝 브리핑(#brief):  briefs/index.json · briefs/<날짜>.json
+   한국장 브리핑: 한 탭 안에서 오전장과 마감을 바꿔 본다.
+     오전장(#noon):  briefs/noon/index.json · briefs/noon/<날짜>.json
+     마감(#close):   briefs/close/index.json · briefs/close/<날짜>.json */
 (function () {
   'use strict';
   const L = window.BriefLogic;
@@ -14,6 +16,8 @@
   const stock = (code, name) => `<button class="mb-stock" data-code="${esc(code)}" title="개별종목 화면에서 열기">${esc(name)}</button>`;
   const empty = text => `<div class="rs-empty">${esc(text)}</div>`;
   const MARKETS = {KOSPI: '코스피', KOSDAQ: '코스닥'};
+  const netEok = v => L.isNumber(v) ? `<span class="rs-${L.direction(v)}">${L.eok(v * 1e8)}</span>` : '—';   // 억 원 단위 값
+  const netWon = v => L.isNumber(v) ? `<span class="rs-${L.direction(v)}">${L.eok(v)}</span>` : '—';         // 원 단위 값
 
   async function getJson(path) {
     const response = await fetch(path, {cache: 'no-store'});
@@ -23,7 +27,7 @@
 
   // ---- 두 화면이 함께 쓰는 조각 ----
   function legend() {
-    return `<div class="mb-legend">${Object.keys(L.KINDS).map(k => tag(k)).join('')}<span class="mb-wait">재확인 대기</span><small>문장 앞의 표시는 확인된 사실, 언론·애널리스트의 해석, 작성자의 추론을 구분합니다. 확인하지 못한 것은 맨 아래에 모았습니다.</small></div>`;
+    return `<div class="mb-legend">${Object.keys(L.KINDS).map(k => tag(k)).join('')}<span class="mb-wait">재확인 대기</span><small>문장 앞의 표시는 확인된 사실, 언론·애널리스트의 해석, 작성자의 추론을 구분합니다. 확인하지 못한 것은 맨 아래 "기준과 출처"에 모았습니다(누르면 펼쳐집니다).</small></div>`;
   }
   function lines(rows, cls = '') {
     return `<ol class="mb-summary ${cls}">${(rows || []).map(s => `<li>${tag(s.kind)}<span>${esc(s.text)}</span></li>`).join('')}</ol>`;
@@ -49,16 +53,16 @@
     const rows = (b.calendar || []).map(c => `<li><b>${esc(c.when)}</b><span>${esc(c.what)}</span><small>${esc(c.basis || '')}</small></li>`).join('');
     return panel(no, title, '시각은 한국시간입니다.', rows ? `<ul class="mb-cal">${rows}</ul>` : empty('확인된 일정이 없습니다.'), no === '' ? 'mb-nono' : '');
   }
+  // 맨 아래 "기준과 출처"는 접어 두고, 누르면 펼친다. 접힌 줄에 확인하지 못한 것과 출처의 개수를 적어 둔다.
   function basisPanel(no, b, foot) {
-    const unverified = (b.unverified || []).map(t => `<li>${esc(t)}</li>`).join('');
-    const list = b.sources || [];
+    const notes = b.unverified || [], list = b.sources || [];
+    const unverified = notes.map(t => `<li>${esc(t)}</li>`).join('');
     const sources = list.map(s => `<li><b>${link(s.url, s.name) || esc(s.name)}</b><span>${esc(s.what || '')}</span></li>`).join('');
-    // 출처 목록은 접어 두고, 누르면 펼친다. 확인하지 못한 것은 항상 보인다.
-    const fold = sources ? `<details class="mb-fold"><summary>출처 ${list.length}곳<small>눌러서 보기</small></summary><ul class="mb-list mb-src">${sources}</ul></details>` : '';
-    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">${no}</span>기준과 출처</h2></div></div>
-      <div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : empty('없습니다.')}
-      ${fold}
-      <p class="rs-foot">${esc(foot)}</p></section>`;
+    return `<section class="rs-panel mb-panel mb-basis"><details class="mb-fold">
+      <summary><h2><span class="mb-no">${no}</span>기준과 출처</h2><small>확인하지 못한 것 ${notes.length}건 · 출처 ${list.length}곳 · 눌러서 보기</small></summary>
+      <div class="mb-fold-body"><div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : empty('없습니다.')}
+      <div class="mb-sub mb-gap">출처</div>${sources ? `<ul class="mb-list mb-src">${sources}</ul>` : empty('없습니다.')}
+      <p class="rs-foot">${esc(foot)}</p></div></details></section>`;
   }
 
   // ---- 모닝 브리핑 ----
@@ -116,142 +120,231 @@
     return panel(8, 'ETF 점검', e.basis, `${lines(e.lines, 'mb-etf')}${go}`);
   }
   function morningBody(b) {
-    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
+    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번을 누르면 나옵니다.', figureCards(b.figures))}
       <div class="rs-grid rs-g2">${sectors(b)}${themes(b)}</div>${korea(b)}${movers(b)}${news(b)}
       <div class="rs-grid rs-g2">${calendarPanel(7, '오늘·이번 주 일정', b)}${etf(b)}</div>
       ${basisPanel(9, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이며 시간외 거래는 넣지 않았습니다.')}`;
   }
 
-  // ---- 오전장 브리핑 ----
-  function noonHero(b) {
+  // ---- 한국장 브리핑(오전장·마감)이 함께 쓰는 구역 ----
+  // 최근 거래일 등락을 작은 칸으로 보여 준다. 맨 오른쪽이 오늘이다.
+  function dayStrip(values, days) {
+    if (!Array.isArray(values) || !values.length) return '';
+    return `<div class="mb-days" style="grid-template-columns:repeat(${values.length},minmax(0,1fr))">${values.map((v, i) =>
+      `<i class="rs-${L.direction(v)}"><small>${esc(days && days[i] ? L.shortDate(days[i]) : '')}</small>${L.isNumber(v) ? L.signed(v, 1, '') : '—'}</i>`).join('')}</div>`;
+  }
+  function krHero(b, close) {
     const o = b.overnight;
     const over = o && o.text ? `<p class="mb-over"><em>간밤 미국장</em><span>${esc(o.text)}</span>${o.link && o.link.tab ? `<button class="mb-go" data-mb-tab="${esc(o.link.tab)}">${esc(o.link.label || '모닝 브리핑 열기')}</button>` : ''}</p>` : '';
     const note = b.note ? `<p class="mb-over mb-note"><em>알림</em><span>${esc(b.note)}</span></p>` : '';
     return `<section class="mb-hero">
-      <div class="mb-hero-top">${b.sample ? '<span class="mb-sample">견본</span>' : ''}<span>${esc(L.dateLabel(b.report_date))} 오전장</span><span>${esc(b.asof)} 기준 장중 값</span></div>
+      <div class="mb-hero-top">${b.sample ? '<span class="mb-sample">견본</span>' : ''}<span>${esc(L.dateLabel(b.report_date))} ${close ? '마감' : '오전장'}</span><span>${close ? '정규장 종가 기준' : esc(b.asof) + ' 기준 장중 값'}</span></div>
       <h2>${esc(b.title)}</h2>${note}${over}${legend()}</section>`;
   }
-  function noonMarket(b) {
+  function krMarket(b, no, close) {
     const m = b.market || {};
-    const net = v => L.isNumber(v) ? `<span class="rs-${L.direction(v)}">${L.eok(v * 1e8)}</span>` : '—';
     const cnt = (v, limit) => L.isNumber(v) ? `${v.toLocaleString('ko-KR')}${L.isNumber(limit) && limit > 0 ? `<small>(${limit})</small>` : ''}` : '—';
     const cell = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const streak = r => !L.isNumber(r.streak) || Math.abs(r.streak) < 2 ? '' : `<b class="rs-${L.direction(r.streak)}">${Math.abs(r.streak)}거래일 연속 ${r.streak > 0 ? '상승' : '하락'}</b>`;
     const cards = (m.rows || []).map(r => `<div class="rs-card mb-mkt"><h3>${esc(r.name)}<b>${L.number(r.value)}</b>${pct(r.pct)}</h3>
-      <dl class="mb-kv">${cell('시가', L.number(r.open))}${cell('장중 고가', L.number(r.high))}${cell('장중 저가', L.number(r.low))}${cell('전일 종가', L.number(r.prev))}
+      <dl class="mb-kv">${cell('시가', L.number(r.open))}${cell(close ? '고가' : '장중 고가', L.number(r.high))}${cell(close ? '저가' : '장중 저가', L.number(r.low))}${cell('전일 종가', L.number(r.prev))}
         ${cell('거래대금', L.amount(r.turnover))}${cell('상승 종목', `<span class="rs-up">${cnt(r.up, r.limit_up)}</span>`)}${cell('하락 종목', `<span class="rs-down">${cnt(r.down, r.limit_down)}</span>`)}${cell('보합', cnt(r.flat))}
-        ${cell('개인', net(r.indiv))}${cell('외국인', net(r.frgn))}${cell('기관', net(r.inst))}${cell('프로그램', net(r.program))}</dl></div>`).join('');
-    return panel(3, '시장 내부', m.basis, `<div class="rs-grid rs-g2">${cards}</div>`);
+        ${cell('개인', netEok(r.indiv))}${cell('외국인', netEok(r.frgn))}${cell('기관', netEok(r.inst))}${cell('프로그램', netEok(r.program))}</dl>
+      ${Array.isArray(r.days) ? `<div class="mb-recent"><span>최근 ${r.days.length}거래일 등락률${streak(r) ? ' · ' + streak(r) : ''}</span>${dayStrip(r.days, b.days)}</div>` : ''}</div>`).join('');
+    return panel(no, '시장 내부', m.basis, `<div class="rs-grid rs-g2">${cards}</div>`);
   }
-  function noonNews(b) {
-    return panel(4, '오전 시장의 핵심 재료', '오전장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.', newsList((b.news || {}).market, '확인된 재료가 없습니다.'));
+  function krNews(b, no, title, sub) {
+    return panel(no, title, sub, newsList((b.news || {}).market, '확인된 재료가 없습니다.'));
   }
-  function noonSectors(b) {
+  function krSectors(b, no) {
     const s = b.sectors || {}, rows = s.rows || [], max = L.maxAbs(rows.map(r => r.d1));
     const head = '<div class="mb-bar-row mb-bar-head"><div></div><div></div><div>등락률</div><div>상승</div><div>하락</div></div>';
     const body = rows.map(r => `<div class="mb-bar-row"><div class="mb-bar-name">${esc(r.name)}</div>${bar(r.d1, max)}<div class="mb-bar-v">${pct(r.d1)}</div>
       <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>`).join('');
-    return panel(5, '업종 등락', s.basis, `<div class="mb-bars">${head}${body}</div>`);
+    return panel(no, '업종 등락', s.basis, `<div class="mb-bars">${head}${body}</div>`);
   }
-  function noonGroups(b) {
+  function krGroups(b, no) {
     const g = b.groups || {};
     const list = rows => (rows || []).length ? rows.map(r => `<div class="mb-theme"><div class="mb-theme-top"><b>${esc(r.name)}</b>${pct(r.d1)}</div>
       <div class="mb-chips mb-etfs">${(r.leaders || []).map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div></div>`).join('') : empty('해당 없음');
     const block = (title, kind) => `<div><div class="mb-sub">${title}</div><div class="mb-updown"><div><div class="mb-sub rs-up">상승</div><div class="mb-themes">${list((g[kind] || {}).up)}</div></div>
       <div><div class="mb-sub rs-down">하락</div><div class="mb-themes">${list((g[kind] || {}).down)}</div></div></div></div>`;
-    return panel(7, '업종·테마 상하위', g.basis, `<div class="mb-groups">${block('업종', 'industry')}${block('테마', 'theme')}</div>`);
+    return panel(no, '업종·테마 상하위', g.basis, `<div class="mb-groups">${block('업종', 'industry')}${block('테마', 'theme')}</div>`);
   }
-  function noonThemes(b) {
+  function krThemes(b, no) {
     const t = b.themes || {};
     const cards = (t.rows || []).map(r => `<div class="rs-card mb-kr mb-nt"><h3>${esc(r.name)}<span>${pct(r.d1)}</span></h3>
       <div class="mb-chips mb-etfs">${(r.stocks || []).map(s => `<span>${stock(s.code, s.name)} ${pct(s.pct, 1)}</span>`).join('')}</div>
+      ${Array.isArray(r.days) ? dayStrip(r.days, b.days) : ''}
       ${r.morning ? `<p class="mb-kr-check"><em>아침에 적은 확인할 점</em>${esc(r.morning)}</p>` : ''}
       ${r.read ? `<p class="mb-kr-read">${tag(r.read_kind)}${esc(r.read)}</p>` : ''}</div>`).join('');
-    return panel(8, '관심 테마 점검', t.basis, cards ? `<div class="mb-kr-grid">${cards}</div>` : empty('자료가 없습니다.'));
+    return panel(no, '관심 테마 점검', t.basis, cards ? `<div class="mb-kr-grid">${cards}</div>` : empty('자료가 없습니다.'));
   }
-  function noonMovers(b) {
+  function krMovers(b, no, title) {
     const m = b.movers || {};
     const list = rows => (rows || []).length ? rows.map(r => `<div class="mb-mover"><div class="mb-mover-top"><div class="mb-mover-name"><b>${stock(r.code, r.name)}</b><small>${esc(MARKETS[r.market] || r.market || '')}${r.sector ? ' · ' + esc(r.sector) : ''}</small></div>
       <div class="mb-mover-num"><span>${L.number(r.price, 0)}원</span>${pct(r.pct)}<small>거래대금 ${L.amount(r.value)}</small></div></div>
+      ${L.isNumber(r.frgn) && L.isNumber(r.inst) ? `<div class="mb-mover-net">외국인 ${netWon(r.frgn)} · 기관 ${netWon(r.inst)}</div>` : ''}
       <p>${tag(r.why_kind)}${wait(r.status)}${esc(r.why)} ${link(r.link, '기사')}</p></div>`).join('') : empty('해당 종목이 없습니다.');
-    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">9</span>오전장 특징주</h2><p>${esc(m.basis || '')}</p></div></div>
+    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">${no}</span>${title}</h2><p>${esc(m.basis || '')}</p></div></div>
       <div class="rs-grid rs-g2"><div><div class="mb-sub rs-up">상승</div>${list(m.up)}</div><div><div class="mb-sub rs-down">하락</div>${list(m.down)}</div></div></section>`;
   }
-  function noonFlow(b) {
+  function krFlow(b, no) {
     const f = b.flow || {};
     const rows = (f.rows || []).map((r, i) => `<tr><td class="n">${i + 1}</td><td>${stock(r.code, r.name)}</td><td class="n">${L.number(r.price, 0)}</td><td class="n">${pct(r.pct)}</td><td class="n">${L.amount(r.value)}</td></tr>`).join('');
-    return panel(6, '거래대금 상위', f.basis, rows ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th class="n">순위</th><th>종목</th><th class="n">현재가</th><th class="n">등락률</th><th class="n">거래대금</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('자료가 없습니다.'));
+    return panel(no, '거래대금 상위', f.basis, rows ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th class="n">순위</th><th>종목</th><th class="n">${b.kind === 'kr-close' ? '종가' : '현재가'}</th><th class="n">등락률</th><th class="n">거래대금</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('자료가 없습니다.'));
   }
-  function noonReports(b) {
+  function krReports(b, no) {
     const r = b.reports || {};
     const company = (r.company || []).map(x => `<li><b>${stock(x.code, x.name)}<small>${esc(x.broker)}</small></b><span>${link(x.link, x.title) || esc(x.title)}</span></li>`).join('');
     const strategy = (r.strategy || []).map(x => `<li><b><small>${esc(x.broker)}</small></b><span>${link(x.link, x.title) || esc(x.title)}</span></li>`).join('');
-    return panel(10, '오늘 나온 증권사 리포트', r.basis, `<div class="mb-rep-cols"><div><div class="mb-sub">종목</div>${company ? `<ul class="mb-list mb-rep">${company}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}</div>
+    return panel(no, '오늘 나온 증권사 리포트', r.basis, `<div class="mb-rep-cols"><div><div class="mb-sub">종목</div>${company ? `<ul class="mb-list mb-rep">${company}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}</div>
       <div><div class="mb-sub">전략·시황</div>${strategy ? `<ul class="mb-list mb-rep">${strategy}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}</div></div>`);
   }
+
+  // ---- 마감에만 있는 구역 ----
+  function krVersus(b, no) {
+    const v = b.versus;
+    if (!v) return '';
+    const delta = (a, c) => L.isNumber(a) && L.isNumber(c) ? pct(c - a, 2, '%p') : '—';
+    const head = first => `<thead><tr><th>${first}</th><th class="n">오전장 ${esc(v.asof || '')}</th><th class="n">마감</th><th class="n">변화</th></tr></thead>`;
+    const index = (v.index || []).map(r => `<tr><td>${esc(r.name)}</td><td class="n">${L.number(r.noon)} <small>${pct(r.noon_pct)}</small></td><td class="n">${L.number(r.close)} <small>${pct(r.close_pct)}</small></td><td class="n">${delta(r.noon_pct, r.close_pct)}</td></tr>`).join('');
+    const investors = (v.investors || []).map(r => `<tr><td>${esc(r.name)}</td><td class="n">${netEok(r.noon)}</td><td class="n">${netEok(r.close)}</td><td class="n">${netEok(r.close - r.noon)}</td></tr>`).join('');
+    const themes = (v.themes || []).map(r => `<tr><td>${esc(r.name)}</td><td class="n">${pct(r.noon_pct)}</td><td class="n">${pct(r.close_pct)}</td><td class="n">${delta(r.noon_pct, r.close_pct)}</td></tr>`).join('');
+    const points = (v.points || []).length ? `<div class="mb-sub mb-gap">오전장 브리핑에 적은 관전 포인트</div>${lines(v.points)}` : '';
+    return panel(no, '오전장 대비 변화', v.basis, `<div class="rs-grid rs-g2"><div class="mb-tbl"><table class="rs-table">${head('지수·수급')}<tbody>${index}${investors}</tbody></table></div>
+      <div class="mb-tbl"><table class="rs-table">${head('관심 테마')}<tbody>${themes}</tbody></table></div></div>${points}`);
+  }
+  function krFlows(b, no) {
+    const f = b.flows;
+    if (!f) return '';
+    const label = {frgn: '외국인', inst: '기관'};
+    // 같은 방향이 이틀 넘게 이어지면 "3일째"처럼 덧붙인다.
+    const run = (days, value) => L.isNumber(days) && Math.abs(days) >= 2 && days * value > 0 ? `<small class="mb-run">${Math.abs(days)}일째</small>` : '';
+    const table = (title, cls, rows, cols) => `<div class="mb-sub ${cls}">${title}</div>` + ((rows || []).length
+      ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th>종목</th><th class="n">등락률</th>${cols.map(k => `<th class="n">${label[k]}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
+        `<tr><td>${stock(r.code, r.name)}</td><td class="n">${pct(r.pct, 1)}</td>${cols.map(k => `<td class="n">${netWon(r[k])}${run(r[k + '_days'], r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : empty('해당 종목이 없습니다.'));
+    const column = (name, key, cols) => `<div>${table(name + ' 순매수 상위', 'rs-up', (f[key] || {}).buy, cols)}${table(name + ' 순매도 상위', 'rs-down mb-gap', (f[key] || {}).sell, cols)}</div>`;
+    return panel(no, '종목별 수급', f.basis, `<div class="mb-flows">${column('외국인·기관 동반', 'both', ['frgn', 'inst'])}${column('외국인', 'frgn', ['frgn'])}${column('기관', 'inst', ['inst'])}</div>`);
+  }
+  function krDisclosures(b, no) {
+    const d = b.disclosures || {};
+    const rows = (d.rows || []).map(x => `<li><b>${stock(x.code, x.name)}<small>${esc(x.time || '')}</small></b><span>${esc(x.title)}</span></li>`).join('');
+    return panel(no, '오늘의 공시', d.basis, rows ? `<ul class="mb-list mb-rep mb-cols2">${rows}</ul>` : empty('해당 종목이 오늘 낸 공시가 없습니다.'));
+  }
+
   function noonBody(b) {
-    return `${noonHero(b)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
-      ${noonMarket(b)}${noonNews(b)}<div class="rs-grid rs-g2">${noonSectors(b)}${noonFlow(b)}</div>${noonGroups(b)}${noonThemes(b)}${noonMovers(b)}${noonReports(b)}
+    return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번을 누르면 나옵니다.', figureCards(b.figures))}
+      ${krMarket(b, 3, false)}${krNews(b, 4, '오전 시장의 핵심 재료', '오전장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.')}
+      <div class="rs-grid rs-g2">${krSectors(b, 5)}${krFlow(b, 6)}</div>${krGroups(b, 7)}${krThemes(b, 8)}${krMovers(b, 9, '오전장 특징주')}${krReports(b, 10)}
       <div class="rs-grid rs-g2">${panel(11, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
       ${basisPanel(12, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 모든 값은 수집 시각의 장중 값이어서 마감 값과 다르고, 투자자별·프로그램 순매수는 잠정치입니다.')}`;
   }
+  // 마감: 오전장 대비 변화와 종목별 수급은 자료가 있을 때만 나오므로 번호를 차례로 매긴다.
+  function closeBody(b) {
+    let n = 0;
+    const no = () => ++n;
+    return [
+      krHero(b, true), panel(no(), '마감 3줄 요약', '', lines(b.summary)),
+      panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"를 누르면 나옵니다.', figureCards(b.figures)),
+      krMarket(b, no(), true), b.versus ? krVersus(b, no()) : '',
+      krNews(b, no(), '오늘 시장의 핵심 재료', '오늘 장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.'),
+      `<div class="rs-grid rs-g2">${krSectors(b, no())}${krFlow(b, no())}</div>`, krGroups(b, no()), krThemes(b, no()), krMovers(b, no(), '특징주'),
+      b.flows ? krFlows(b, no()) : '', krDisclosures(b, no()), krReports(b, no()),
+      `<div class="rs-grid rs-g2">${panel(no(), '다음 거래일 관전 포인트', '오늘 종가에서 정한 기준선과 다음 거래일에 확인할 것입니다.', lines(b.next))}${calendarPanel('', '오늘 밤·이번 주 일정', b)}</div>`,
+      basisPanel(no(), b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이고, 수급은 장 마감 직후 집계라 최종 확정 값과 다를 수 있습니다.'),
+    ].join('');
+  }
 
-  // ---- 화면 틀: 날짜 고르기, 불러오기, 누르기 ----
+  // ---- 화면 틀: 판(오전장·마감) 고르기, 날짜 고르기, 불러오기, 누르기 ----
+  // config.editions 가 둘 이상이면 제목 옆에 판을 바꾸는 단추가 나온다. 판마다 주소(#noon, #close)가 있다.
   function screen(config) {
-    const state = {id: null}, cache = {index: null, briefs: {}};
+    const editions = config.editions;
+    const state = {edition: null, ids: {}}, cache = {};
+    editions.forEach(e => { cache[e.key] = {index: null, briefs: {}}; });
     let root = null, token = 0;
+    const byHash = () => editions.find(e => e.hash && e.hash === location.hash);
+    if (byHash()) state.edition = byHash().key;   // 주소로 바로 연 경우
 
-    function controls(items, current, note) {
+    function controls(edition, items, current, note) {
+      const tabs = editions.length > 1 ? `<div class="mb-editions">${editions.map(e =>
+        `<button data-mb-edition="${e.key}" class="${edition && e.key === edition.key ? 'on' : ''}" aria-pressed="${Boolean(edition && e.key === edition.key)}">${e.label}<small>${e.when}</small></button>`).join('')}</div>` : '';
       const options = items.map(i => `<option value="${esc(i.id)}"${i.id === current ? ' selected' : ''}>${esc(L.dateLabel(i.date))}${i.sample ? ' · 견본' : ''}</option>`).join('');
-      return `<div class="controls"><div class="title-block"><h1>${config.title}</h1></div>
+      return `<div class="controls"><div class="title-block"><h1>${config.title}</h1></div>${tabs}
         ${items.length ? `<select class="mb-date" id="${config.select}" aria-label="브리핑 날짜">${options}</select>` : ''}${note || ''}
         <span class="spacer"></span><button class="btn" data-mb="reload">새로 확인</button></div>`;
     }
-    function paint(items, brief, note) {
-      const problems = config.validate(brief);
-      const warn = problems.length ? `<span class="basis mb-problem" title="${esc(problems.join('\n'))}">작성 규칙 점검 ${problems.length}건</span>` : '';
-      root.innerHTML = controls(items, brief.id, (note || '') + warn) + `<div class="rs-wrap mb">${config.body(brief)}</div>`;
+    function syncHash(edition) {
+      if (!edition.hash || root.style.display === 'none' || location.hash === edition.hash) return;
+      history.replaceState(null, '', location.pathname + location.search + edition.hash);
     }
-    function fail(items, message) {
-      root.innerHTML = controls(items, state.id, '') + `<div class="rs-wrap">${empty(message)}</div>`;
+    function paint(edition, items, brief, note) {
+      const problems = edition.validate(brief);
+      const warn = problems.length ? `<span class="basis mb-problem" title="${esc(problems.join('\n'))}">작성 규칙 점검 ${problems.length}건</span>` : '';
+      root.innerHTML = controls(edition, items, brief.id, (note || '') + warn) + `<div class="rs-wrap mb">${edition.body(brief)}</div>`;
+      syncHash(edition);
+    }
+    function fail(edition, items, message) {
+      root.innerHTML = controls(edition, items, state.ids[edition.key], '') + `<div class="rs-wrap">${empty(message)}</div>`;
+      syncHash(edition);
+    }
+    async function loadIndex(edition, force) {
+      const c = cache[edition.key];
+      if (c.index && !force) return '';
+      try { c.index = L.sortIndex((await getJson(`${edition.dir}/index.json`)).items); return ''; }
+      catch (error) { return error.message; }
     }
     async function render(force) {
       if (!root) return;
       if (!L) { root.innerHTML = '<div class="rs-empty">brief_logic.js를 불러오지 못했습니다.</div>'; return; }
       const mine = ++token;
-      if (!root.innerHTML) root.innerHTML = controls([], null, '') + '<div class="rs-wrap"><div class="rs-empty">불러오는 중…</div></div>';
-      let items = cache.index || [], indexError = '';
-      if (force || !cache.index) {
-        try { items = cache.index = L.sortIndex((await getJson(`${config.dir}/index.json`)).items); }
-        catch (error) { indexError = error.message; }
-      }
+      if (!root.innerHTML) root.innerHTML = controls(null, [], null, '') + '<div class="rs-wrap"><div class="rs-empty">불러오는 중…</div></div>';
+      const errors = await Promise.all(editions.map(e => loadIndex(e, force)));
       if (mine !== token) return;
-      const chosen = L.pick(items, state.id);
-      if (!chosen) return fail(items, indexError ? `브리핑 목록을 불러오지 못했습니다(${indexError}).` : config.none);
-      state.id = chosen.id;
-      let brief = cache.briefs[chosen.id], briefError = '';
+      if (!state.edition) {
+        // 처음 열 때는 가장 최근에 올라온 판을 보여 준다(같은 날이면 뒤쪽 판, 곧 마감).
+        const newest = editions.map((e, i) => ({e, i, date: ((cache[e.key].index || [])[0] || {}).date || ''}))
+          .sort((a, b) => (a.date === b.date ? b.i - a.i : a.date < b.date ? 1 : -1))[0];
+        state.edition = newest.e.key;
+      }
+      const edition = editions.find(e => e.key === state.edition) || editions[0];
+      const c = cache[edition.key], items = c.index || [], indexError = errors[editions.indexOf(edition)];
+      const chosen = L.pick(items, state.ids[edition.key]);
+      if (!chosen) return fail(edition, items, indexError ? `브리핑 목록을 불러오지 못했습니다(${indexError}).` : edition.none);
+      state.ids[edition.key] = chosen.id;
+      let brief = c.briefs[chosen.id], briefError = '';
       if (force || !brief) {
         try {
           if (!L.isDate(chosen.id)) throw new Error('날짜 형식 오류');
-          brief = cache.briefs[chosen.id] = await getJson(`${config.dir}/${chosen.id}.json`);
+          brief = c.briefs[chosen.id] = await getJson(`${edition.dir}/${chosen.id}.json`);
         } catch (error) { briefError = error.message; }
       }
       if (mine !== token) return;
-      if (!brief) return fail(items, `${L.dateLabel(chosen.date)} 브리핑을 불러오지 못했습니다(${briefError}).`);
+      if (!brief) return fail(edition, items, `${L.dateLabel(chosen.date)} 브리핑을 불러오지 못했습니다(${briefError}).`);
       const failed = indexError || briefError;
-      paint(items, brief, failed ? `<span class="basis mb-problem">새로 불러오지 못해 직전에 본 내용을 표시합니다(${esc(failed)})</span>` : '');
+      paint(edition, items, brief, failed ? `<span class="basis mb-problem">새로 불러오지 못해 직전에 본 내용을 표시합니다(${esc(failed)})</span>` : '');
     }
     function onClick(event) {
       const t = event.target.closest('button');
       if (!t || !root.contains(t)) return;
       if (t.dataset.mb === 'reload') return render(true);
+      if (t.dataset.mbEdition) { state.edition = t.dataset.mbEdition; return render(false); }
       if (t.dataset.mbTab) { const nav = document.querySelector(`#nav button[data-tab="${t.dataset.mbTab}"]`); if (nav) nav.click(); return; }
       if (t.dataset.code && typeof window.openStockByCode === 'function') window.openStockByCode(t.dataset.code);
     }
     function onChange(event) {
       if (event.target.id !== config.select) return;
-      state.id = event.target.value;
+      state.ids[state.edition] = event.target.value;
       render(false);
     }
+    // 주소가 #noon ↔ #close 로 바뀌면 판을 따라 바꾼다(탭을 여는 일은 index.html 이 한다).
+    if (editions.some(e => e.hash)) window.addEventListener('hashchange', () => {
+      const wanted = byHash();
+      if (!wanted || wanted.key === state.edition) return;
+      state.edition = wanted.key;
+      if (root && root.style.display !== 'none') render(false);
+    });
     return {
       mount() {
         if (!root) {
@@ -266,8 +359,13 @@
     };
   }
 
-  window.MorningBrief = screen({view: 'view-brief', title: '모닝 브리핑', dir: 'briefs', select: 'mbDate', body: morningBody,
-    validate: b => L.validate(b), none: '아직 올라온 브리핑이 없습니다.'});
-  window.NoonBrief = screen({view: 'view-noon', title: '오전장 브리핑', dir: 'briefs/noon', select: 'nbDate', body: noonBody,
-    validate: b => L.validateNoon(b), none: '아직 올라온 오전장 브리핑이 없습니다. 평일 낮 12시 무렵에 올라옵니다.'});
+  window.MorningBrief = screen({view: 'view-brief', title: '모닝 브리핑', select: 'mbDate', editions: [
+    {key: 'morning', dir: 'briefs', body: morningBody, validate: b => L.validate(b), none: '아직 올라온 브리핑이 없습니다.'},
+  ]});
+  window.NoonBrief = screen({view: 'view-noon', title: '한국장 브리핑', select: 'nbDate', editions: [
+    {key: 'noon', label: '오전장', when: '12:00', hash: '#noon', dir: 'briefs/noon', body: noonBody, validate: b => L.validateNoon(b),
+      none: '아직 올라온 오전장 브리핑이 없습니다. 평일 낮 12시 무렵에 올라옵니다.'},
+    {key: 'close', label: '마감', when: '16:30', hash: '#close', dir: 'briefs/close', body: closeBody, validate: b => L.validateClose(b),
+      none: '아직 올라온 마감 브리핑이 없습니다. 평일 16시 30분 무렵에 올라옵니다.'},
+  ]});
 })();
