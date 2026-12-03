@@ -121,10 +121,23 @@ function leftovers(brief) {
   return hidden.length ? [`초안용 칸이 남아 있습니다: ${hidden.slice(0, 3).join(', ')}`] : [];
 }
 
+// 미국 증시 맵: 자료에 적힌 그림 파일이 실제로 있고 WebP 그림인지 본다.
+function mapFile(brief, root = path.join(__dirname, '..')) {
+  const image = brief && brief.map && brief.map.image;
+  if (!image) return [];
+  if (!/^briefs\/maps\/[\w-]+\.webp$/.test(image)) return [];   // 경로 형식은 작성 규칙 검사가 잡는다
+  const file = path.join(root, image);
+  if (!fs.existsSync(file)) return ['미국 증시 맵: 그림 파일이 없습니다(' + image + ').'];
+  const raw = fs.readFileSync(file);
+  if (raw.length < 30000 || raw.length > 1500000) return ['미국 증시 맵: 그림 파일 크기가 맞지 않습니다.'];
+  if (raw.subarray(0, 4).toString('latin1') !== 'RIFF' || raw.subarray(8, 12).toString('latin1') !== 'WEBP') return ['미국 증시 맵: WebP 그림이 아닙니다.'];
+  return [];
+}
+
 function check(brief, themes) {
   if (brief && brief.kind === 'kr-noon') return [...L.validateNoon(brief), ...noonNumbers(brief, themes)];
   if (brief && brief.kind === 'kr-close') return [...L.validateClose(brief), ...noonNumbers(brief, themes)];
-  return [...L.validate(brief), ...numbers(brief, themes)];
+  return [...L.validate(brief), ...numbers(brief, themes), ...mapFile(brief)];
 }
 
 if (require.main === module) {
@@ -136,4 +149,4 @@ if (require.main === module) {
   if (problems.length) { console.log(`문제 ${problems.length}건`); problems.forEach(p => console.log(' - ' + p)); process.exit(1); }
   console.log('검사 통과');
 }
-module.exports = {check, numbers, noonNumbers};
+module.exports = {check, numbers, noonNumbers, mapFile};

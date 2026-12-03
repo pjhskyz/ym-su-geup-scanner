@@ -836,3 +836,114 @@ class IndustryGroups(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# ---- 모닝 브리핑: 미국 증시 맵 ----
+from brief_tools import brief_map as M   # noqa: E402
+
+
+def webp_bytes(width=1600, height=744, size=60_000):
+    """머리글만 맞는 WebP(VP8X) 바이트. 크기 검사에 쓰는 가로·세로와 전체 길이만 진짜다."""
+    body = b'VP8X' + (10).to_bytes(4, 'little') + bytes(4) + (width - 1).to_bytes(3, 'little') + (height - 1).to_bytes(3, 'little')
+    body += bytes(size - 12 - len(body))
+    return b'RIFF' + (len(body) + 4).to_bytes(4, 'little') + b'WEBP' + body
+
+
+def capture(raw=None, **changes):
+    import base64
+    raw = webp_bytes() if raw is None else raw
+    data = {'schema': 1, 'kind': 'finviz-map', 'url': 'https://finviz.com/map?t=sec', 'title': 'S&P 500 Map', 'captured_at': '2026-12-01T21:58Z',
+            'width': 1600, 'height': 744, 'data': 'data:image/webp;base64,' + base64.b64encode(raw).decode(), 'pad': 'A' * 50}
+    data.update(changes)
+    return data
+
+
+class MarketMap(unittest.TestCase):
+    def brief(self):
+        return {'report_date': '2026-12-02', 'us_trade_date': '2026-12-01', 'sources': [{'name': '네이버 증권 해외 시세', 'what': '', 'url': ''}]}
+
+    def test_saved_tool_result_is_unwrapped(self):
+        # 브라우저 도구는 [{type, text}] 로 저장하고, text 는 JSON 글을 한 번 더 싼 뒤 꼬리말을 붙인다.
+        inner = json.dumps(capture())
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'result.txt'
+            path.write_text(json.dumps([{'type': 'text', 'text': json.dumps(inner) + '\n\n(captured at origin https://finviz.com)'}, {'type': 'text', 'text': 'Tab Context: ...'}]), encoding='utf-8')
+            self.assertEqual(M.read_result(path)['width'], 1600)
+            path.write_text(inner, encoding='utf-8')
+            self.assertEqual(M.read_result(path)['kind'], 'finviz-map')
+            path.write_text(json.dumps([{'type': 'text', 'text': 'no map here'}]), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, '찾지 못했습니다'):
+                M.read_result(path)
+
+    def test_webp_header_gives_the_size_and_catches_a_cut_file(self):
+        self.assertEqual(M.webp_size(webp_bytes(1600, 744)), (1600, 744))
+        lossy = b'RIFF' + (40).to_bytes(4, 'little') + b'WEBPVP8 ' + bytes(10) + (1200).to_bytes(2, 'little') + (560).to_bytes(2, 'little') + bytes(20)
+        self.assertEqual(M.webp_size(lossy), (1200, 560))
+        with self.assertRaisesRegex(ValueError, '잘렸습니다'):
+            M.webp_size(webp_bytes()[:5000])
+        with self.assertRaisesRegex(ValueError, 'WebP 그림이 아닙니다'):
+            M.webp_size(b'\x89PNG' + bytes(60))
+
+    def test_the_map_of_a_session_stays_until_the_next_open(self):
+        opens, closes = M.session_window('2026-12-04')                      # 금요일 → 다음 월요일 개장 전까지
+        self.assertEqual((opens.isoformat(), closes.isoformat()), ('2026-12-04T16:15:00-05:00', '2026-12-07T09:25:00-05:00'))
+        inside = lambda text: opens <= M.captured_time(text) < closes
+        self.assertTrue(inside('2026-12-04T21:52Z'))                        # 한국 토요일 06:52
+        self.assertFalse(inside('2026-12-04T20:59Z'))                       # 아직 장중
+        self.assertFalse(inside('2026-12-07T14:30Z'))                       # 다음 장이 열린 뒤
+
+    def test_attach_writes_the_image_and_fills_the_map_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            brief = self.brief()
+            added = M.attach(capture(), brief, root=folder)
+            self.assertEqual(added, {'image': 'briefs/maps/2026-12-02.webp', 'width': 1600, 'height': 744, 'name': 'S&P 500', 'source': 'FINVIZ',
+                                     'link': 'https://finviz.com/map.ashx?t=sec', 'trade_date': '2026-12-01', 'captured': '2026-12-02 06:58'})
+            self.assertEqual((Path(folder) / added['image']).read_bytes(), webp_bytes())
+            self.assertEqual(brief['sources'][-1], {'name': 'FINVIZ', 'what': 'S&P 500 지도 그림(12/1 종가 기준, 브라우저 화면 캡처)', 'url': 'https://finviz.com/map.ashx?t=sec'})
+            M.attach(capture(), brief, root=folder)                         # 다시 붙여도 출처는 한 줄
+            self.assertEqual([s['name'] for s in brief['sources']].count('FINVIZ'), 1)
+
+    def test_attached_map_passes_the_writing_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            brief = json.loads(json.dumps(SAMPLE))
+            M.attach(capture(), brief, root=folder)
+            Path(folder, 'check.json').write_text(json.dumps(brief), encoding='utf-8')
+            node = 'const L=require(process.argv[1]);const {mapFile}=require(process.argv[2]);const b=JSON.parse(require("fs").readFileSync(process.argv[3],"utf8"));console.log(JSON.stringify([...L.validate(b),...mapFile(b,process.argv[4])]))'
+            import subprocess
+            out = subprocess.run(['node', '-e', node, str(ROOT / 'brief_logic.js'), str(ROOT / 'brief_tools' / 'check.js'), str(Path(folder, 'check.json')), folder], capture_output=True, text=True)
+            self.assertEqual(json.loads(out.stdout), [], out.stderr)
+
+    def test_anything_doubtful_is_refused_and_nothing_is_written(self):
+        cases = [
+            (capture(error='no map canvas'), '그림을 읽지 못했습니다'),
+            (capture(url='https://example.com/map?t=sec'), 'FINVIZ 지도 화면에서 캡처한 것이 아닙니다'),
+            (capture(url='https://finviz.com/screener'), 'FINVIZ 지도 화면에서 캡처한 것이 아닙니다'),
+            (capture(url='https://finviz.com/map?t=geo'), '준비되지 않은 지도 종류'),
+            (capture(captured_at='2026-12-01T20:30Z'), '장 마감 뒤'),                  # 장중에 찍은 것
+            (capture(captured_at='2026-12-02T15:00Z'), '장 마감 뒤'),                  # 다음 장이 열린 뒤
+            (capture(captured_at=''), '캡처 시각이 없습니다'),
+            (capture(data='data:image/png;base64,AAAA'), '그림 자료가 없습니다'),
+            (capture(raw=webp_bytes(800, 372), width=800, height=372), '너무 작습니다'),
+            (capture(raw=webp_bytes(size=5000)), '파일 크기'),
+            (capture(width=1601), '적힌 값과 다릅니다'),
+            (capture(raw=webp_bytes()[:20000]), '잘렸습니다'),
+        ]
+        for result, word in cases:
+            with tempfile.TemporaryDirectory() as folder:
+                brief = self.brief()
+                with self.assertRaisesRegex(ValueError, word):
+                    M.attach(result, brief, root=folder)
+                self.assertNotIn('map', brief)
+                self.assertFalse((Path(folder) / 'briefs').exists())
+
+    def test_all_stocks_map_is_named_as_such(self):
+        with tempfile.TemporaryDirectory() as folder:
+            added = M.attach(capture(url='https://finviz.com/map?t=sec_all'), self.brief(), root=folder)
+            self.assertEqual((added['name'], added['link']), ('미국 상장주 전체', 'https://finviz.com/map.ashx?t=sec_all'))
+
+    def test_real_capture_snippet_is_one_expression_that_reads_only_the_canvas(self):
+        source = (ROOT / 'brief_tools' / 'map_capture.js').read_text(encoding='utf-8')
+        self.assertIn("toDataURL('image/webp'", source)
+        self.assertIn("kind: 'finviz-map'", source)
+        for forbidden in ('fetch(', 'XMLHttpRequest', 'document.cookie', 'localStorage', '.click('):
+            self.assertNotIn(forbidden, source)

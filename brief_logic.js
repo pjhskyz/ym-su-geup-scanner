@@ -120,6 +120,20 @@
     });
   }
   const rowsOf = (object, key) => object && Array.isArray(object[key]) ? object[key] : [];
+  // 미국 증시 맵(모닝 브리핑): 브라우저로 캡처한 날에만 들어 있다. 있으면 그림 경로·거래일·원본 링크가 맞아야 한다.
+  const MAP_IMAGE = /^briefs\/maps\/(\d{4}-\d{2}-\d{2})\.webp$/;
+  function checkMap(brief, add) {
+    const map = brief.map;
+    if (map == null) return;
+    if (typeof map !== 'object' || Array.isArray(map)) return add('미국 증시 맵: 자료 형식이 맞지 않습니다.');
+    const image = MAP_IMAGE.exec(String(map.image || ''));
+    if (!image) add('미국 증시 맵: 그림 경로가 맞지 않습니다.');
+    else if (image[1] !== brief.report_date) add('미국 증시 맵: 그림이 이 보고서 날짜의 것이 아닙니다.');
+    if (!isText(map.name) || !isText(map.source)) add('미국 증시 맵: 지도 이름이나 출처가 없습니다.');
+    if (!httpLink(map.link)) add('미국 증시 맵: 원본 링크 주소가 맞지 않습니다.');
+    if (map.trade_date !== brief.us_trade_date) add('미국 증시 맵: 지도의 거래일이 미국 거래일과 다릅니다.');
+    if (!(isNumber(map.width) && isNumber(map.height) && map.width >= 600 && map.height >= 300)) add('미국 증시 맵: 그림 크기가 없습니다.');
+  }
 
   // ---- 모닝 브리핑 ----
   function validate(brief) {
@@ -136,6 +150,7 @@
 
     const figures = Array.isArray(brief.figures) ? brief.figures : [];
     checkFigures(figures, add);
+    checkMap(brief, add);
 
     const sectorRows = rowsOf(brief.sectors, 'rows');
     if (sectorRows.length !== 11) add(`미국 업종은 11개여야 합니다(현재 ${sectorRows.length}개).`);

@@ -119,8 +119,18 @@
     const go = e.link && e.link.tab ? `<button class="btn" data-mb-tab="${esc(e.link.tab)}">${esc(e.link.label || '화면 열기')}</button>` : '';
     return panel(8, 'ETF 점검', e.basis, `${lines(e.lines, 'mb-etf')}${go}`);
   }
+  // 핵심 수치 아래의 미국 증시 맵. 브라우저로 캡처한 날에만 자료에 들어 있고, 없으면 구역을 그리지 않는다.
+  function marketMap(b) {
+    const m = b.map;
+    if (!m || !m.image) return '';
+    const taken = m.captured ? ` · 캡처 ${L.shortDate(String(m.captured).slice(0, 10))} ${String(m.captured).slice(11)}` : '';
+    const basis = `${m.source} · ${m.name} · ${L.shortDate(m.trade_date)} 종가 기준${taken}`;
+    return panel('', '미국 증시 맵', `${m.source}의 ${m.name} 지도입니다. 칸의 크기는 시가총액, 색은 하루 등락률입니다. 그림을 누르면 크게 봅니다.`,
+      `<figure class="mb-map"><a href="${esc(m.image)}" target="_blank" rel="noopener noreferrer" title="크게 보기"><img src="${esc(m.image)}" width="${Number(m.width) || 1600}" height="${Number(m.height) || 744}" alt="${esc(`${m.source} ${m.name} 지도, ${L.shortDate(m.trade_date)} 종가 기준`)}" loading="lazy"></a>
+        <figcaption><span>${esc(basis)}</span>${link(m.link, `${m.source} 원본 지도 열기`)}</figcaption></figure>`, 'mb-nono');
+  }
   function morningBody(b) {
-    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번을 누르면 나옵니다.', figureCards(b.figures))}
+    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번을 누르면 나옵니다.', figureCards(b.figures))}${marketMap(b)}
       <div class="rs-grid rs-g2">${sectors(b)}${themes(b)}</div>${korea(b)}${movers(b)}${news(b)}
       <div class="rs-grid rs-g2">${calendarPanel(7, '오늘·이번 주 일정', b)}${etf(b)}</div>
       ${basisPanel(9, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이며 시간외 거래는 넣지 않았습니다.')}`;
