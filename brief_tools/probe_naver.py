@@ -27,17 +27,30 @@ def show(label, url, pick=None):
 
 
 first = lambda d: (d[0] if isinstance(d, list) and d else d)
-for code in ['NVDA.O', 'XOM', 'XOM.N', 'BRK.B', 'BRKb', 'TSM', 'TSM.N', 'SPY', 'RSP', 'BOTZ.O', 'XLK']:
-    show('stock ' + code, f'{BASE}/stock/{urllib.parse.quote(code, safe="")}/price?page=1&pageSize=2', first)
-for market in ['NASDAQ', 'NYSE']:
-    show('list ' + market, f'{BASE}/stock/exchange/{market}/marketValue?page=1&pageSize=3',
-         lambda d: {'keys': list(d.keys()) if isinstance(d, dict) else type(d).__name__, 'total': d.get('totalCount') if isinstance(d, dict) else None,
-                    'item_keys': list((d.get('stocks') or [{}])[0].keys())[:40] if isinstance(d, dict) else None,
-                    'sample': [(x.get('symbolCode'), x.get('reutersCode'), x.get('stockName')) for x in (d.get('stocks') or [])][:3] if isinstance(d, dict) else None})
-show('ac XOM', 'https://ac.stock.naver.com/ac?q=XOM&target=stock%2Cindex%2Cmarketindicator')
-for code in ['.INX', '.IXIC', '.DJI', '.SOX', '.VIX', '.RUT']:
-    show('index ' + code, f'{BASE}/index/{code}/price?page=1&pageSize=2', first)
-for label, path in [('fx', 'marketindex/exchange/FX_USDKRW/prices'), ('wti', 'marketindex/energy/CLcv1/prices'),
-                    ('us10y', 'marketindex/bond/US10YT%3DRR/prices'), ('dxy', 'marketindex/exchange/.DXY/prices'),
-                    ('fx2', 'marketindex/exchange/FX_USDKRW'), ('major', 'marketindex/majors/part1')]:
-    show(label, f'{BASE}/{path}?page=1&pageSize=2')
+keys = lambda d: {k: (v if not isinstance(v, (dict, list)) else '..') for k, v in first(d).items() if k != 'stockExchangeType'}
+show('stock keys', f'{BASE}/stock/NVDA.O/price?page=1&pageSize=2', keys)
+show('index keys', f'{BASE}/index/.INX/price?page=1&pageSize=2', keys)
+show('rows per page', f'{BASE}/stock/NVDA.O/price?page=1&pageSize=60', lambda d: (len(d), d[-1]['localTradedAt'][:10]))
+show('index rows', f'{BASE}/index/.SOX/price?page=1&pageSize=60', lambda d: (len(d), d[-1]['localTradedAt'][:10]))
+show('wti rows', f'{BASE}/marketindex/energy/CLcv1/prices?page=1&pageSize=60', lambda d: (len(d), d[-1]['localTradedAt'][:10]))
+
+
+def resolve(symbol, query=None):
+    status, body = get('https://ac.stock.naver.com/ac?q=' + urllib.parse.quote(query or symbol) + '&target=stock%2Cindex%2Cmarketindicator')
+    items = json.loads(body).get('items') or []
+    exact = [i for i in items if i.get('code') == symbol and i.get('nationCode') == 'USA']
+    return [(i.get('code'), i.get('reutersCode'), i.get('typeCode'), i.get('category')) for i in (exact or items)[:3]]
+
+
+for symbol in ['V', 'T', 'C', 'MA', 'GE', 'XLRE', 'SOXX', 'ASML', 'ARM', 'ELF', 'EL', 'BE', 'ICLN', 'TAN', 'LLY', 'PLTR']:
+    try:
+        print('ac', symbol, '|', resolve(symbol))
+    except Exception as error:  # noqa: BLE001
+        print('ac', symbol, '| ERR', error)
+for query in ['BRK', 'RUT', '러셀 2000', 'Russell 2000', '달러인덱스', '필라델피아 반도체']:
+    try:
+        print('acq', query, '|', resolve('~', query))
+    except Exception as error:  # noqa: BLE001
+        print('acq', query, '| ERR', error)
+for code in ['.RUT', 'RUT', '.RUA', '.TNX', '.DXY']:
+    show('index ' + code, f'{BASE}/index/{urllib.parse.quote(code, safe="")}/price?page=1&pageSize=1', lambda d: first(d).get('closePrice'))
