@@ -1,9 +1,14 @@
-"""오전장 브리핑 도구.
+"""한국장 브리핑 도구: 오전장 브리핑(noon)과 마감 브리핑(close)을 함께 다룬다.
 
-  collect  (서버용) 네이버 증권 국내 시세에서 장중 지수·종목·수급을 읽어 noon_quotes.json 한 파일로 만든다.
-           GitHub Actions(noon-quotes.yml)에서 실행한다. 사람 컴퓨터나 브라우저가 필요 없다.
+  collect  (서버용) 네이버 증권 국내 시세에서 지수·종목·수급을 읽어 한 파일로 만든다.
+           오전장은 noon_quotes.json(noon-quotes.yml), 마감은 close_quotes.json(close-quotes.yml).
+           GitHub Actions에서 실행한다. 사람 컴퓨터나 브라우저가 필요 없다.
   plan     오늘 날짜와 수집 파일의 상태를 알려 준다.
   draft    수집 파일 → 숫자가 채워진 초안(글은 비어 있음).
+           마감 초안에는 스캐너 수급 자료(scanner_data.json)의 종목별 외국인·기관 순매수와,
+           같은 날 오전장 브리핑이 있으면 "오전장 대비 변화"가 함께 들어간다.
+
+--edition 을 주지 않으면 오전장이다.
 
 게시는 모닝 브리핑과 같은 명령을 쓴다:  python3 brief_tools/build_brief.py publish --brief <파일>
 숫자는 모두 이 도구가 계산한다. 작성자는 초안의 빈 글 칸만 채운다.
@@ -32,7 +37,7 @@ SOURCE = '네이버 증권 국내 시세(서버 수집)'
 EOK = 1e8
 
 MOVERS = 8                    # 특징주: 상승·하락 각각 최대
-MOVER_MIN_VALUE = 200 * EOK   # 특징주 후보: 수집 시각까지 거래대금 200억 원 이상
+MOVER_MIN_VALUE = {'noon': 200 * EOK, 'close': 300 * EOK}   # 특징주 후보: 거래대금 하한(오전장은 수집 시각까지, 마감은 하루 전체)
 MOVER_MIN_CAP = 5000 * EOK    # 특징주 후보: 시가총액 5,000억 원 이상
 FLOW = 10                     # 거래대금 상위
 GROUPS = 5                    # 업종·테마 상하위 개수
@@ -42,6 +47,15 @@ LEADER_MIN_VALUE = 30 * EOK   # 대표 종목 후보: 거래대금 30억 원 이
 REPORTS = 10                  # 종목 리포트 최대
 STRATEGY = 5                  # 전략·시황 리포트 최대
 MIN_STOCKS = 1500             # 종목 목록이 이보다 적게 모이면 수집 실패로 본다
+EDITIONS = {'noon': {'file': 'noon_quotes.json', 'folder': 'noon', 'kind': 'kr-noon', 'label': '오전장'},
+            'close': {'file': 'close_quotes.json', 'folder': 'close', 'kind': 'kr-close', 'label': '마감'}}
+HISTORY_DAYS = 5              # 마감: 최근 거래일 등락을 며칠 보여 줄지
+FLOW_BUY = 8                  # 마감: 종목별 순매수 상위
+FLOW_SELL = 5                 # 마감: 종목별 순매도 상위
+DISCLOSURES = 12              # 마감: 공시 제목 최대
+# 거래소가 기계적으로 내는 안내는 공시 목록에서 뺀다.
+DISCLOSURE_NOISE = ('주식선물', '주식옵션', '가격제한폭', '기준가격', '매매거래', '투자주의', '투자경고', '투자위험', '단기과열', '공매도',
+                    '변동성완화', '불성실공시', '조회공시', '상장', '수익증권', '증권발행실적', '결산실적공시 예고', '기업설명회')
 
 
 def num(text):
@@ -154,8 +168,8 @@ def theme_rows(themes, by_code):
     return sorted(out, key=lambda r: -r['d1'])
 
 
-def mover_rows(stocks, sector_of):
-    pool = [s for s in stocks if is_common(s) and s['pct'] is not None and s['value'] >= MOVER_MIN_VALUE and s['cap'] >= MOVER_MIN_CAP]
+def mover_rows(stocks, sector_of, edition='noon'):
+    pool = [s for s in stocks if is_common(s) and s['pct'] is not None and s['value'] >= MOVER_MIN_VALUE[edition] and s['cap'] >= MOVER_MIN_CAP]
     item = lambda s: {'code': s['code'], 'name': s['name'], 'market': s['market'], 'sector': sector_of.get(s['code'], ''),
                       'price': s['price'], 'pct': s['pct'], 'value': s['value'], 'cap': s['cap']}
     return {'up': [item(s) for s in sorted([s for s in pool if s['pct'] > 0], key=lambda s: -s['pct'])[:MOVERS]],
@@ -201,19 +215,78 @@ def report_rows(getter, day, by_code):
     return {'company': company[:REPORTS], 'strategy': strategy[:STRATEGY]}
 
 
-def build(report_day, getter, scan, themes, now, pause=time.sleep):
-    """수집 파일 한 건을 만든다. 오늘 장이 열리지 않았으면 status 가 no_session 이다."""
+def signed_ratio(item):
+    """일별 시세의 등락률. 부호 없이 오는 경우를 대비해 "하락" 표시가 있으면 음수로 맞춘다."""
+    value = num(item.get('fluctuationsRatio'))
+    name = (item.get('compareToPreviousPrice') or {}).get('name')
+    if value is not None and name in ('FALLING', 'LOWER_LIMIT') and value > 0:
+        value = -value
+    return value
+
+
+def history(fetch, report_day, themes, theme_rows_):
+    """마감용: 최근 거래일의 지수·관심 테마 일별 등락률과 지수의 연속 상승(+)·하락(-) 일수."""
+    def daily(path, size):
+        rows = fetch(f'{M}{path}/price?pageSize={size}&page=1') or []
+        return [(str(r.get('localTradedAt') or '')[:10], signed_ratio(r)) for r in rows]
+
+    out = {'days': [], 'indices': {}, 'streak': {}, 'themes': {}}
+    for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ')):
+        rows = [(d, p) for d, p in daily(f'index/{name}', 20) if d <= report_day and p is not None]   # 최신 날짜부터
+        if not rows or rows[0][0] != report_day:
+            raise ValueError(f'{name} 일별 시세에 오늘이 없습니다.')
+        if not out['days']:
+            out['days'] = [d for d, _ in rows[:HISTORY_DAYS]][::-1]
+        by_day = dict(rows)
+        out['indices'][key] = [by_day.get(d) for d in out['days']]
+        sign = 1 if rows[0][1] > 0 else -1 if rows[0][1] < 0 else 0
+        run = 0
+        for _, p in rows:
+            if sign == 0 or p * sign <= 0:
+                break
+            run += 1
+        out['streak'][key] = run * sign
+    members = {t['id']: [s['code'] for s in t['stocks']] for t in theme_rows_}
+    quotes = {}
+    for code in sorted({c for codes in members.values() for c in codes}):
+        quotes[code] = dict(daily(f'stock/{code}', HISTORY_DAYS + 1))
+    for theme_id, codes in members.items():
+        series = []
+        for day in out['days']:
+            values = [quotes[c][day] for c in codes if quotes[c].get(day) is not None]
+            series.append(round(sum(values) / len(values), 2) if values else None)
+        out['themes'][theme_id] = series
+    return out
+
+
+def disclosure_rows(fetch, report_day, picks):
+    """마감용: 오늘 눈에 띈 종목(특징주·거래대금 상위·관심 테마·업종 대표)의 오늘 공시 제목. 시가총액이 큰 종목부터."""
+    rows = []
+    for stock in picks:
+        for item in fetch(f'{M}stock/{stock["code"]}/disclosure?pageSize=10&page=1') or []:
+            stamp, title = str(item.get('datetime') or ''), clean(item.get('title'))
+            if stamp[:10] == report_day and title and not any(word in title for word in DISCLOSURE_NOISE):
+                rows.append({'code': stock['code'], 'name': stock['name'], 'title': title, 'time': stamp[11:16], 'cap': stock['cap']})
+    rows.sort(key=lambda r: (-r['cap'], r['time']))
+    return [{k: r[k] for k in ('code', 'name', 'title', 'time')} for r in rows[:DISCLOSURES]]
+
+
+def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon'):
+    """수집 파일 한 건을 만든다. 오늘 장이 열리지 않았으면 status 가 no_session,
+    마감용인데 아직 장이 끝나지 않았으면 not_closed 이다."""
     def fetch(url):
         pause(0.05)
         return getter(url)
 
-    base = {'schema_version': 1, 'report_day': report_day, 'source': SOURCE, 'generated_at': now.isoformat(timespec='seconds')}
+    base = {'schema_version': 1, 'edition': edition, 'report_day': report_day, 'source': SOURCE, 'generated_at': now.isoformat(timespec='seconds')}
     poll = {d['itemCode']: d for d in fetch(POLL)['datas']}
     indices = {'kospi': index_row(poll['KOSPI'], '코스피'), 'kosdaq': index_row(poll['KOSDAQ'], '코스닥'),
                'k200': index_row(poll['KPI200'], '코스피 200'), 'fut': index_row(poll['FUT'], '코스피200 선물')}
     traded = indices['kospi']['traded_at']
     if traded[:10] != report_day:
         return {**base, 'status': 'no_session', 'last_session': traded[:10]}
+    if edition == 'close' and indices['kospi']['status'] != 'CLOSE':
+        return {**base, 'status': 'not_closed', 'market_status': indices['kospi']['status']}
 
     stocks = [stock_row(i, market) for market in ('KOSPI', 'KOSDAQ') for i in paged(fetch, f'{M}stocks/marketValue/{market}', 'stocks')]
     by_code = {s['code']: s for s in stocks}
@@ -245,8 +318,9 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep):
                 out[key] = {'value': num(r.get('closePrice')), 'change_bp': round(num(r.get('fluctuations')) * 100, 1)}
         return out
 
-    movers = mover_rows(stocks, sector_of)
-    snapshot = {**base, 'status': 'ok', 'asof': traded[11:16], 'market_status': indices['kospi']['status'],
+    movers = mover_rows(stocks, sector_of, edition)
+    # 마감 뒤에는 지수 시각이 시간외 거래 시각으로 넘어가므로 정규장 마감 시각으로 적는다.
+    snapshot = {**base, 'status': 'ok', 'asof': '15:30' if edition == 'close' else traded[11:16], 'market_status': indices['kospi']['status'],
                 'indices': indices,
                 'internals': {key: soft(f'{name} 수급', lambda name=name: internals(fetch(f'{M}index/{name}/integration')), {})
                               for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ'))},
@@ -266,28 +340,42 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep):
         {'title': clean(i.get('tit')), 'office': i.get('ohnm'), 'time': f'{str(i.get("dt"))[8:10]}:{str(i.get("dt"))[10:12]}',
          'link': f'https://n.news.naver.com/mnews/article/{i.get("oid")}/{i.get("aid")}', 'body': clean(i.get('subcontent'), 160)}
         for i in fetch(f'{M}news/list?category=mainnews&pageSize=20&page=1') if str(i.get('dt'))[:8] == report_day.replace('-', '')], [])
+    if edition == 'close':
+        snapshot['history'] = soft('최근 거래일 등락', lambda: history(fetch, report_day, themes, snapshot['themes']), None)
+        picks = {}
+        leaders = [l[0] for kind in snapshot['groups'].values() for side in kind.values() for g in side for l in g.get('leaders', [])]
+        for code in ([m['code'] for m in movers['up'] + movers['down']] + [m['code'] for m in snapshot['flow']]
+                     + [s['code'] for t in snapshot['themes'] for s in t['stocks']] + leaders):
+            if code in by_code:
+                picks[code] = by_code[code]
+        snapshot['disclosures'] = soft('공시', lambda: disclosure_rows(fetch, report_day, list(picks.values())), [])
     snapshot['errors'] = errors
     return snapshot
 
 
 # ---- 초안 ----
-def load_snapshot(data, report_day):
+def load_snapshot(data, report_day, edition='noon'):
     if data.get('schema_version') != 1:
         raise ValueError('수집 파일 형식이 다릅니다.')
+    if data.get('edition', 'noon') != edition:
+        raise ValueError(f'{EDITIONS[edition]["label"]} 브리핑용 수집 파일이 아닙니다.')
     if data.get('report_day') != report_day:
         raise ValueError(f'수집 파일이 {data.get("report_day")} 것입니다(오늘 {report_day}). 수집을 다시 실행하세요.')
     if data.get('status') == 'no_session':
         raise ValueError(f'오늘은 장이 열리지 않았습니다(마지막 거래일 {data.get("last_session")}).')
+    if data.get('status') == 'not_closed':
+        raise ValueError('아직 장이 끝나지 않았습니다. 15시 40분 뒤에 수집을 다시 실행하세요.')
     if data.get('status') != 'ok':
         raise ValueError('수집 파일 상태가 정상이 아닙니다.')
     return data
 
 
 def figures(snap):
+    close = snap.get('edition') == 'close'
     out = []
     for key in ('kospi', 'kosdaq', 'fut'):
         i = snap['indices'][key]
-        note = f'장중 고가 {i["high"]:,.2f} · 저가 {i["low"]:,.2f}' + (' · 20분 지연 시세' if key == 'fut' else '')
+        note = f'{"" if close else "장중 "}고가 {i["high"]:,.2f} · 저가 {i["low"]:,.2f}' + ('' if close or key != 'fut' else ' · 20분 지연 시세')
         out.append({'id': key, 'name': i['name'], 'value': i['value'], 'digits': 2, 'unit': 'pt', 'change': i['change'], 'change_unit': '',
                     'pct': i['pct'], 'note': note, 'status': 'verified', 'source': SOURCE})
     fx = snap.get('fx')
@@ -305,58 +393,115 @@ def figures(snap):
 
 def market_rows(snap):
     rows = []
+    hist = snap.get('history') or {}
     for key in ('kospi', 'kosdaq'):
         i, n = snap['indices'][key], (snap.get('internals') or {}).get(key) or {}
         row = {'id': key, 'name': i['name'], 'value': i['value'], 'pct': i['pct'], 'open': i['open'], 'high': i['high'], 'low': i['low'],
                'prev': i['prev'], 'turnover': i['turnover']}
         if n.get('day') == snap['report_day'].replace('-', ''):
             row.update({k: n.get(k) for k in ('up', 'limit_up', 'down', 'limit_down', 'flat', 'indiv', 'frgn', 'inst', 'program')})
+        if (hist.get('indices') or {}).get(key):
+            row.update({'days': hist['indices'][key], 'streak': hist['streak'][key]})
         rows.append(row)
     return rows
 
 
-def build_draft(report_day, snap, morning=None):
-    """수집 파일(+같은 날 모닝 브리핑이 있으면 그것)으로 초안을 만든다. 글 칸은 비워 둔다."""
-    snap = load_snapshot(snap, report_day)
+def scanner_flows(scan, report_day):
+    """스캐너 수급 자료(장 마감 뒤 16시 수집분)에서 종목별 외국인·기관 순매수 표를 만든다. 오늘 것이 아니면 None."""
+    if not scan or scan.get('asof') != report_day.replace('-', ''):
+        return None
+    items = []
+    for row in scan['rows']:
+        net = (scan['rank_details'].get(row[23]) or {}).get('net_won')
+        if net:
+            items.append({'code': row[23], 'name': row[0], 'sector': row[1] or '', 'pct': row[20], 'frgn': net.get('frgn') or 0, 'inst': net.get('inst') or 0})
+    def top(key, sign, limit):
+        return sorted([i for i in items if i[key] * sign > 0], key=lambda i: (-i[key] * sign, i['code']))[:limit]
+    both = lambda sign: [i for i in items if i['frgn'] * sign > 0 and i['inst'] * sign > 0]
+    total = lambda i: i['frgn'] + i['inst']
+    return {'by_code': {i['code']: i for i in items},
+            'frgn': {'buy': top('frgn', 1, FLOW_BUY), 'sell': top('frgn', -1, FLOW_SELL)},
+            'inst': {'buy': top('inst', 1, FLOW_BUY), 'sell': top('inst', -1, FLOW_SELL)},
+            'both': {'buy': sorted(both(1), key=lambda i: (-total(i), i['code']))[:FLOW_BUY],
+                     'sell': sorted(both(-1), key=lambda i: (total(i), i['code']))[:FLOW_SELL]}}
+
+
+def versus_noon(noon, snap, market, themes):
+    """같은 날 오전장 브리핑의 값과 마감 값을 나란히 둔다."""
+    noon_market = {r['id']: r for r in (noon.get('market') or {}).get('rows', [])}
+    index = [{'name': m['name'], 'noon': noon_market[m['id']]['value'], 'noon_pct': noon_market[m['id']]['pct'], 'close': m['value'], 'close_pct': m['pct']}
+             for m in market if m['id'] in noon_market]
+    investors = []
+    for m in market:
+        n = noon_market.get(m['id']) or {}
+        for key, label in (('frgn', '외국인'), ('inst', '기관'), ('indiv', '개인')):
+            if n.get(key) is not None and m.get(key) is not None:
+                investors.append({'name': f'{m["name"]} {label}', 'noon': n[key], 'close': m[key]})
+    noon_themes = {t['id']: t for t in (noon.get('themes') or {}).get('rows', [])}
+    rows = [{'name': t['name'], 'noon_pct': noon_themes[t['id']]['d1'], 'close_pct': t['d1']} for t in themes if t['id'] in noon_themes]
+    rows.sort(key=lambda r: -(r['close_pct'] - r['noon_pct']))
+    return {'basis': f'오전장 브리핑({noon.get("asof")} 기준)의 값과 마감 값을 나란히 놓았습니다. 투자자별 순매수는 억 원이며 오전 값은 잠정치입니다. 테마는 오전보다 많이 오른 순서입니다.',
+            'asof': noon.get('asof'), 'index': index, 'investors': investors, 'themes': rows,
+            'points': [{'kind': a.get('kind'), 'text': a.get('text')} for a in noon.get('afternoon') or []]}
+
+
+def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=None):
+    """수집 파일로 초안을 만든다. 글 칸은 비워 둔다.
+    morning: 같은 날 모닝 브리핑(있으면 간밤 미국장·일정·테마별 확인할 점을 가져온다).
+    마감(edition='close')일 때 scan: 스캐너 수급 자료, noon: 같은 날 오전장 브리핑."""
+    snap = load_snapshot(snap, report_day, edition)
+    close = edition == 'close'
     asof = snap['asof']
+    when = '종가 기준' if close else f'{asof} 무렵'
+    hist = snap.get('history') if close else None
+    flows = scanner_flows(scan, report_day) if close else None
+    net = (flows or {}).get('by_code', {})
     checks = {t['id']: t.get('check') for t in ((morning or {}).get('korea') or {}).get('themes', [])}
     themes = []
     for t in snap['themes']:
         row = {**t, 'read': '', 'read_kind': 'infer'}
         if checks.get(t['id']):
             row['morning'] = checks[t['id']]
+        if hist and hist['themes'].get(t['id']):
+            row['days'] = hist['themes'][t['id']]
         themes.append(row)
     movers = {side: [{**m, 'why': ''} for m in snap['movers'][side]] for side in ('up', 'down')}
     for side in movers.values():
         for m in side:
             m.pop('cap', None)
+            if m['code'] in net:
+                m.update({'frgn': net[m['code']]['frgn'], 'inst': net[m['code']]['inst']})
     hints = snap.get('hints') or {}
     names = {m['code']: m['name'] for side in snap['movers'].values() for m in side}
+    market = market_rows(snap)
+    min_value, min_cap = int(MOVER_MIN_VALUE[edition] / EOK), int(MOVER_MIN_CAP / EOK)
     draft = {
-        'schema_version': 1, 'id': report_day, 'kind': 'kr-noon', 'report_date': report_day, 'asof': asof, 'title': '',
+        'schema_version': 1, 'id': report_day, 'kind': EDITIONS[edition]['kind'], 'report_date': report_day, 'asof': asof, 'title': '',
         'summary': [{'kind': 'fact', 'text': ''}, {'kind': 'fact', 'text': ''}, {'kind': 'infer', 'text': ''}],
         'figures': figures(snap),
-        'market': {'basis': f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다. 상승·하락 종목 수의 괄호는 상한가·하한가입니다.',
-                   'rows': market_rows(snap)},
+        'market': {'basis': ('정규장 종가 기준입니다. 투자자별·프로그램 순매수(억 원)는 장 마감 직후 집계이며 최종 확정 전입니다.' if close else
+                             f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다.')
+                            + ' 상승·하락 종목 수의 괄호는 상한가·하한가입니다.', 'rows': market},
         'news': {'market': []},
         'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.', 'rows': snap['sectors']},
         'groups': {'basis': f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외). 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
-        'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.', 'rows': themes},
-        'movers': {'basis': f'보통주 가운데 {asof} 무렵 거래대금 {int(MOVER_MIN_VALUE / EOK)}억 원 이상, 시가총액 {int(MOVER_MIN_CAP / EOK):,}억 원 이상인 종목을 등락률 순으로 {MOVERS}개씩 골랐습니다. 이유를 확인하지 못한 종목은 "촉매 미확인"으로 적습니다.',
-                   **movers},
-        'flow': {'basis': f'{asof} 무렵 거래대금이 큰 보통주 {FLOW}개입니다.', 'rows': snap['flow']},
+        'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.'
+                            + (' 작은 칸은 최근 5거래일의 테마 평균 등락률입니다(맨 오른쪽이 오늘).' if hist else ''), 'rows': themes},
+        'movers': {'basis': f'보통주 가운데 {"하루" if close else asof + " 무렵"} 거래대금 {min_value}억 원 이상, 시가총액 {min_cap:,}억 원 이상인 종목을 등락률 순으로 {MOVERS}개씩 골랐습니다. 이유를 확인하지 못한 종목은 "촉매 미확인"으로 적습니다.'
+                            + (' 외국인·기관 순매수는 스캐너 수급 자료 기준입니다.' if flows else ''), **movers},
+        'flow': {'basis': f'{"하루" if close else asof + " 무렵"} 거래대금이 큰 보통주 {FLOW}개입니다.', 'rows': snap['flow']},
         'reports': {'basis': '오늘 날짜로 네이버 증권 리서치에 올라온 증권사 리포트의 제목입니다. 종목 리포트는 시가총액이 큰 종목부터 적었습니다. 제목은 각 증권사의 의견이며 이 브리핑의 의견이 아닙니다.',
                     'company': snap['reports']['company'], 'strategy': snap['reports']['strategy']},
-        'afternoon': [{'kind': 'fact', 'text': ''}, {'kind': 'infer', 'text': ''}, {'kind': 'infer', 'text': ''}],
+        ('next' if close else 'afternoon'): [{'kind': 'fact', 'text': ''}, {'kind': 'infer', 'text': ''}, {'kind': 'infer', 'text': ''}],
         'calendar': list((morning or {}).get('calendar') or []),
         'unverified': [],
         'sources': [
-            {'name': '네이버 증권 국내 시세', 'what': '지수·종목 장중 시세, 등락 종목 수, 투자자별·프로그램 순매수(잠정), 업종·테마 분류', 'url': 'https://m.stock.naver.com/domestic/index/KOSPI'},
+            {'name': '네이버 증권 국내 시세', 'what': f'지수·종목 {"종가" if close else "장중 시세"}, 등락 종목 수, 투자자별·프로그램 순매수, 업종·테마 분류' + (', 공시 제목' if close else ''), 'url': 'https://m.stock.naver.com/domestic/index/KOSPI'},
             {'name': '하나은행 고시 환율(네이버 증권)', 'what': '원/달러', 'url': 'https://m.stock.naver.com/marketindex/exchange/FX_USDKRW'},
             {'name': '국고채 금리(네이버 증권, 레피니티브 기준)', 'what': '국고채 3년·10년', 'url': 'https://m.stock.naver.com/marketindex/bond/KR3YT=RR'},
             {'name': '네이버 증권 리서치', 'what': '오늘 나온 증권사 리포트 제목', 'url': 'https://m.stock.naver.com/research'},
-            {'name': 'YM리서치 스캐너', 'what': '업종 분류(10개), 관심 테마 종목 목록', 'url': ''},
+            {'name': 'YM리서치 스캐너', 'what': '업종 분류(10개), 관심 테마 종목 목록' + (', 종목별 외국인·기관 순매수(KRX, 16시 수집)' if flows else ''), 'url': ''},
         ],
         '_hints': {
             '특징주 오늘 기사 제목(제목만 본 것이면 제목에 있는 내용까지만 쓴다)': {names.get(code, code): rows for code, rows in (hints.get('stock_news') or {}).items()},
@@ -373,42 +518,71 @@ def build_draft(report_day, snap, morning=None):
         draft['unverified'].append('국고채 금리: 수집 시각에 오늘 값을 얻지 못했습니다.')
     if any('up' not in row for row in draft['market']['rows']):
         draft['unverified'].append('등락 종목 수와 투자자별 순매수: 수집 시각에 오늘 값을 얻지 못했습니다.')
+    if not close:
+        return draft
+
+    # ---- 마감에만 있는 것 ----
+    if hist:
+        draft['days'] = hist['days']
+    else:
+        draft['unverified'].append('최근 5거래일 등락: 일별 시세를 얻지 못해 넣지 않았습니다.')
+    if flows:
+        pick = lambda i: {k: i[k] for k in ('code', 'name', 'sector', 'pct', 'frgn', 'inst')}
+        draft['flows'] = {'basis': '스캐너 수급 자료(KRX, 16시 수집)의 종목별 순매수 금액입니다. 장 마감 뒤 집계이며 최종 확정 전이고, 시간외·대체거래소 거래의 반영 범위는 확인되지 않았습니다. 외국인은 기타외국인을 뺀 값, 기관은 기관 합계입니다. 등락률은 KRX 종가 기준입니다.',
+                          **{key: {side: [pick(i) for i in flows[key][side]] for side in ('buy', 'sell')} for key in ('frgn', 'inst', 'both')}}
+    else:
+        draft['unverified'].append('종목별 외국인·기관 순매수: 스캐너 수급 자료가 아직 오늘 것이 아니어서 넣지 않았습니다.')
+    draft['disclosures'] = {'basis': '특징주, 거래대금 상위, 관심 테마, 업종·테마 대표 종목이 오늘 낸 공시의 제목입니다(거래소의 기계적 안내는 제외). 시가총액이 큰 종목부터 적었습니다. 내용은 제목까지만 확인한 것입니다.',
+                            'rows': snap.get('disclosures') or []}
+    if noon and not noon.get('sample') and noon.get('report_date') == report_day:
+        draft['versus'] = versus_noon(noon, snap, market, themes)
+        draft['_hints']['오전장 브리핑 요약'] = [s.get('text') for s in noon.get('summary') or []]
     return draft
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
-    c = sub.add_parser('collect'); c.add_argument('--out', default=str(ROOT / 'noon_quotes.json')); c.add_argument('--date')
-    p = sub.add_parser('plan'); p.add_argument('--date')
-    d = sub.add_parser('draft'); d.add_argument('--date', required=True); d.add_argument('--out', required=True)
-    d.add_argument('--quotes', default=str(ROOT / 'noon_quotes.json'))
+    edition = lambda p: p.add_argument('--edition', choices=sorted(EDITIONS), default='noon')
+    c = sub.add_parser('collect'); c.add_argument('--out'); c.add_argument('--date'); edition(c)
+    p = sub.add_parser('plan'); p.add_argument('--date'); edition(p)
+    d = sub.add_parser('draft'); d.add_argument('--date', required=True); d.add_argument('--out', required=True); d.add_argument('--quotes'); edition(d)
     args = parser.parse_args(argv)
     now = datetime.now(B.KST)
     report = args.date or now.date().isoformat()
+    spec = EDITIONS[args.edition]
+    quotes_path = ROOT / spec['file']
     try:
         if args.command == 'collect':
-            snapshot = build(report, C.get, B.load(ROOT / 'scanner_data.json'), B.load(ROOT / 'brief_themes.json'), now)
-            B.dump(args.out, snapshot)
-            print(f'{report} · 상태 {snapshot["status"]} · 기준 {snapshot.get("asof", "-")} · 종목 {(snapshot.get("counts") or {}).get("common", 0)}개')
+            snapshot = build(report, C.get, B.load(ROOT / 'scanner_data.json'), B.load(ROOT / 'brief_themes.json'), now, edition=args.edition)
+            B.dump(args.out or quotes_path, snapshot)
+            print(f'{spec["label"]} · {report} · 상태 {snapshot["status"]} · 기준 {snapshot.get("asof", "-")} · 종목 {(snapshot.get("counts") or {}).get("common", 0)}개')
             for error in snapshot.get('errors') or []:
                 print('못 얻은 자료:', error)
         elif args.command == 'plan':
-            print(f'보고서 날짜(한국): {report}')
-            path = ROOT / 'noon_quotes.json'
-            if path.exists():
-                q = B.load(path)
+            print(f'{spec["label"]} 브리핑 · 보고서 날짜(한국): {report}')
+            if quotes_path.exists():
+                q = B.load(quotes_path)
                 fresh = q.get('report_day') == report
-                state = '오늘 쓸 수 있음' if fresh and q.get('status') == 'ok' else '오늘 장이 열리지 않음' if fresh else '아직 오늘 것이 아님'
+                state = ('오늘 쓸 수 있음' if fresh and q.get('status') == 'ok' else '오늘 장이 열리지 않음' if fresh and q.get('status') == 'no_session'
+                         else '아직 장이 끝나지 않음' if fresh else '아직 오늘 것이 아님')
                 print(f'서버 수집 자료: {q.get("report_day")} · 상태 {q.get("status")} · 기준 {q.get("asof", "-")} → {state}')
             else:
                 print('서버 수집 자료: 파일 없음')
-            print('이미 게시됨' if (ROOT / 'briefs' / 'noon' / f'{report}.json').exists() else '아직 게시 전')
+            if args.edition == 'close':
+                scan = B.load(ROOT / 'scanner_data.json')
+                ready = scan.get('asof') == report.replace('-', '')
+                print(f'스캐너 수급 자료: {scan.get("asof")} · {scan.get("updated", "")[11:16]} 수집 → {"오늘 쓸 수 있음" if ready else "아직 오늘 것이 아님(종목별 순매수 없이 초안이 만들어짐)"}')
+                noon_path = ROOT / 'briefs' / 'noon' / f'{report}.json'
+                print('오전장 브리핑: ' + ('있음(오전장 대비 변화가 들어감)' if noon_path.exists() and not B.load(noon_path).get('sample') else '없음'))
+            print('이미 게시됨' if (ROOT / 'briefs' / spec['folder'] / f'{report}.json').exists() else '아직 게시 전')
         else:
-            morning_path = ROOT / 'briefs' / f'{args.date}.json'
-            draft = build_draft(args.date, B.load(args.quotes), B.load(morning_path) if morning_path.exists() else None)
+            load_if = lambda path: B.load(path) if path.exists() else None
+            draft = build_draft(args.date, B.load(args.quotes or quotes_path), load_if(ROOT / 'briefs' / f'{args.date}.json'), args.edition,
+                                scan=B.load(ROOT / 'scanner_data.json') if args.edition == 'close' else None,
+                                noon=load_if(ROOT / 'briefs' / 'noon' / f'{args.date}.json') if args.edition == 'close' else None)
             B.dump(args.out, draft)
-            print(f'초안: {args.out} ({args.date} · {draft["asof"]} 기준)')
+            print(f'초안: {args.out} ({spec["label"]} · {args.date} · {draft["asof"]} 기준)')
             if draft['unverified']:
                 print('얻지 못한 값:', draft['unverified'])
     except (ValueError, ConnectionError) as error:
