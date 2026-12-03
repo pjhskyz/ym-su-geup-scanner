@@ -773,6 +773,10 @@ class IndustryGroups(unittest.TestCase):
         d = N.build_draft('2026-12-03', snap, edition='close', scan=close_scan(), stocks_data=close_stocks_data())
         industry = d['groups']['industry']
         self.assertEqual(len(industry['up']), N.INDUSTRIES)
+        self.assertEqual(len(industry['all']), 13)                               # 전체 보기에는 모든 업종이 들어간다
+        self.assertEqual(industry['all'][-1]['name'], '화장품류')
+        self.assertTrue(all('codes' not in g and 'leaders' in g for g in industry['all']))
+        self.assertTrue(all(l[2] < 0 for l in industry['all'][-1]['leaders']))     # 내린 업종의 대표 종목은 내린 종목
         self.assertEqual([g['d1'] for g in industry['up']], sorted((g['d1'] for g in industry['up']), reverse=True))
         self.assertEqual([g['name'] for g in industry['down']], ['화장품류'])      # 네이버 값으로는 오른 업종이었지만 종가로는 내렸다
         self.assertLess(industry['down'][0]['d1'], 0)
@@ -780,6 +784,40 @@ class IndustryGroups(unittest.TestCase):
         self.assertIn('시가총액 가중', d['groups']['basis'])
         self.assertIn('단순 평균', d['groups']['theme_basis'])
         self.assertIn('대분류(10개)', d['sectors']['basis'])
+
+    def test_flat_industries_are_kept_when_everything_is_requested(self):
+        get, _ = many_groups_getter(up=2, down=1)
+        inner = get
+        def with_flat(url):
+            data = inner(url)
+            if 'stocks/industry?' in url:
+                data = {'groups': data['groups'] + [{'no': 300, 'name': '보합업종', 'totalCount': 6, 'changeRate': '0.00', 'riseCount': 3, 'fallCount': 3}], 'totalCount': '4'}
+            return data
+        rows = N.group_rows(with_flat, 'industry', self.by_code(), None)
+        self.assertEqual([r['name'] for r in rows['flat']], ['보합업종'])
+        self.assertEqual(rows['flat'][0]['leaders'], [])
+        self.assertNotIn('flat', N.group_rows(with_flat, 'industry', self.by_code(), 10))   # 개수를 정해 받을 때는 상승·하락만
+
+    def test_draft_gives_top_bottom_and_the_full_ranking(self):
+        snap = noon_snapshot()
+        snap['groups']['industry'] = {'up': [{'name': f'오른{i:02d}', 'd1': 20.0 - i, 'up': 5, 'down': 1, 'count': 6, 'leaders': []} for i in range(13)],
+                                      'down': [{'name': f'내린{i:02d}', 'd1': -5.0 + i, 'up': 1, 'down': 5, 'count': 6, 'leaders': []} for i in range(4)],
+                                      'flat': [{'name': '보합', 'd1': 0.0, 'up': 3, 'down': 3, 'count': 6, 'leaders': []}]}
+        g = N.build_draft('2026-12-03', snap)['groups']['industry']
+        self.assertEqual((len(g['up']), len(g['down']), len(g['all'])), (10, 4, 18))
+        self.assertEqual([r['name'] for r in g['all'][:10]], [r['name'] for r in g['up']])
+        self.assertEqual([r['d1'] for r in g['all']], sorted((r['d1'] for r in g['all']), reverse=True))
+        self.assertEqual(g['all'][13]['name'], '보합')                       # 오른 13개 다음, 내린 것들 앞
+        self.assertEqual([r['name'] for r in g['down']], ['내린00', '내린01', '내린02', '내린03'])   # 가장 많이 내린 것부터
+        self.assertEqual(g['all'][-1]['name'], '내린00')
+
+    def test_real_noon_collection_keeps_every_industry(self):
+        snap = noon_snapshot()
+        self.assertEqual(set(snap['groups']['industry']), {'up', 'down', 'flat'})
+        self.assertEqual(set(snap['groups']['theme']), {'up', 'down'})
+        d = N.build_draft('2026-12-03', snap)
+        self.assertEqual([r['name'] for r in d['groups']['industry']['all']], ['전기장비', '화장품'])
+        self.assertIn('전체 보기', d['groups']['basis'])
 
     def test_noon_draft_explains_both_lists(self):
         d = N.build_draft('2026-12-03', noon_snapshot())
@@ -792,7 +830,8 @@ class IndustryGroups(unittest.TestCase):
         snap['groups']['industry'] = {'up': [{'name': f'업종{i:02d}', 'd1': 20.0 - i, 'codes': ['267260'], 'leaders': []} for i in range(14)], 'down': []}
         d = N.build_draft('2026-12-03', snap, edition='close', scan=close_scan('20261202'), stocks_data=close_stocks_data('20261202'))
         self.assertEqual(len(d['groups']['industry']['up']), N.INDUSTRIES)
-        self.assertTrue(all('codes' not in g for g in d['groups']['industry']['up']))
+        self.assertEqual(len(d['groups']['industry']['all']), 14)
+        self.assertTrue(all('codes' not in g for g in d['groups']['industry']['all']))
 
 
 if __name__ == '__main__':

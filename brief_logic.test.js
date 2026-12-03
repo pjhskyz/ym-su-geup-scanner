@@ -241,6 +241,8 @@ test('마감 견본은 작성 규칙을 지키고 숫자가 서로 맞는다', (
   assert.equal(brief.asof, '15:30');
   assert.equal(brief.days.length, 5);
   assert.equal(brief.groups.industry.up.length, 10);            // 세부 업종은 상하위 10개씩
+  assert.ok(brief.groups.industry.all.length > 50);              // "전체 보기"에 쓰는 모든 업종
+  assert.deepEqual(brief.groups.industry.all.slice(0, 10).map(r => r.name), brief.groups.industry.up.map(r => r.name));
   assert.ok(brief.groups.industry.down.length <= 10 && brief.groups.theme.up.length <= 5);
   assert.ok(brief.groups.theme_basis && brief.sectors.rows.length === 10);
   assert.ok(brief.flows.frgn.buy.length > 0 && brief.movers.up.every(m => Number.isFinite(m.frgn) && Number.isFinite(m.inst)));
@@ -283,6 +285,9 @@ test('마감: 숫자가 어긋나면 올리기 전 검사에 걸린다', () => {
   assert.match(broken(b => { b.market.rows[0].streak = -3; }), /연속 상승·하락 일수의 부호/);
   assert.match(broken(b => { b.themes.rows[0].days[4] += 1; }), /관심 테마 .*최근 거래일 등락의 마지막 값/);
   assert.match(broken(b => { b.themes.rows[0].days.pop(); }), /관심 테마 .*최근 거래일 등락의 마지막 값/);
+  assert.match(broken(b => { b.groups.industry.all.reverse(); }), /세부 업종 전체 목록이 등락률 순서가 아닙니다/);
+  assert.match(broken(b => { b.groups.industry.up[0].name = '없는업종'; }), /전체 목록에 없는 업종/);
+  assert.match(broken(b => { b.groups.industry.up.shift(); }), /세부 업종 상위가 전체 목록의 앞쪽과 다릅니다/);
   assert.match(broken(b => { b.flows.frgn.buy.reverse(); }), /종목별 수급\(외국인\): 금액 순서/);
   assert.match(broken(b => { b.flows.inst.sell[0].inst = 5; }), /종목별 수급\(기관\): 순매수·순매도 구분/);
   assert.match(broken(b => { b.flows.both.buy[0].inst = -1; }), /종목별 수급\(동반\)/);

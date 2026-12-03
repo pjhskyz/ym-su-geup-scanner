@@ -226,4 +226,23 @@
 @media(max-width:560px){
   .mb-inds .mb-bar-row{grid-template-columns:104px minmax(30px,1fr) 56px 30px 30px}
 }
-
+/* 전체 업종 보기: 접혀 있다가 누르면 등락률 순으로 모두 나온다 */
+.mb-more{margin-top:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.mb-more summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 14px;user-select:none}
+.mb-more summary::-webkit-details-marker{display:none}
+.mb-more summary b{font-size:12.5px;font-weight:600;color:var(--txt)}
+.mb-more summary b::before{content:"+";font-family:var(--mono);font-weight:400;color:var(--accent);margin-right:8px}
+.mb-more[open] summary b::before{content:"−"}
+.mb-more summary small{font-size:11px;color:var(--txt-faint)}
+.mb-more summary:hover b{color:var(--accent)}
+.mb-more[open] summary{border-bottom:1px solid var(--line)}
+.mb-more[open] summary small{display:none}
+.mb-all{columns:2;column-gap:32px;padding:12px 14px 6px}
+.mb-all .mb-ind{break-inside:avoid;margin-bottom:9px}
+.mb-all .mb-bar-row{grid-template-columns:150px minmax(40px,1fr) 62px 40px 40px;gap:8px}
+.mb-all .mb-bar-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-all .mb-bar{background:var(--bg2)}
+.mb-rank{display:inline-block;min-width:18px;margin:0 5px 0 0!important;font-family:var(--mono);font-size:10px;color:var(--txt-faint);text-align:right}
+@media(max-width:820px){.mb-all{columns:1}}
+@media(max-width:560px){.mb-all .mb-bar-row{grid-template-columns:118px minmax(30px,1fr) 56px 30px 30px;gap:5px}}
+@media(max-width:560px){.mb-bar-name small.mb-rank{display:inline-block}}

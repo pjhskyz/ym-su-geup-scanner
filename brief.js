@@ -167,9 +167,17 @@
         <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>
       ${(r.leaders || []).length ? `<div class="mb-chips mb-etfs">${r.leaders.map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div>` : ''}</div>`;
     const column = (title, cls, rows, none) => `<div><div class="mb-sub ${cls}">${title}</div>${(rows || []).length ? `<div class="mb-bars">${head}${rows.map(row).join('')}</div>` : empty(none)}</div>`;
+    // 전체 보기: 접어 두고, 누르면 모든 세부 업종을 등락률 순으로 보여 준다(가운데 선을 기준으로 오른쪽이 상승, 왼쪽이 하락).
+    const all = g.all || [], allMax = L.maxAbs(all.map(r => r.d1));
+    const ranked = (r, i) => `<div class="mb-ind"><div class="mb-bar-row"><div class="mb-bar-name"><small class="mb-rank">${i + 1}</small>${esc(r.name)}</div>
+        ${bar(r.d1, allMax)}<div class="mb-bar-v">${pct(r.d1)}</div>
+        <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>
+      ${(r.leaders || []).length ? `<div class="mb-chips mb-etfs">${r.leaders.map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div>` : ''}</div>`;
+    const more = all.length ? `<details class="mb-more"><summary><b>전체 ${all.length}개 업종 보기</b><small>등락률 순 · 눌러서 펼치기</small></summary>
+      <div class="mb-all">${all.map(ranked).join('')}</div></details>` : '';
     return panel(no, '업종 등락', [s.basis, groups.basis].filter(Boolean).join(' '),
       `${chips ? `<div class="mb-sub">대분류</div><div class="mb-chips mb-etfs mb-sector-chips">${chips}</div>` : ''}
-      <div class="mb-updown mb-inds">${column('세부 업종 · 많이 오른 순', 'rs-up', g.up, '오른 업종이 없습니다.')}${column('세부 업종 · 많이 내린 순', 'rs-down', g.down, '내린 업종이 없습니다.')}</div>`);
+      <div class="mb-updown mb-inds">${column('세부 업종 · 많이 오른 순', 'rs-up', g.up, '오른 업종이 없습니다.')}${column('세부 업종 · 많이 내린 순', 'rs-down', g.down, '내린 업종이 없습니다.')}</div>${more}`);
   }
   function krThemeGroups(b, no) {
     const groups = b.groups || {}, t = groups.theme || {};
