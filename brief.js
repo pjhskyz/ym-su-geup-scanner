@@ -156,20 +156,35 @@
   function krNews(b, no, title, sub) {
     return panel(no, title, sub, newsList((b.news || {}).market, '확인된 재료가 없습니다.'));
   }
+  // 업종 등락: 맨 위에 대분류 10개를 한 줄로, 그 아래에 세부 업종의 상승·하락 상위를 막대로 보여 준다.
   function krSectors(b, no) {
-    const s = b.sectors || {}, rows = s.rows || [], max = L.maxAbs(rows.map(r => r.d1));
+    const s = b.sectors || {}, groups = b.groups || {}, g = groups.industry || {};
+    const chips = (s.rows || []).map(r => `<span>${esc(r.name)} ${pct(r.d1)}</span>`).join('');
+    const max = L.maxAbs([...(g.up || []), ...(g.down || [])].map(r => r.d1));
     const head = '<div class="mb-bar-row mb-bar-head"><div></div><div></div><div>등락률</div><div>상승</div><div>하락</div></div>';
-    const body = rows.map(r => `<div class="mb-bar-row"><div class="mb-bar-name">${esc(r.name)}</div>${bar(r.d1, max)}<div class="mb-bar-v">${pct(r.d1)}</div>
-      <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>`).join('');
-    return panel(no, '업종 등락', s.basis, `<div class="mb-bars">${head}${body}</div>`);
+    const row = r => `<div class="mb-ind"><div class="mb-bar-row"><div class="mb-bar-name">${esc(r.name)}</div>
+        <div class="mb-bar-one mb-${L.direction(r.d1)}"><i style="width:${L.barWidth(r.d1, max).toFixed(1)}%"></i></div><div class="mb-bar-v">${pct(r.d1)}</div>
+        <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>
+      ${(r.leaders || []).length ? `<div class="mb-chips mb-etfs">${r.leaders.map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div>` : ''}</div>`;
+    const column = (title, cls, rows, none) => `<div><div class="mb-sub ${cls}">${title}</div>${(rows || []).length ? `<div class="mb-bars">${head}${rows.map(row).join('')}</div>` : empty(none)}</div>`;
+    // 전체 보기: 접어 두고, 누르면 모든 세부 업종을 등락률 순으로 보여 준다(가운데 선을 기준으로 오른쪽이 상승, 왼쪽이 하락).
+    const all = g.all || [], allMax = L.maxAbs(all.map(r => r.d1));
+    const ranked = (r, i) => `<div class="mb-ind"><div class="mb-bar-row"><div class="mb-bar-name"><small class="mb-rank">${i + 1}</small>${esc(r.name)}</div>
+        ${bar(r.d1, allMax)}<div class="mb-bar-v">${pct(r.d1)}</div>
+        <div class="mb-bar-s rs-up">${L.isNumber(r.up) ? r.up : '—'}</div><div class="mb-bar-s rs-down">${L.isNumber(r.down) ? r.down : '—'}</div></div>
+      ${(r.leaders || []).length ? `<div class="mb-chips mb-etfs">${r.leaders.map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div>` : ''}</div>`;
+    const more = all.length ? `<details class="mb-more"><summary><b>전체 ${all.length}개 업종 보기</b><small>등락률 순 · 눌러서 펼치기</small></summary>
+      <div class="mb-all">${all.map(ranked).join('')}</div></details>` : '';
+    return panel(no, '업종 등락', [s.basis, groups.basis].filter(Boolean).join(' '),
+      `${chips ? `<div class="mb-sub">대분류</div><div class="mb-chips mb-etfs mb-sector-chips">${chips}</div>` : ''}
+      <div class="mb-updown mb-inds">${column('세부 업종 · 많이 오른 순', 'rs-up', g.up, '오른 업종이 없습니다.')}${column('세부 업종 · 많이 내린 순', 'rs-down', g.down, '내린 업종이 없습니다.')}</div>${more}`);
   }
-  function krGroups(b, no) {
-    const g = b.groups || {};
+  function krThemeGroups(b, no) {
+    const groups = b.groups || {}, t = groups.theme || {};
     const list = rows => (rows || []).length ? rows.map(r => `<div class="mb-theme"><div class="mb-theme-top"><b>${esc(r.name)}</b>${pct(r.d1)}</div>
       <div class="mb-chips mb-etfs">${(r.leaders || []).map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div></div>`).join('') : empty('해당 없음');
-    const block = (title, kind) => `<div><div class="mb-sub">${title}</div><div class="mb-updown"><div><div class="mb-sub rs-up">상승</div><div class="mb-themes">${list((g[kind] || {}).up)}</div></div>
-      <div><div class="mb-sub rs-down">하락</div><div class="mb-themes">${list((g[kind] || {}).down)}</div></div></div></div>`;
-    return panel(no, '업종·테마 상하위', g.basis, `<div class="mb-groups">${block('업종', 'industry')}${block('테마', 'theme')}</div>`);
+    return panel(no, '테마 상하위', groups.theme_basis || groups.basis, `<div class="mb-updown"><div><div class="mb-sub rs-up">상승</div><div class="mb-themes">${list(t.up)}</div></div>
+      <div><div class="mb-sub rs-down">하락</div><div class="mb-themes">${list(t.down)}</div></div></div>`);
   }
   function krThemes(b, no) {
     const t = b.themes || {};
@@ -237,7 +252,7 @@
   function noonBody(b) {
     return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번을 누르면 나옵니다.', figureCards(b.figures))}
       ${krMarket(b, 3, false)}${krNews(b, 4, '오전 시장의 핵심 재료', '오전장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.')}
-      <div class="rs-grid rs-g2">${krSectors(b, 5)}${krFlow(b, 6)}</div>${krGroups(b, 7)}${krThemes(b, 8)}${krMovers(b, 9, '오전장 특징주')}${krReports(b, 10)}
+      ${krSectors(b, 5)}<div class="rs-grid rs-g2">${krThemeGroups(b, 6)}${krFlow(b, 7)}</div>${krThemes(b, 8)}${krMovers(b, 9, '오전장 특징주')}${krReports(b, 10)}
       <div class="rs-grid rs-g2">${panel(11, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
       ${basisPanel(12, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 모든 값은 수집 시각의 장중 값이어서 마감 값과 다르고, 투자자별·프로그램 순매수는 잠정치입니다.')}`;
   }
@@ -250,7 +265,7 @@
       panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"를 누르면 나옵니다.', figureCards(b.figures)),
       krMarket(b, no(), true), b.versus ? krVersus(b, no()) : '',
       krNews(b, no(), '오늘 시장의 핵심 재료', '오늘 장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.'),
-      `<div class="rs-grid rs-g2">${krSectors(b, no())}${krFlow(b, no())}</div>`, krGroups(b, no()), krThemes(b, no()), krMovers(b, no(), '특징주'),
+      krSectors(b, no()), `<div class="rs-grid rs-g2">${krThemeGroups(b, no())}${krFlow(b, no())}</div>`, krThemes(b, no()), krMovers(b, no(), '특징주'),
       b.flows ? krFlows(b, no()) : '', krDisclosures(b, no()), krReports(b, no()),
       `<div class="rs-grid rs-g2">${panel(no(), '다음 거래일 관전 포인트', '오늘 종가에서 정한 기준선과 다음 거래일에 확인할 것입니다.', lines(b.next))}${calendarPanel('', '오늘 밤·이번 주 일정', b)}</div>`,
       basisPanel(no(), b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이고, 수급은 장 마감 직후 집계라 최종 확정 값과 다를 수 있습니다.'),

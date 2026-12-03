@@ -726,5 +726,113 @@ class ClosePublish(unittest.TestCase):
         self.assertFalse((ROOT / 'briefs' / 'close' / '2026-12-30.json').exists())
 
 
+# ---- 세부 업종 상하위 ----
+def many_groups_getter(up=12, down=3):
+    """업종이 여러 개인 가짜 응답: 오른 업종 up개, 내린 업종 down개. 구성 종목은 세 종목씩."""
+    groups = [{'no': 100 + i, 'name': f'오른업종{i:02d}', 'totalCount': 9, 'changeRate': f'{20 - i:.2f}', 'riseCount': 7, 'fallCount': 2} for i in range(up)]
+    groups += [{'no': 200 + i, 'name': f'내린업종{i:02d}', 'totalCount': 9, 'changeRate': f'{-1 - i:.2f}', 'riseCount': 2, 'fallCount': 7} for i in range(down)]
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        if 'stocks/industry?' in url:
+            return {'groups': groups, 'totalCount': str(len(groups))}
+        if 'stocks/industry/' in url:
+            return {'stocks': [{'itemCode': c} for c in ('267260', '001440', '278470')], 'totalCount': '3'}
+        raise AssertionError(url)
+    return get, calls
+
+
+class IndustryGroups(unittest.TestCase):
+    def by_code(self):
+        return {s['code']: s for market, rows in NOON_STOCKS.items() for s in (N.stock_row(noon_getter()(f'{N.M}stocks/marketValue/{market}?page=1&pageSize=100')['stocks'][i], market) for i in range(len(rows)))}
+
+    def test_noon_keeps_ten_each_side_and_fetches_only_those(self):
+        get, calls = many_groups_getter()
+        rows = N.group_rows(get, 'industry', self.by_code(), N.INDUSTRIES)
+        self.assertEqual((N.INDUSTRIES, len(rows['up']), len(rows['down'])), (10, 10, 3))
+        self.assertEqual([r['name'] for r in rows['up'][:2]], ['오른업종00', '오른업종01'])
+        self.assertEqual([r['d1'] for r in rows['down']], [-3.0, -2.0, -1.0])           # 가장 많이 내린 것부터
+        self.assertEqual(sum('stocks/industry/' in url for url in calls), 13)      # 고른 13개 업종의 구성 종목만 읽는다
+        self.assertEqual([l[1] for l in rows['up'][0]['leaders']], ['HD현대일렉트릭', '대한전선'])
+        self.assertEqual([l[1] for l in rows['down'][0]['leaders']], ['에이피알'])
+        self.assertNotIn('codes', rows['up'][0])
+
+    def test_close_keeps_every_industry_with_members(self):
+        get, calls = many_groups_getter()
+        rows = N.group_rows(get, 'industry', self.by_code(), None, keep_codes=True)
+        self.assertEqual((len(rows['up']), len(rows['down'])), (12, 3))
+        self.assertTrue(all(r['codes'] == ['267260', '001440', '278470'] for r in rows['up'] + rows['down']))
+
+    def test_close_draft_ranks_all_industries_by_the_exchange_close_and_keeps_ten(self):
+        snap = close_snapshot()
+        codes = {'a': ['267260', '001440', '222220'], 'b': ['005930', '000660', '456010'], 'c': ['278470', '333330', '196170']}
+        many = [{'name': f'업종{i:02d}', 'd1': 9.0, 'codes': codes['a' if i % 2 else 'b']} for i in range(12)] + [{'name': '화장품류', 'd1': 5.0, 'codes': codes['c']}]
+        snap['groups']['industry'] = {'up': many, 'down': []}
+        snap['groups']['theme'] = {'up': [{'name': f'테마{i}', 'd1': 3.0, 'codes': codes['a']} for i in range(7)], 'down': []}
+        d = N.build_draft('2026-12-03', snap, edition='close', scan=close_scan(), stocks_data=close_stocks_data())
+        industry = d['groups']['industry']
+        self.assertEqual(len(industry['up']), N.INDUSTRIES)
+        self.assertEqual(len(industry['all']), 13)                               # 전체 보기에는 모든 업종이 들어간다
+        self.assertEqual(industry['all'][-1]['name'], '화장품류')
+        self.assertTrue(all('codes' not in g and 'leaders' in g for g in industry['all']))
+        self.assertTrue(all(l[2] < 0 for l in industry['all'][-1]['leaders']))     # 내린 업종의 대표 종목은 내린 종목
+        self.assertEqual([g['d1'] for g in industry['up']], sorted((g['d1'] for g in industry['up']), reverse=True))
+        self.assertEqual([g['name'] for g in industry['down']], ['화장품류'])      # 네이버 값으로는 오른 업종이었지만 종가로는 내렸다
+        self.assertLess(industry['down'][0]['d1'], 0)
+        self.assertEqual(len(d['groups']['theme']['up']), N.GROUPS)
+        self.assertIn('시가총액 가중', d['groups']['basis'])
+        self.assertIn('단순 평균', d['groups']['theme_basis'])
+        self.assertIn('대분류(10개)', d['sectors']['basis'])
+
+    def test_flat_industries_are_kept_when_everything_is_requested(self):
+        get, _ = many_groups_getter(up=2, down=1)
+        inner = get
+        def with_flat(url):
+            data = inner(url)
+            if 'stocks/industry?' in url:
+                data = {'groups': data['groups'] + [{'no': 300, 'name': '보합업종', 'totalCount': 6, 'changeRate': '0.00', 'riseCount': 3, 'fallCount': 3}], 'totalCount': '4'}
+            return data
+        rows = N.group_rows(with_flat, 'industry', self.by_code(), None)
+        self.assertEqual([r['name'] for r in rows['flat']], ['보합업종'])
+        self.assertEqual(rows['flat'][0]['leaders'], [])
+        self.assertNotIn('flat', N.group_rows(with_flat, 'industry', self.by_code(), 10))   # 개수를 정해 받을 때는 상승·하락만
+
+    def test_draft_gives_top_bottom_and_the_full_ranking(self):
+        snap = noon_snapshot()
+        snap['groups']['industry'] = {'up': [{'name': f'오른{i:02d}', 'd1': 20.0 - i, 'up': 5, 'down': 1, 'count': 6, 'leaders': []} for i in range(13)],
+                                      'down': [{'name': f'내린{i:02d}', 'd1': -5.0 + i, 'up': 1, 'down': 5, 'count': 6, 'leaders': []} for i in range(4)],
+                                      'flat': [{'name': '보합', 'd1': 0.0, 'up': 3, 'down': 3, 'count': 6, 'leaders': []}]}
+        g = N.build_draft('2026-12-03', snap)['groups']['industry']
+        self.assertEqual((len(g['up']), len(g['down']), len(g['all'])), (10, 4, 18))
+        self.assertEqual([r['name'] for r in g['all'][:10]], [r['name'] for r in g['up']])
+        self.assertEqual([r['d1'] for r in g['all']], sorted((r['d1'] for r in g['all']), reverse=True))
+        self.assertEqual(g['all'][13]['name'], '보합')                       # 오른 13개 다음, 내린 것들 앞
+        self.assertEqual([r['name'] for r in g['down']], ['내린00', '내린01', '내린02', '내린03'])   # 가장 많이 내린 것부터
+        self.assertEqual(g['all'][-1]['name'], '내린00')
+
+    def test_real_noon_collection_keeps_every_industry(self):
+        snap = noon_snapshot()
+        self.assertEqual(set(snap['groups']['industry']), {'up', 'down', 'flat'})
+        self.assertEqual(set(snap['groups']['theme']), {'up', 'down'})
+        d = N.build_draft('2026-12-03', snap)
+        self.assertEqual([r['name'] for r in d['groups']['industry']['all']], ['전기장비', '화장품'])
+        self.assertIn('전체 보기', d['groups']['basis'])
+
+    def test_noon_draft_explains_both_lists(self):
+        d = N.build_draft('2026-12-03', noon_snapshot())
+        self.assertIn('등락률은 네이버 증권 집계', d['groups']['basis'])
+        self.assertIn('테마 분류', d['groups']['theme_basis'])
+        self.assertLessEqual(len(d['groups']['industry']['up']), N.INDUSTRIES)
+
+    def test_fallback_without_exchange_files_trims_to_the_display_size(self):
+        snap = close_snapshot()
+        snap['groups']['industry'] = {'up': [{'name': f'업종{i:02d}', 'd1': 20.0 - i, 'codes': ['267260'], 'leaders': []} for i in range(14)], 'down': []}
+        d = N.build_draft('2026-12-03', snap, edition='close', scan=close_scan('20261202'), stocks_data=close_stocks_data('20261202'))
+        self.assertEqual(len(d['groups']['industry']['up']), N.INDUSTRIES)
+        self.assertEqual(len(d['groups']['industry']['all']), 14)
+        self.assertTrue(all('codes' not in g for g in d['groups']['industry']['all']))
+
+
 if __name__ == '__main__':
     unittest.main()

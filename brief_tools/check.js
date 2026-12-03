@@ -61,6 +61,14 @@ function noonNumbers(brief, themes) {
   ['industry', 'theme'].forEach(kind => {
     const g = (brief.groups || {})[kind] || {};
     if ((g.up || []).some(r => !(r.d1 > 0)) || (g.down || []).some(r => !(r.d1 < 0))) add('업종·테마 상하위: 상승·하락 구분과 등락률 부호가 다릅니다.');
+    if (!ordered((g.up || []).map(r => r.d1), 1) || !ordered((g.down || []).map(r => r.d1), -1)) add(`${kind === 'industry' ? '세부 업종' : '테마'} 상하위가 등락률 순서가 아닙니다.`);
+    if (g.all) {
+      const names = new Set(g.all.map(r => r.name));
+      if (!ordered(g.all.map(r => r.d1), 1)) add('세부 업종 전체 목록이 등락률 순서가 아닙니다.');
+      if ([...(g.up || []), ...(g.down || [])].some(r => !names.has(r.name))) add('세부 업종 상하위에 전체 목록에 없는 업종이 있습니다.');
+      const top = g.all.filter(r => r.d1 > 0).slice(0, (g.up || []).length).map(r => r.name).join('|');
+      if (top !== (g.up || []).map(r => r.name).join('|')) add('세부 업종 상위가 전체 목록의 앞쪽과 다릅니다.');
+    }
   });
   const known = Object.fromEntries((themes.themes || []).map(t => [t.id, new Set(t.stocks.map(s => s.code))]));
   ((brief.themes || {}).rows || []).forEach(t => {
