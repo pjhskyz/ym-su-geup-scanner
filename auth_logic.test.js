@@ -105,12 +105,25 @@ test('마지막 접속일: 한국 시간 날짜와 표시 문구', () => {
   for (const bad of [null, undefined, '', 'nope', {}, NaN]) assert.equal(L.dayKST(bad), null);
 
   const now = Date.parse('2026-12-02T00:10:00Z'); // 한국 시간 12/2 09:10
-  assert.equal(L.seenLabel('2026-12-01T23:44:00Z', now), '2026-12-02 (오늘)');
-  assert.equal(L.seenLabel('2026-12-01T03:00:00Z', now), '2026-12-01 (어제)');
-  assert.equal(L.seenLabel('2026-11-27T03:00:00Z', now), '2026-11-27 (5일 전)');
+  assert.equal(L.seenLabel('2026-12-01T23:44:00Z', now), '2026-12-02 08:44 (오늘)');
+  assert.equal(L.seenLabel('2026-12-01T03:00:00Z', now), '2026-12-01 12:00 (어제)');
+  assert.equal(L.seenLabel('2026-11-27T03:00:00Z', now), '2026-11-27 12:00 (5일 전)');
   assert.equal(L.seenLabel(null, now), '—');
   assert.equal(L.seenLabel('nope', now), '—');
-  assert.equal(L.seenLabel('2026-12-03T03:00:00Z', now), '2026-12-03 (오늘)', '시계 차이로 미래 값이 와도 음수로 표시하지 않는다');
+  assert.equal(L.seenLabel('2026-12-03T03:00:00Z', now), '2026-12-03 12:00 (오늘)', '시계 차이로 미래 값이 와도 음수로 표시하지 않는다');
+  assert.equal(L.seenLabel('2026-12-01T15:00:00Z', now), '2026-12-02 00:00 (오늘)', '한국 시간 자정');
+});
+
+test('마지막 접속 시각은 10분이 지났거나 날짜가 바뀌었을 때만 다시 적는다', () => {
+  const at = Date.parse('2026-12-03T01:00:00Z');   // 한국 시간 10:00
+  assert.equal(L.SEEN_GAP_MS, 10 * 60 * 1000);
+  assert.equal(L.seenStale(at, at + 9 * 60 * 1000 + 59000), false);
+  assert.equal(L.seenStale(at, at + 10 * 60 * 1000), true);
+  assert.equal(L.seenStale('2026-12-03T01:00:00Z', at + 5 * 60 * 1000), false, 'ISO 글로 적힌 기록도 읽는다');
+  assert.equal(L.seenStale(Date.parse('2026-12-02T14:58:00Z'), Date.parse('2026-12-02T15:01:00Z')), true, '3분 뒤라도 한국 날짜가 바뀌면 적는다');
+  assert.equal(L.seenStale(at, at - 60000), false, '시계가 조금 어긋나 과거로 보여도 다시 적지 않는다');
+  for (const none of [0 / 0, null, undefined, '', 'nope']) assert.equal(L.seenStale(none, at), true);
+  assert.equal(L.seenStale(0, at), true, '기록이 없으면 적는다');
 });
 
 test('회원 정보의 마지막 접속일: 시각으로 읽히는 값만 내보낸다', () => {
