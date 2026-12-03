@@ -42,7 +42,8 @@ MOVERS = 8                    # 특징주: 상승·하락 각각 최대
 MOVER_MIN_VALUE = {'noon': 200 * EOK, 'close': 300 * EOK}   # 특징주 후보: 거래대금 하한(오전장은 수집 시각까지, 마감은 하루 전체)
 MOVER_MIN_CAP = 5000 * EOK    # 특징주 후보: 시가총액 5,000억 원 이상
 FLOW = 10                     # 거래대금 상위
-GROUPS = 5                    # 업종·테마 상하위 개수
+INDUSTRIES = 10               # 세부 업종(네이버 증권 업종 분류) 상하위 개수
+GROUPS = 5                    # 테마 상하위 개수
 GROUP_MIN_COUNT = 5           # 종목이 이보다 적은 업종·테마는 뺀다
 LEADERS = 3                   # 업종·테마마다 보여 줄 대표 종목 수
 LEADER_MIN_VALUE = 30 * EOK   # 대표 종목 후보: 거래대금 30억 원 이상
@@ -52,7 +53,7 @@ MIN_STOCKS = 1500             # 종목 목록이 이보다 적게 모이면 수�
 EDITIONS = {'noon': {'file': 'noon_quotes.json', 'folder': 'noon', 'kind': 'kr-noon', 'label': '오전장'},
             'close': {'file': 'close_quotes.json', 'folder': 'close', 'kind': 'kr-close', 'label': '마감'}}
 HISTORY_DAYS = 5              # 마감: 최근 거래일 등락을 며칠 보여 줄지
-GROUP_POOL = 8                # 마감: 종가로 다시 줄 세울 업종·테마 후보 수(네이버 등락률 기준 상하위)
+GROUP_POOL = 8                # 마감: 종가로 다시 줄 세울 테마 후보 수(네이버 등락률 기준 상하위). 업종은 전부 다시 계산한다
 LIMIT_PCT = 30.5              # 하루 등락이 이보다 크면 권리락·분할 같은 조정으로 보고 쓰지 않는다
 FLOW_BUY = 8                  # 마감: 종목별 순매수 상위
 FLOW_SELL = 5                 # 마감: 종목별 순매도 상위
@@ -141,6 +142,7 @@ def sector_rows(stocks, scan):
 
 def group_rows(getter, kind, by_code, limit=GROUPS, keep_codes=False):
     """네이버 업종(industry)·테마(theme) 가운데 많이 오른 것과 내린 것, 그리고 그 안의 대표 종목.
+    limit: 오른 쪽·내린 쪽에서 각각 몇 개까지(None 이면 전부).
     keep_codes: 구성 종목(보통주) 코드도 남긴다 — 마감 초안이 KRX 종가로 다시 계산할 때 쓴다."""
     rows = []
     for g in paged(getter, f'{M}stocks/{kind}', 'groups'):
@@ -320,8 +322,10 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
                               for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ'))},
                 'fx': soft('원/달러', fx, None), 'bonds': soft('국고채', bonds, {}),
                 'sectors': sector_rows(stocks, scan),
-                'groups': {kind: soft(f'{label} 상하위', lambda kind=kind: group_rows(fetch, kind, by_code, GROUP_POOL if edition == 'close' else GROUPS, edition == 'close'), {'up': [], 'down': []})
-                           for kind, label in (('industry', '업종'), ('theme', '테마'))},
+                # 마감은 업종을 전부(종가로 다시 줄 세우려고), 테마는 후보만 구성 종목과 함께 남긴다.
+                'groups': {kind: soft(f'{label} 상하위', lambda kind=kind, limit=limit: group_rows(fetch, kind, by_code, limit, edition == 'close'), {'up': [], 'down': []})
+                           for kind, label, limit in (('industry', '업종', None if edition == 'close' else INDUSTRIES),
+                                                      ('theme', '테마', GROUP_POOL if edition == 'close' else GROUPS))},
                 'themes': theme_rows(themes, by_code), 'movers': movers, 'flow': flow_rows(stocks, sector_of),
                 'reports': soft('증권사 리포트', lambda: report_rows(fetch, report_day, by_code), {'company': [], 'strategy': []}),
                 'hints': {'stock_news': {}, 'main_news': []},
@@ -341,7 +345,7 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
         snapshot['universe'] = {s['code']: [s['name'], s['market'], round(s['value'] / EOK, 1)] for s in stocks
                                 if is_common(s) and (s['value'] >= LEADER_MIN_VALUE or s['code'] in wanted)}
         picks = {}
-        leaders = [l[0] for kind in snapshot['groups'].values() for side in kind.values() for g in side for l in g.get('leaders', [])]
+        leaders = [l[0] for kind in snapshot['groups'].values() for side in kind.values() for g in side[:INDUSTRIES] for l in g.get('leaders', [])]
         for code in ([m['code'] for m in movers['up'] + movers['down']] + [m['code'] for m in snapshot['flow']]
                      + [s['code'] for t in snapshot['themes'] for s in t['stocks']] + leaders):
             if code in by_code:
@@ -509,8 +513,9 @@ def close_tables(snap, scan, krx):
                     continue
                 d1 = round((sum(cap for _, cap in weighted) / sum(cap / (1 + pct / 100) for pct, cap in weighted) - 1) * 100, 2)
             rows.append({'name': g['name'], 'd1': d1, 'up': sum(p > 0 for p in pcts), 'down': sum(p < 0 for p in pcts), 'count': len(codes), 'codes': codes})
-        groups[kind] = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:GROUPS],
-                        'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:GROUPS]}
+        keep = INDUSTRIES if kind == 'industry' else GROUPS
+        groups[kind] = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:keep],
+                        'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:keep]}
         for side, sign in (('up', 1), ('down', -1)):
             for r in groups[kind][side]:
                 picks = [c for c in r.pop('codes') if c in universe and value_of(c) >= LEADER_MIN_VALUE and quotes[c]['pct'] * sign > 0]
@@ -578,8 +583,8 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
     if krx:
         snap = {**snap, **close_tables(snap, today_scan, krx)}
     elif close:
-        snap = {**snap, 'groups': {kind: {side: [{k: v for k, v in g.items() if k != 'codes'} for g in rows[:GROUPS]] for side, rows in sides.items()}
-                                   for kind, sides in snap['groups'].items()}}
+        snap = {**snap, 'groups': {kind: {side: [{k: v for k, v in g.items() if k != 'codes'} for g in rows[:INDUSTRIES if kind == 'industry' else GROUPS]]
+                                          for side, rows in sides.items()} for kind, sides in snap['groups'].items()}}
     checks = {t['id']: t.get('check') for t in ((morning or {}).get('korea') or {}).get('themes', [])}
     themes = []
     for t in snap['themes']:
@@ -606,11 +611,13 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
                              f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다.')
                             + ' 상승·하락 종목 수의 괄호는 상한가·하한가입니다.', 'rows': market},
         'news': {'market': []},
-        'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.'
-                             + (f' 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['sectors']},
-        'groups': {'basis': (f'네이버 증권의 업종·테마 분류에 속한 보통주의 종가 등락률로 다시 계산해 상위와 하위 {GROUPS}개씩 골랐습니다(업종은 시가총액 가중, 테마는 단순 평균. 네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
-                             f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외).')
-                            + f' 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
+        'sectors': {'basis': '맨 위 줄은 스캐너 업종 대분류(10개)의 시가총액 가중 등락률입니다.' + (f' 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['sectors']},
+        'groups': {'basis': (f'세부 업종은 네이버 증권 업종 분류(약 80개)입니다. 업종에 속한 보통주의 종가로 시가총액 가중 등락률을 다시 계산해 많이 오른 {INDUSTRIES}개와 많이 내린 {INDUSTRIES}개를 골랐습니다({basis_price}).' if krx else
+                             f'세부 업종은 네이버 증권 업종 분류(약 80개)에서 등락률이 높은 {INDUSTRIES}개와 낮은 {INDUSTRIES}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 네이버 증권 집계).')
+                            + f' 오른쪽 숫자는 업종 안에서 오른 종목과 내린 종목 수, 종목 이름은 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
+                   'theme_basis': (f'네이버 증권 테마 분류에서 많이 오른 {GROUPS}개와 많이 내린 {GROUPS}개입니다. 테마에 속한 보통주의 종가 등락률을 단순 평균했습니다(네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
+                                   f'네이버 증권 테마 분류에서 등락률이 높은 {GROUPS}개와 낮은 {GROUPS}개입니다(종목 {GROUP_MIN_COUNT}개 미만 제외, 네이버 증권 집계).')
+                                  + f' 종목 이름은 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
         'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.'
                             + (' 작은 칸은 최근 5거래일의 테마 평균 등락률입니다(맨 오른쪽이 오늘, KRX 종가 기준).' if krx else ''), 'rows': themes},
