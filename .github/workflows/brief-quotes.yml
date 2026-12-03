@@ -11,13 +11,6 @@ on:
         description: '미국 거래일(YYYY-MM-DD). 비우면 한국시간 오늘 기준 직전 평일'
         required: false
         default: ''
-  push:
-    branches: [feature/brief-quotes]
-    paths:
-      - 'brief_tools/collect_quotes.py'
-      - 'brief_tools/build_brief.py'
-      - 'brief_universe.json'
-      - '.github/workflows/brief-quotes.yml'
 
 permissions:
   contents: write

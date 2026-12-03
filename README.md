@@ -197,7 +197,8 @@ python build_research_data.py
 | `brief.js` · `brief.css` | 화면 |
 | `BRIEF_RUNBOOK.md` | 매일 아침 예약 작업이 따르는 작성·게시 절차 |
 | `brief_universe.json` | 시세를 가져오는 미국 지수·ETF·종목과 테마 묶음. 특징주는 이 안에서 고릅니다 |
-| `brief_tools/fetch_quotes.js` | 로그인된 스캐너 화면에서 미국 일별 종가를 읽어 오는 브라우저용 코드 |
+| `brief_tools/collect_quotes.py` · `brief_quotes.json` | GitHub Actions(`brief-quotes.yml`, 06:20·06:38)가 네이버 증권 해외 시세에서 미국 종가·거래량을 읽어 만든 시세 파일. 사람 컴퓨터나 브라우저가 필요 없습니다 |
+| `brief_tools/fetch_quotes.js` | 예비용: 로그인된 스캐너 화면에서 미국 일별 종가를 읽어 오는 브라우저용 코드 |
 | `brief_tools/build_brief.py` | `plan`(날짜·호출문) · `draft`(숫자가 채워진 초안) · `publish`(검사 후 `briefs/`에 쓰기) |
 | `brief_tools/check.js` | 올리기 전 검사(작성 규칙 + 숫자 일치) |
 
@@ -211,7 +212,7 @@ python build_research_data.py
 - 특징주는 상승·하락 각 8개까지이며, 이유를 확인하지 못하면 "촉매 미확인"이라고 적습니다.
 - 매수·매도 의견, 작업 과정의 흔적(초 단위 시각, 프로그램·파일 이름, 버전 표기)은 본문에 넣지 않습니다.
 
-자동 게시의 흐름: 사용자 컴퓨터의 크롬에서 스캐너 시세 연결로 미국 종가를 읽음 → 도구가 숫자를 계산해 초안 작성 → 작성자가 뉴스를 확인하고 글을 채움 → 검사를 통과하면 `briefs/` 파일만 `main`에 올림. 미국 휴장일과 일·월요일 아침에는 새 브리핑이 없습니다. 크롬에 연결되지 않거나 스캐너 로그인이 풀려 있으면 올리지 않고 직전 브리핑이 남습니다.
+자동 게시의 흐름: GitHub Actions가 미국 종가를 모아 `brief_quotes.json`으로 올림 → 도구가 숫자를 계산해 초안 작성 → 작성자가 뉴스를 확인하고 글을 채움 → 검사를 통과하면 `briefs/` 파일만 `main`에 올림. 미국 휴장일과 일·월요일 아침에는 새 브리핑이 없습니다. 시세 파일이 없거나 검사에 걸리면 올리지 않고 직전 브리핑이 남습니다. (Yahoo Finance는 GitHub 서버에서 응답하지 않아 서버 수집에는 쓰지 않습니다.)
 
 검증: `node --test brief_logic.test.js`, `python3 -m unittest test_brief_tools`.
 
