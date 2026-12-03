@@ -4,9 +4,6 @@ name: Close brief quotes
 # 예약 실행은 없다. 브리핑 작성자가 평일 16시 6분 무렵에 직접 실행한다(gh workflow run close-quotes.yml --ref main).
 on:
   workflow_dispatch:
-  push:
-    branches: [close-brief]
-    paths: ['brief_tools/noon_brief.py', '.github/workflows/close-quotes.yml']
 
 permissions:
   contents: write

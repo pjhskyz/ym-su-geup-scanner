@@ -227,3 +227,60 @@ test('오전장: 숫자가 어긋나면 올리기 전 검사에 걸린다', () =
   assert.match(broken(b => { b.id = b.report_date = '2026-12-05'; }), /주말/);
   assert.match(broken(b => { b._hints = {}; }), /초안용 칸이 남아 있습니다/);
 });
+
+// ---- 마감 브리핑 ----
+const closeSample = () => JSON.parse(fs.readFileSync('./briefs/close/2026-12-03.json', 'utf8'));
+
+test('마감 견본은 작성 규칙을 지키고 숫자가 서로 맞는다', () => {
+  const brief = closeSample();
+  assert.deepEqual(L.validateClose(brief), []);
+  assert.deepEqual(checkBrief(brief, themesFile()), []);
+  assert.equal(brief.kind, 'kr-close');
+  assert.equal(brief.asof, '15:30');
+  assert.equal(brief.days.length, 5);
+  assert.ok(brief.flows.frgn.buy.length > 0 && brief.movers.up.every(m => Number.isFinite(m.frgn) && Number.isFinite(m.inst)));
+  // 오전장 검사와 모닝 브리핑 검사로는 통과하지 못한다(세 검사가 섞이지 않는다).
+  assert.match(L.validateNoon(brief).join('\n'), /오전장 브리핑 자료가 아닙니다/);
+  assert.ok(L.validate(brief).length > 0);
+  assert.match(L.validateClose(noonSample()).join('\n'), /마감 브리핑 자료가 아닙니다/);
+});
+
+test('마감 목록 파일은 본문 파일과 맞는다', () => {
+  const index = JSON.parse(fs.readFileSync('./briefs/close/index.json', 'utf8'));
+  index.items.forEach(item => {
+    const brief = JSON.parse(fs.readFileSync(`./briefs/close/${item.id}.json`, 'utf8'));
+    assert.deepEqual([brief.id, brief.report_date, brief.title, brief.asof, Boolean(brief.sample)], [item.id, item.date, item.title, item.asof, Boolean(item.sample)]);
+  });
+});
+
+test('마감 규칙 위반을 잡아낸다', () => {
+  const broken = change => { const b = closeSample(); change(b); return L.validateClose(b).join('\n'); };
+  assert.match(broken(b => { b.next = b.next.slice(0, 1); }), /다음 거래일 관전 포인트는 2~5줄/);
+  assert.match(broken(b => { delete b.next; b.afternoon = closeSample().next; }), /다음 거래일 관전 포인트는 2~5줄/);
+  assert.match(broken(b => { b.next[1].kind = ''; }), /다음 거래일 관전 포인트 2: 사실\/언론 해석\/추론 표시/);
+  assert.match(broken(b => { b.summary.push({kind: 'fact', text: '넷째 줄'}); }), /마감 요약은 3줄/);
+  assert.match(broken(b => { b.flows.frgn.buy[0].code = 'x'; }), /종목별 수급: 종목코드/);
+  assert.match(broken(b => { b.flows.both.sell[0].inst = null; }), /순매수 금액이 없습니다/);
+  assert.match(broken(b => { b.disclosures.rows[0].title = ''; }), /공시: 종목 이름이나 제목/);
+  assert.match(broken(b => { b.next[2].text = '비중 확대 의견을 유지할 만합니다.'; }), /매수·매도 의견/);
+  // 공시·리포트 제목은 남의 글이라 문장 검사에서 빠진다.
+  assert.equal(broken(b => { b.disclosures.rows[0].title = '투자판단 관련 주요경영사항(매수 추천 아님) v2.1'; }), '');
+  // 자료가 없는 날: 종목별 수급·오전장 대비·최근 거래일이 빠져도 규칙 위반은 아니다.
+  assert.equal(broken(b => { delete b.flows; delete b.versus; delete b.days; b.themes.rows.forEach(t => delete t.days); b.market.rows.forEach(m => { delete m.days; delete m.streak; }); }), '');
+});
+
+test('마감: 숫자가 어긋나면 올리기 전 검사에 걸린다', () => {
+  const broken = change => { const b = closeSample(); change(b); return noonNumbers(b, themesFile()).join('\n'); };
+  assert.equal(broken(() => {}), '');
+  assert.match(broken(b => { b.days.reverse(); }), /최근 거래일 목록/);
+  assert.match(broken(b => { b.days[4] = '2026-12-02'; }), /최근 거래일 목록/);
+  assert.match(broken(b => { b.market.rows[0].days[4] += 1; }), /시장 내부 코스피: 최근 거래일 등락의 마지막 값/);
+  assert.match(broken(b => { b.market.rows[0].streak = -3; }), /연속 상승·하락 일수의 부호/);
+  assert.match(broken(b => { b.themes.rows[0].days[4] += 1; }), /관심 테마 .*최근 거래일 등락의 마지막 값/);
+  assert.match(broken(b => { b.themes.rows[0].days.pop(); }), /관심 테마 .*최근 거래일 등락의 마지막 값/);
+  assert.match(broken(b => { b.flows.frgn.buy.reverse(); }), /종목별 수급\(외국인\): 금액 순서/);
+  assert.match(broken(b => { b.flows.inst.sell[0].inst = 5; }), /종목별 수급\(기관\): 순매수·순매도 구분/);
+  assert.match(broken(b => { b.flows.both.buy[0].inst = -1; }), /종목별 수급\(동반\)/);
+  assert.match(broken(b => { b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: 5500, close_pct: 3.17}]}; }), /오전장 대비 코스피: 마감 값/);
+  assert.equal(broken(b => { const k = b.market.rows[0]; b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: k.value, close_pct: k.pct}]}; }), '');
+});

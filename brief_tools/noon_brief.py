@@ -501,7 +501,14 @@ def close_tables(snap, scan, krx):
             if len(codes) < 3:
                 continue
             pcts = [quotes[c]['pct'] for c in codes]
-            rows.append({'name': g['name'], 'd1': mean(pcts), 'up': sum(p > 0 for p in pcts), 'down': sum(p < 0 for p in pcts), 'count': len(codes), 'codes': codes})
+            d1 = mean(pcts)
+            if kind == 'industry':   # 업종은 네이버 증권과 같이 시가총액 가중(스캐너의 시가총액이 있는 종목만), 테마는 단순 평균
+                weighted = [(quotes[c]['pct'], (details.get(c) or {}).get('cap_won') or 0) for c in codes]
+                weighted = [(pct, cap) for pct, cap in weighted if cap > 0 and pct > -100]
+                if len(weighted) < 3:
+                    continue
+                d1 = round((sum(cap for _, cap in weighted) / sum(cap / (1 + pct / 100) for pct, cap in weighted) - 1) * 100, 2)
+            rows.append({'name': g['name'], 'd1': d1, 'up': sum(p > 0 for p in pcts), 'down': sum(p < 0 for p in pcts), 'count': len(codes), 'codes': codes})
         groups[kind] = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:GROUPS],
                         'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:GROUPS]}
         for side, sign in (('up', 1), ('down', -1)):
@@ -601,7 +608,7 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
         'news': {'market': []},
         'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.'
                              + (f' 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['sectors']},
-        'groups': {'basis': (f'네이버 증권의 업종·테마 분류에 속한 보통주의 종가 등락률을 단순 평균해 상위와 하위 {GROUPS}개씩 골랐습니다(네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
+        'groups': {'basis': (f'네이버 증권의 업종·테마 분류에 속한 보통주의 종가 등락률로 다시 계산해 상위와 하위 {GROUPS}개씩 골랐습니다(업종은 시가총액 가중, 테마는 단순 평균. 네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
                              f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외).')
                             + f' 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
