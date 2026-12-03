@@ -5,7 +5,9 @@
            GitHub Actions에서 실행한다. 사람 컴퓨터나 브라우저가 필요 없다.
   plan     오늘 날짜와 수집 파일의 상태를 알려 준다.
   draft    수집 파일 → 숫자가 채워진 초안(글은 비어 있음).
-           마감 초안에는 스캐너 수급 자료(scanner_data.json)의 종목별 외국인·기관 순매수와,
+           마감 초안의 종목 종가·등락률·수급은 스캐너가 16시에 KRX에서 받아 둔 자료
+           (scanner_data.json, stocks_data.json)로 계산한다. 네이버 증권의 종목 가격은 정규장이 끝난 뒤
+           시간외 거래에 따라 바뀌므로 마감에서는 거래대금·분류·지수·수급 합계에만 쓴다.
            같은 날 오전장 브리핑이 있으면 "오전장 대비 변화"가 함께 들어간다.
 
 --edition 을 주지 않으면 오전장이다.
@@ -50,6 +52,8 @@ MIN_STOCKS = 1500             # 종목 목록이 이보다 적게 모이면 수�
 EDITIONS = {'noon': {'file': 'noon_quotes.json', 'folder': 'noon', 'kind': 'kr-noon', 'label': '오전장'},
             'close': {'file': 'close_quotes.json', 'folder': 'close', 'kind': 'kr-close', 'label': '마감'}}
 HISTORY_DAYS = 5              # 마감: 최근 거래일 등락을 며칠 보여 줄지
+GROUP_POOL = 8                # 마감: 종가로 다시 줄 세울 업종·테마 후보 수(네이버 등락률 기준 상하위)
+LIMIT_PCT = 30.5              # 하루 등락이 이보다 크면 권리락·분할 같은 조정으로 보고 쓰지 않는다
 FLOW_BUY = 8                  # 마감: 종목별 순매수 상위
 FLOW_SELL = 5                 # 마감: 종목별 순매도 상위
 DISCLOSURES = 12              # 마감: 공시 제목 최대
@@ -135,19 +139,22 @@ def sector_rows(stocks, scan):
     return sorted(rows, key=lambda r: -r['d1'])
 
 
-def group_rows(getter, kind, by_code):
-    """네이버 업종(industry)·테마(theme) 가운데 많이 오른 것과 내린 것, 그리고 그 안의 대표 종목."""
+def group_rows(getter, kind, by_code, limit=GROUPS, keep_codes=False):
+    """네이버 업종(industry)·테마(theme) 가운데 많이 오른 것과 내린 것, 그리고 그 안의 대표 종목.
+    keep_codes: 구성 종목(보통주) 코드도 남긴다 — 마감 초안이 KRX 종가로 다시 계산할 때 쓴다."""
     rows = []
     for g in paged(getter, f'{M}stocks/{kind}', 'groups'):
         d1 = num(g.get('changeRate'))
         if d1 is not None and (g.get('totalCount') or 0) >= GROUP_MIN_COUNT and '기업인수목적' not in str(g.get('name')):
             rows.append({'no': g['no'], 'name': g['name'], 'd1': d1, 'up': g.get('riseCount'), 'down': g.get('fallCount'), 'count': g.get('totalCount')})
-    out = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:GROUPS],
-           'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:GROUPS]}
+    out = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:limit],
+           'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:limit]}
     for side, sign in (('up', 1), ('down', -1)):
         for r in out[side]:
             members = paged(getter, f'{M}stocks/{kind}/{r.pop("no")}', 'stocks', limit=3)
             picks = [by_code[m['itemCode']] for m in members if m.get('itemCode') in by_code]
+            if keep_codes:
+                r['codes'] = [p['code'] for p in picks if is_common(p)]
             picks = [p for p in picks if is_common(p) and p['pct'] is not None and p['pct'] * sign > 0 and p['value'] >= LEADER_MIN_VALUE]
             picks.sort(key=lambda p: -p['pct'] * sign)
             r['leaders'] = [[p['code'], p['name'], p['pct']] for p in picks[:LEADERS]]
@@ -224,15 +231,12 @@ def signed_ratio(item):
     return value
 
 
-def history(fetch, report_day, themes, theme_rows_):
-    """마감용: 최근 거래일의 지수·관심 테마 일별 등락률과 지수의 연속 상승(+)·하락(-) 일수."""
-    def daily(path, size):
-        rows = fetch(f'{M}{path}/price?pageSize={size}&page=1') or []
-        return [(str(r.get('localTradedAt') or '')[:10], signed_ratio(r)) for r in rows]
-
-    out = {'days': [], 'indices': {}, 'streak': {}, 'themes': {}}
+def history(fetch, report_day):
+    """마감용: 최근 거래일의 지수 일별 등락률과 연속 상승(+)·하락(-) 일수. 종목·테마는 초안이 KRX 종가로 계산한다."""
+    out = {'days': [], 'indices': {}, 'streak': {}}
     for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ')):
-        rows = [(d, p) for d, p in daily(f'index/{name}', 20) if d <= report_day and p is not None]   # 최신 날짜부터
+        rows = [(str(r.get('localTradedAt') or '')[:10], signed_ratio(r)) for r in fetch(f'{M}index/{name}/price?pageSize=20&page=1') or []]
+        rows = [(d, p) for d, p in rows if d <= report_day and p is not None]   # 최신 날짜부터
         if not rows or rows[0][0] != report_day:
             raise ValueError(f'{name} 일별 시세에 오늘이 없습니다.')
         if not out['days']:
@@ -246,16 +250,6 @@ def history(fetch, report_day, themes, theme_rows_):
                 break
             run += 1
         out['streak'][key] = run * sign
-    members = {t['id']: [s['code'] for s in t['stocks']] for t in theme_rows_}
-    quotes = {}
-    for code in sorted({c for codes in members.values() for c in codes}):
-        quotes[code] = dict(daily(f'stock/{code}', HISTORY_DAYS + 1))
-    for theme_id, codes in members.items():
-        series = []
-        for day in out['days']:
-            values = [quotes[c][day] for c in codes if quotes[c].get(day) is not None]
-            series.append(round(sum(values) / len(values), 2) if values else None)
-        out['themes'][theme_id] = series
     return out
 
 
@@ -326,8 +320,8 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
                               for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ'))},
                 'fx': soft('원/달러', fx, None), 'bonds': soft('국고채', bonds, {}),
                 'sectors': sector_rows(stocks, scan),
-                'groups': {'industry': soft('업종 상하위', lambda: group_rows(fetch, 'industry', by_code), {'up': [], 'down': []}),
-                           'theme': soft('테마 상하위', lambda: group_rows(fetch, 'theme', by_code), {'up': [], 'down': []})},
+                'groups': {kind: soft(f'{label} 상하위', lambda kind=kind: group_rows(fetch, kind, by_code, GROUP_POOL if edition == 'close' else GROUPS, edition == 'close'), {'up': [], 'down': []})
+                           for kind, label in (('industry', '업종'), ('theme', '테마'))},
                 'themes': theme_rows(themes, by_code), 'movers': movers, 'flow': flow_rows(stocks, sector_of),
                 'reports': soft('증권사 리포트', lambda: report_rows(fetch, report_day, by_code), {'company': [], 'strategy': []}),
                 'hints': {'stock_news': {}, 'main_news': []},
@@ -341,7 +335,11 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
          'link': f'https://n.news.naver.com/mnews/article/{i.get("oid")}/{i.get("aid")}', 'body': clean(i.get('subcontent'), 160)}
         for i in fetch(f'{M}news/list?category=mainnews&pageSize=20&page=1') if str(i.get('dt'))[:8] == report_day.replace('-', '')], [])
     if edition == 'close':
-        snapshot['history'] = soft('최근 거래일 등락', lambda: history(fetch, report_day, themes, snapshot['themes']), None)
+        snapshot['history'] = soft('최근 거래일 지수 등락', lambda: history(fetch, report_day), None)
+        # 종목별 이름·시장·거래대금(억 원): 초안이 KRX 종가와 맞춰 특징주·거래대금 상위를 다시 고를 때 쓴다.
+        wanted = {s['code'] for t in themes['themes'] for s in t['stocks']}
+        snapshot['universe'] = {s['code']: [s['name'], s['market'], round(s['value'] / EOK, 1)] for s in stocks
+                                if is_common(s) and (s['value'] >= LEADER_MIN_VALUE or s['code'] in wanted)}
         picks = {}
         leaders = [l[0] for kind in snapshot['groups'].values() for side in kind.values() for g in side for l in g.get('leaders', [])]
         for code in ([m['code'] for m in movers['up'] + movers['down']] + [m['code'] for m in snapshot['flow']]
@@ -406,15 +404,126 @@ def market_rows(snap):
     return rows
 
 
-def scanner_flows(scan, report_day):
+def run_length(series):
+    """끝에서부터 같은 방향(순매수 +, 순매도 -)이 며칠 이어졌는지."""
+    values = list(series or [])
+    if not values or not values[-1]:
+        return 0
+    sign = 1 if values[-1] > 0 else -1
+    count = 0
+    for value in reversed(values):
+        if not value or value * sign <= 0:
+            break
+        count += 1
+    return count * sign
+
+
+def krx_table(stocks_data, scan, report_day):
+    """스캐너가 16시에 KRX에서 받아 둔 일별 시세·수급(stocks_data.json) → 종목별 종가, 등락률, 최근 거래일 등락, 수급 연속 일수.
+    오늘 자료가 아니면 None. 등락률은 종가÷전일 종가로 계산하되, 권리락·분할처럼 그 계산이 어긋나는 날은
+    스캐너 자료의 KRX 공식 등락률(소수 첫째 자리)을 쓴다."""
+    day = report_day.replace('-', '')
+    dates = (stocks_data or {}).get('dates') or []
+    if not dates or dates[-1] != day:
+        return None
+    official = {row[23]: row[20] for row in scan['rows']} if scan and scan.get('asof') == day else {}
+    table = {}
+    for code, series in stocks_data['c'].items():
+        closes = list(series[3][-(HISTORY_DAYS + 1):])
+        if len(closes) < 2 or not closes[-1]:
+            continue
+        days = []
+        for prev, now in zip(closes, closes[1:]):
+            pct = round((now / prev - 1) * 100, 2) if prev and now else None
+            days.append(pct if pct is not None and abs(pct) <= LIMIT_PCT else None)
+        days = [None] * (HISTORY_DAYS - len(days)) + days
+        reference = official.get(code)
+        if reference is not None and (days[-1] is None or abs(days[-1] - reference) > 0.06):
+            days[-1] = reference
+        if days[-1] is None:
+            continue
+        flows = (stocks_data.get('s') or {}).get(code) or [[], []]
+        table[code] = {'price': closes[-1], 'pct': days[-1], 'days': days, 'inst_days': run_length(flows[0]), 'frgn_days': run_length(flows[1])}
+    return {'days': [f'{d[:4]}-{d[4:6]}-{d[6:]}' for d in dates[-HISTORY_DAYS:]], 'stocks': table}
+
+
+def close_tables(snap, scan, krx):
+    """마감용: 업종·관심 테마·특징주·거래대금 상위·업종/테마 상하위를 KRX 종가로 다시 만든다.
+    거래대금과 분류(구성 종목)는 수집 파일의 네이버 증권 값을 쓴다."""
+    quotes, universe, details = krx['stocks'], snap.get('universe') or {}, scan['rank_details']
+    sector_of = {row[23]: row[1] or '' for row in scan['rows']}
+    value_of = lambda code: universe[code][2] * EOK if code in universe else None
+    mean = lambda values: round(sum(values) / len(values), 2)
+
+    acc = {}
+    for row in scan['rows']:
+        code, sector = row[23], row[1]
+        cap, quote = (details.get(code) or {}).get('cap_won'), quotes.get(code)
+        if not sector or not cap or not quote or quote['pct'] <= -100:
+            continue
+        a = acc.setdefault(sector, {'now': 0.0, 'prev': 0.0, 'up': 0, 'down': 0, 'flat': 0})
+        a['now'] += cap
+        a['prev'] += cap / (1 + quote['pct'] / 100)
+        a['up' if quote['pct'] > 0 else 'down' if quote['pct'] < 0 else 'flat'] += 1
+    sectors = sorted([{'name': name, 'd1': round((a['now'] / a['prev'] - 1) * 100, 2), 'up': a['up'], 'down': a['down'], 'flat': a['flat']}
+                      for name, a in acc.items()], key=lambda r: -r['d1'])
+
+    themes = []
+    for t in snap['themes']:
+        stocks = [{'code': s['code'], 'name': s['name'], 'price': quotes[s['code']]['price'], 'pct': quotes[s['code']]['pct'], 'value': s['value']}
+                  for s in t['stocks'] if s['code'] in quotes]
+        if not stocks:
+            continue
+        days = []
+        for i in range(HISTORY_DAYS):
+            values = [quotes[s['code']]['days'][i] for s in stocks if quotes[s['code']]['days'][i] is not None]
+            days.append(mean(values) if values else None)
+        themes.append({'id': t['id'], 'name': t['name'], 'd1': mean([s['pct'] for s in stocks]), 'stocks': stocks, 'days': days})
+    themes.sort(key=lambda r: -r['d1'])
+    for t in themes:
+        t['days'][-1] = t['d1']
+
+    def item(code):
+        name, market, _ = universe[code]
+        return {'code': code, 'name': name, 'market': market, 'sector': sector_of.get(code, ''), 'price': quotes[code]['price'],
+                'pct': quotes[code]['pct'], 'value': value_of(code)}
+    listed = [code for code in universe if code in quotes]
+    pool = [code for code in listed if value_of(code) >= MOVER_MIN_VALUE['close'] and ((details.get(code) or {}).get('cap_won') or 0) >= MOVER_MIN_CAP]
+    movers = {'up': [item(c) for c in sorted([c for c in pool if quotes[c]['pct'] > 0], key=lambda c: (-quotes[c]['pct'], c))[:MOVERS]],
+              'down': [item(c) for c in sorted([c for c in pool if quotes[c]['pct'] < 0], key=lambda c: (quotes[c]['pct'], c))[:MOVERS]]}
+    flow = [item(c) for c in sorted(listed, key=lambda c: (-value_of(c), c))[:FLOW]]
+
+    groups = {}
+    for kind, sides in snap['groups'].items():
+        rows = []
+        for g in sides['up'] + sides['down']:
+            codes = [c for c in g.get('codes') or [] if c in quotes]
+            if len(codes) < 3:
+                continue
+            pcts = [quotes[c]['pct'] for c in codes]
+            rows.append({'name': g['name'], 'd1': mean(pcts), 'up': sum(p > 0 for p in pcts), 'down': sum(p < 0 for p in pcts), 'count': len(codes), 'codes': codes})
+        groups[kind] = {'up': sorted([r for r in rows if r['d1'] > 0], key=lambda r: -r['d1'])[:GROUPS],
+                        'down': sorted([r for r in rows if r['d1'] < 0], key=lambda r: r['d1'])[:GROUPS]}
+        for side, sign in (('up', 1), ('down', -1)):
+            for r in groups[kind][side]:
+                picks = [c for c in r.pop('codes') if c in universe and value_of(c) >= LEADER_MIN_VALUE and quotes[c]['pct'] * sign > 0]
+                picks.sort(key=lambda c: (-quotes[c]['pct'] * sign, c))
+                r['leaders'] = [[c, universe[c][0], quotes[c]['pct']] for c in picks[:LEADERS]]
+    return {'sectors': sectors, 'themes': themes, 'movers': movers, 'flow': flow, 'groups': groups}
+
+
+def scanner_flows(scan, report_day, krx=None):
     """스캐너 수급 자료(장 마감 뒤 16시 수집분)에서 종목별 외국인·기관 순매수 표를 만든다. 오늘 것이 아니면 None."""
     if not scan or scan.get('asof') != report_day.replace('-', ''):
         return None
     items = []
+    quotes = (krx or {}).get('stocks') or {}
     for row in scan['rows']:
         net = (scan['rank_details'].get(row[23]) or {}).get('net_won')
         if net:
-            items.append({'code': row[23], 'name': row[0], 'sector': row[1] or '', 'pct': row[20], 'frgn': net.get('frgn') or 0, 'inst': net.get('inst') or 0})
+            quote = quotes.get(row[23]) or {}
+            items.append({'code': row[23], 'name': row[0], 'sector': row[1] or '', 'pct': quote.get('pct', row[20]), 'frgn': net.get('frgn') or 0, 'inst': net.get('inst') or 0,
+                          'frgn_days': quote.get('frgn_days', 0), 'inst_days': quote.get('inst_days', 0)})
     def top(key, sign, limit):
         return sorted([i for i in items if i[key] * sign > 0], key=lambda i: (-i[key] * sign, i['code']))[:limit]
     both = lambda sign: [i for i in items if i['frgn'] * sign > 0 and i['inst'] * sign > 0]
@@ -445,25 +554,31 @@ def versus_noon(noon, snap, market, themes):
             'points': [{'kind': a.get('kind'), 'text': a.get('text')} for a in noon.get('afternoon') or []]}
 
 
-def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=None):
+def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=None, stocks_data=None):
     """수집 파일로 초안을 만든다. 글 칸은 비워 둔다.
     morning: 같은 날 모닝 브리핑(있으면 간밤 미국장·일정·테마별 확인할 점을 가져온다).
-    마감(edition='close')일 때 scan: 스캐너 수급 자료, noon: 같은 날 오전장 브리핑."""
+    마감(edition='close')일 때 scan: 스캐너 수급 자료, stocks_data: 스캐너의 KRX 일별 시세·수급, noon: 같은 날 오전장 브리핑."""
     snap = load_snapshot(snap, report_day, edition)
     close = edition == 'close'
     asof = snap['asof']
-    when = '종가 기준' if close else f'{asof} 무렵'
     hist = snap.get('history') if close else None
-    flows = scanner_flows(scan, report_day) if close else None
+    today_scan = scan if close and scan and scan.get('asof') == report_day.replace('-', '') else None
+    krx = krx_table(stocks_data, today_scan, report_day) if close and today_scan else None
+    if krx and hist and hist['days'] != krx['days']:
+        hist = None   # 두 자료의 거래일이 어긋나면 지수 쪽 추이를 뺀다
+    flows = scanner_flows(scan, report_day, krx) if close else None
     net = (flows or {}).get('by_code', {})
+    if krx:
+        snap = {**snap, **close_tables(snap, today_scan, krx)}
+    elif close:
+        snap = {**snap, 'groups': {kind: {side: [{k: v for k, v in g.items() if k != 'codes'} for g in rows[:GROUPS]] for side, rows in sides.items()}
+                                   for kind, sides in snap['groups'].items()}}
     checks = {t['id']: t.get('check') for t in ((morning or {}).get('korea') or {}).get('themes', [])}
     themes = []
     for t in snap['themes']:
         row = {**t, 'read': '', 'read_kind': 'infer'}
         if checks.get(t['id']):
             row['morning'] = checks[t['id']]
-        if hist and hist['themes'].get(t['id']):
-            row['days'] = hist['themes'][t['id']]
         themes.append(row)
     movers = {side: [{**m, 'why': ''} for m in snap['movers'][side]] for side in ('up', 'down')}
     for side in movers.values():
@@ -473,7 +588,8 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
                 m.update({'frgn': net[m['code']]['frgn'], 'inst': net[m['code']]['inst']})
     hints = snap.get('hints') or {}
     names = {m['code']: m['name'] for side in snap['movers'].values() for m in side}
-    market = market_rows(snap)
+    market = market_rows({**snap, 'history': hist})
+    basis_price = 'KRX 정규장 종가 기준(스캐너가 16시에 받아 둔 값)' if krx else '수집 시각의 네이버 증권 값'
     min_value, min_cap = int(MOVER_MIN_VALUE[edition] / EOK), int(MOVER_MIN_CAP / EOK)
     draft = {
         'schema_version': 1, 'id': report_day, 'kind': EDITIONS[edition]['kind'], 'report_date': report_day, 'asof': asof, 'title': '',
@@ -483,14 +599,17 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
                              f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다.')
                             + ' 상승·하락 종목 수의 괄호는 상한가·하한가입니다.', 'rows': market},
         'news': {'market': []},
-        'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.', 'rows': snap['sectors']},
-        'groups': {'basis': f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외). 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
+        'sectors': {'basis': '스캐너 업종 분류(10개)에 속한 종목의 시가총액 가중 등락률입니다. 오른쪽은 업종 안에서 오른 종목과 내린 종목 수입니다.'
+                             + (f' 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['sectors']},
+        'groups': {'basis': (f'네이버 증권의 업종·테마 분류에 속한 보통주의 종가 등락률을 단순 평균해 상위와 하위 {GROUPS}개씩 골랐습니다(네이버 등락률 상하위 {GROUP_POOL}개 가운데, {basis_price}).' if krx else
+                             f'네이버 증권의 업종·테마 분류에서 등락률 상위와 하위 {GROUPS}개씩입니다(종목 {GROUP_MIN_COUNT}개 미만 제외).')
+                            + f' 종목 이름은 그 안에서 거래대금 {int(LEADER_MIN_VALUE / EOK)}억 원 이상인 보통주 가운데 움직임이 큰 순서입니다.',
                    'industry': snap['groups']['industry'], 'theme': snap['groups']['theme']},
         'themes': {'basis': '모닝 브리핑 "한국 연결"과 같은 테마·종목 목록입니다. 테마 등락률은 종목 단순 평균이며, 종목은 사업 연관 기준으로 묶은 것입니다.'
-                            + (' 작은 칸은 최근 5거래일의 테마 평균 등락률입니다(맨 오른쪽이 오늘).' if hist else ''), 'rows': themes},
+                            + (' 작은 칸은 최근 5거래일의 테마 평균 등락률입니다(맨 오른쪽이 오늘, KRX 종가 기준).' if krx else ''), 'rows': themes},
         'movers': {'basis': f'보통주 가운데 {"하루" if close else asof + " 무렵"} 거래대금 {min_value}억 원 이상, 시가총액 {min_cap:,}억 원 이상인 종목을 등락률 순으로 {MOVERS}개씩 골랐습니다. 이유를 확인하지 못한 종목은 "촉매 미확인"으로 적습니다.'
-                            + (' 외국인·기관 순매수는 스캐너 수급 자료 기준입니다.' if flows else ''), **movers},
-        'flow': {'basis': f'{"하루" if close else asof + " 무렵"} 거래대금이 큰 보통주 {FLOW}개입니다.', 'rows': snap['flow']},
+                            + (f' 가격과 등락률은 {basis_price}입니다.' if close else '') + (' 외국인·기관 순매수는 스캐너 수급 자료 기준입니다.' if flows else ''), **movers},
+        'flow': {'basis': f'{"하루" if close else asof + " 무렵"} 거래대금이 큰 보통주 {FLOW}개입니다.' + (f' 거래대금은 네이버 증권 값, 가격과 등락률은 {basis_price}입니다.' if close else ''), 'rows': snap['flow']},
         'reports': {'basis': '오늘 날짜로 네이버 증권 리서치에 올라온 증권사 리포트의 제목입니다. 종목 리포트는 시가총액이 큰 종목부터 적었습니다. 제목은 각 증권사의 의견이며 이 브리핑의 의견이 아닙니다.',
                     'company': snap['reports']['company'], 'strategy': snap['reports']['strategy']},
         ('next' if close else 'afternoon'): [{'kind': 'fact', 'text': ''}, {'kind': 'infer', 'text': ''}, {'kind': 'infer', 'text': ''}],
@@ -501,7 +620,7 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
             {'name': '하나은행 고시 환율(네이버 증권)', 'what': '원/달러', 'url': 'https://m.stock.naver.com/marketindex/exchange/FX_USDKRW'},
             {'name': '국고채 금리(네이버 증권, 레피니티브 기준)', 'what': '국고채 3년·10년', 'url': 'https://m.stock.naver.com/marketindex/bond/KR3YT=RR'},
             {'name': '네이버 증권 리서치', 'what': '오늘 나온 증권사 리포트 제목', 'url': 'https://m.stock.naver.com/research'},
-            {'name': 'YM리서치 스캐너', 'what': '업종 분류(10개), 관심 테마 종목 목록' + (', 종목별 외국인·기관 순매수(KRX, 16시 수집)' if flows else ''), 'url': ''},
+            {'name': 'YM리서치 스캐너', 'what': '업종 분류(10개), 관심 테마 종목 목록' + (', 종목별 종가·등락률' if krx else '') + (', 종목별 외국인·기관 순매수(KRX, 16시 수집)' if flows else ''), 'url': ''},
         ],
         '_hints': {
             '특징주 오늘 기사 제목(제목만 본 것이면 제목에 있는 내용까지만 쓴다)': {names.get(code, code): rows for code, rows in (hints.get('stock_news') or {}).items()},
@@ -522,13 +641,15 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
         return draft
 
     # ---- 마감에만 있는 것 ----
-    if hist:
-        draft['days'] = hist['days']
-    else:
-        draft['unverified'].append('최근 5거래일 등락: 일별 시세를 얻지 못해 넣지 않았습니다.')
+    if krx or hist:
+        draft['days'] = (krx or hist)['days']
+    if not hist:
+        draft['unverified'].append('지수의 최근 5거래일 등락: 일별 시세를 얻지 못해 넣지 않았습니다.')
+    if not krx:
+        draft['unverified'].append('종목의 가격과 등락률은 수집 시각의 네이버 증권 값입니다. 스캐너의 KRX 종가 자료가 아직 오늘 것이 아니어서 정규장 종가와 다를 수 있습니다.')
     if flows:
-        pick = lambda i: {k: i[k] for k in ('code', 'name', 'sector', 'pct', 'frgn', 'inst')}
-        draft['flows'] = {'basis': '스캐너 수급 자료(KRX, 16시 수집)의 종목별 순매수 금액입니다. 장 마감 뒤 집계이며 최종 확정 전이고, 시간외·대체거래소 거래의 반영 범위는 확인되지 않았습니다. 외국인은 기타외국인을 뺀 값, 기관은 기관 합계입니다. 등락률은 KRX 종가 기준입니다.',
+        pick = lambda i: {k: i[k] for k in ('code', 'name', 'sector', 'pct', 'frgn', 'inst', 'frgn_days', 'inst_days')}
+        draft['flows'] = {'basis': '스캐너 수급 자료(KRX, 16시 수집)의 종목별 순매수 금액입니다. 장 마감 뒤 집계이며 최종 확정 전이고, 시간외·대체거래소 거래의 반영 범위는 확인되지 않았습니다. 외국인은 기타외국인을 뺀 값, 기관은 기관 합계입니다. 등락률은 KRX 종가 기준이고, "n일째"는 같은 방향이 이어진 거래일 수입니다.',
                           **{key: {side: [pick(i) for i in flows[key][side]] for side in ('buy', 'sell')} for key in ('frgn', 'inst', 'both')}}
     else:
         draft['unverified'].append('종목별 외국인·기관 순매수: 스캐너 수급 자료가 아직 오늘 것이 아니어서 넣지 않았습니다.')
@@ -573,6 +694,9 @@ def main(argv=None):
                 scan = B.load(ROOT / 'scanner_data.json')
                 ready = scan.get('asof') == report.replace('-', '')
                 print(f'스캐너 수급 자료: {scan.get("asof")} · {scan.get("updated", "")[11:16]} 수집 → {"오늘 쓸 수 있음" if ready else "아직 오늘 것이 아님(종목별 순매수 없이 초안이 만들어짐)"}')
+                prices = B.load(ROOT / 'stocks_data.json')
+                ready = (prices.get('dates') or [''])[-1] == report.replace('-', '')
+                print(f'스캐너 KRX 종가 자료: {(prices.get("dates") or ["-"])[-1]} · {str(prices.get("updated", ""))[11:16]} 수집 → {"오늘 쓸 수 있음" if ready else "아직 오늘 것이 아님(종목 등락률이 네이버 값으로 들어감 — 기다렸다가 다시 확인)"}')
                 noon_path = ROOT / 'briefs' / 'noon' / f'{report}.json'
                 print('오전장 브리핑: ' + ('있음(오전장 대비 변화가 들어감)' if noon_path.exists() and not B.load(noon_path).get('sample') else '없음'))
             print('이미 게시됨' if (ROOT / 'briefs' / spec['folder'] / f'{report}.json').exists() else '아직 게시 전')
@@ -580,6 +704,7 @@ def main(argv=None):
             load_if = lambda path: B.load(path) if path.exists() else None
             draft = build_draft(args.date, B.load(args.quotes or quotes_path), load_if(ROOT / 'briefs' / f'{args.date}.json'), args.edition,
                                 scan=B.load(ROOT / 'scanner_data.json') if args.edition == 'close' else None,
+                                stocks_data=B.load(ROOT / 'stocks_data.json') if args.edition == 'close' else None,
                                 noon=load_if(ROOT / 'briefs' / 'noon' / f'{args.date}.json') if args.edition == 'close' else None)
             B.dump(args.out, draft)
             print(f'초안: {args.out} ({spec["label"]} · {args.date} · {draft["asof"]} 기준)')

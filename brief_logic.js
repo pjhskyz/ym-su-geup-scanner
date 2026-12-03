@@ -180,18 +180,24 @@
     return problems;
   }
 
-  // ---- 오전장 브리핑 ----
-  function validateNoon(brief) {
+  // ---- 한국장 브리핑: 오전장(kr-noon)과 마감(kr-close)은 틀이 같고 마지막 구역과 몇 가지 자료만 다르다 ----
+  const KOREA = {
+    noon: {kind: 'kr-noon', label: '오전장', lines: 'afternoon', linesLabel: '오후장 관전 포인트'},
+    close: {kind: 'kr-close', label: '마감', lines: 'next', linesLabel: '다음 거래일 관전 포인트'},
+  };
+  const validateNoon = brief => validateKorea(brief, KOREA.noon);
+  const validateClose = brief => validateKorea(brief, KOREA.close);
+  function validateKorea(brief, spec) {
     const problems = [], add = text => problems.push(text);
     if (!brief || typeof brief !== 'object') return ['브리핑 자료가 비어 있습니다.'];
     if (brief.schema_version !== 1) add('schema_version이 1이 아닙니다.');
-    if (brief.kind !== 'kr-noon') add('오전장 브리핑 자료가 아닙니다(kind).');
+    if (brief.kind !== spec.kind) add(`${spec.label} 브리핑 자료가 아닙니다(kind).`);
     if (!isDate(brief.report_date)) add('report_date 날짜 형식이 맞지 않습니다.');
     if (!TIME.test(String(brief.asof || ''))) add('기준 시각(asof)이 없거나 형식이 맞지 않습니다.');
     if (!isText(brief.title)) add('제목이 없습니다.');
 
     const summary = Array.isArray(brief.summary) ? brief.summary : [];
-    if (summary.length !== SUMMARY_LINES) add(`오전장 요약은 ${SUMMARY_LINES}줄이어야 합니다(현재 ${summary.length}줄).`);
+    if (summary.length !== SUMMARY_LINES) add(`${spec.label} 요약은 ${SUMMARY_LINES}줄이어야 합니다(현재 ${summary.length}줄).`);
     summary.forEach((item, i) => checkKinded(item, `요약 ${i + 1}`, add));
 
     const figures = Array.isArray(brief.figures) ? brief.figures : [];
@@ -201,7 +207,7 @@
     market.forEach(m => { if (!isText(m.name) || !isNumber(m.value) || !isNumber(m.pct)) add(`시장 내부 ${m.name || ''}: 지수 값이나 등락률이 없습니다.`); });
 
     const news = rowsOf(brief.news, 'market');
-    if (!news.length) add('오전 핵심 재료가 없습니다(확인한 것이 없으면 그렇게 적은 항목을 하나 둡니다).');
+    if (!news.length) add('핵심 재료가 없습니다(확인한 것이 없으면 그렇게 적은 항목을 하나 둡니다).');
     checkNews(news, add);
 
     if (rowsOf(brief.sectors, 'rows').length < 5) add('업종 등락 자료가 부족합니다.');
@@ -224,9 +230,9 @@
       });
     });
 
-    const afternoon = Array.isArray(brief.afternoon) ? brief.afternoon : [];
-    if (afternoon.length < 2 || afternoon.length > 5) add(`오후장 관전 포인트는 2~5줄입니다(현재 ${afternoon.length}줄).`);
-    afternoon.forEach((item, i) => checkKinded(item, `오후장 관전 포인트 ${i + 1}`, add));
+    const points = Array.isArray(brief[spec.lines]) ? brief[spec.lines] : [];
+    if (points.length < 2 || points.length > 5) add(`${spec.linesLabel}는 2~5줄입니다(현재 ${points.length}줄).`);
+    points.forEach((item, i) => checkKinded(item, `${spec.linesLabel} ${i + 1}`, add));
 
     const reports = brief.reports || {};
     [...rowsOf(reports, 'company'), ...rowsOf(reports, 'strategy')].forEach(r => {
@@ -237,14 +243,21 @@
     const quoted = figures.filter(f => f.status === 'quoted').length + news.filter(x => x.status === 'quoted').length
       + ['up', 'down'].reduce((n, side) => n + rowsOf(brief.movers, side).filter(x => x.status === 'quoted').length, 0);
     checkSources(brief, quoted, add);
-    // 증권사 리포트 제목은 남의 글을 그대로 옮긴 것이라 문장 검사에서 뺀다.
-    checkWording({...brief, reports: null}, add);
+    // 마감에만 있는 자료: 종목별 수급, 공시 제목
+    ['frgn', 'inst', 'both'].forEach(key => ['buy', 'sell'].forEach(side => rowsOf((brief.flows || {})[key], side).forEach(r => {
+      if (!CODE.test(String(r.code || '')) || !isText(r.name)) add('종목별 수급: 종목코드·이름을 확인하세요.');
+      else if (!isNumber(r.frgn) || !isNumber(r.inst)) add(`종목별 수급 ${r.name}: 순매수 금액이 없습니다.`);
+    })));
+    rowsOf(brief.disclosures, 'rows').forEach(r => { if (!isText(r.title) || !isText(r.name)) add('공시: 종목 이름이나 제목이 없습니다.'); });
+
+    // 증권사 리포트·공시 제목은 남의 글을 그대로 옮긴 것이라 문장 검사에서 뺀다.
+    checkWording({...brief, reports: null, disclosures: null}, add);
     return problems;
   }
 
   return {
     KINDS, STATUSES, BASES, MAX_MOVERS, SUMMARY_LINES,
     isNumber, isDate, signed, direction, number, eok, amount, dateLabel, shortDate,
-    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, validate, validateNoon,
+    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, validate, validateNoon, validateClose,
   };
 });

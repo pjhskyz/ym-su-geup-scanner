@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 브리핑 한 건을 올리기 전에 검사한다: 작성 규칙(brief_logic의 validate·validateNoon) + 숫자가 서로 맞는지.
-   모닝 브리핑과 오전장 브리핑(kind: kr-noon)을 자료의 kind 로 구분한다.
+   모닝 브리핑과 한국장 브리핑(오전장 kr-noon · 마감 kr-close)을 자료의 kind 로 구분한다.
    사용: node brief_tools/check.js briefs/2026-12-03.json   (문제가 있으면 목록을 찍고 1로 끝난다) */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -40,7 +40,7 @@ function numbers(brief, themes) {
   return problems;
 }
 
-// 오전장 브리핑: 숫자가 서로 맞는지
+// 한국장 브리핑(오전장·마감): 숫자가 서로 맞는지
 function noonNumbers(brief, themes) {
   const problems = [], add = text => problems.push(text);
   const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
@@ -74,6 +74,33 @@ function noonNumbers(brief, themes) {
     if (weekday === 0 || weekday === 6) add('보고서 날짜가 주말입니다.');
   }
   if (brief.id !== brief.report_date) add('id와 보고서 날짜가 다릅니다.');
+
+  // 마감에만 있는 자료
+  const days = brief.days;
+  if (days) {
+    if (days.length < 2 || days[days.length - 1] !== brief.report_date || !ordered(days.map(d => -Date.parse(d)), 1)) add('최근 거래일 목록이 날짜 순서가 아니거나 오늘로 끝나지 않습니다.');
+    ((brief.market || {}).rows || []).forEach(m => {
+      if (!m.days) return;
+      if (m.days.length !== days.length || !near(m.days[m.days.length - 1], m.pct, 0.011)) add(`시장 내부 ${m.name}: 최근 거래일 등락의 마지막 값이 오늘 등락률과 다릅니다.`);
+      if (L.isNumber(m.streak) && m.streak * m.pct < 0) add(`시장 내부 ${m.name}: 연속 상승·하락 일수의 부호가 오늘 등락과 다릅니다.`);
+    });
+    ((brief.themes || {}).rows || []).forEach(t => {
+      if (t.days && (t.days.length !== days.length || !near(t.days[t.days.length - 1], t.d1, 0.02))) add(`관심 테마 ${t.name}: 최근 거래일 등락의 마지막 값이 오늘 등락률과 다릅니다.`);
+    });
+  }
+  const flows = brief.flows || {};
+  const sum = r => r.frgn + r.inst;
+  [['frgn', r => r.frgn, '외국인'], ['inst', r => r.inst, '기관'], ['both', sum, '동반']].forEach(([key, value, label]) => {
+    const buy = ((flows[key] || {}).buy || []).map(value), sell = ((flows[key] || {}).sell || []).map(value);
+    if (buy.some(v => !(v > 0)) || sell.some(v => !(v < 0))) add(`종목별 수급(${label}): 순매수·순매도 구분과 금액 부호가 다릅니다.`);
+    if (!ordered(buy, 1) || !ordered(sell, -1)) add(`종목별 수급(${label}): 금액 순서가 아닙니다.`);
+  });
+  ['buy', 'sell'].forEach(side => ((flows.both || {})[side] || []).forEach(r => { if (r.frgn * r.inst <= 0) add(`종목별 수급(동반) ${r.name}: 외국인과 기관의 방향이 다릅니다.`); }));
+  const marketById = Object.fromEntries(((brief.market || {}).rows || []).map(m => [m.name, m]));
+  ((brief.versus || {}).index || []).forEach(r => {
+    const m = marketById[r.name];
+    if (!m || !near(m.value, r.close, 0.005) || !near(m.pct, r.close_pct, 0.005)) add(`오전장 대비 ${r.name}: 마감 값이 시장 내부의 값과 다릅니다.`);
+  });
   return [...problems, ...leftovers(brief)];
 }
 
@@ -87,7 +114,9 @@ function leftovers(brief) {
 }
 
 function check(brief, themes) {
-  return brief && brief.kind === 'kr-noon' ? [...L.validateNoon(brief), ...noonNumbers(brief, themes)] : [...L.validate(brief), ...numbers(brief, themes)];
+  if (brief && brief.kind === 'kr-noon') return [...L.validateNoon(brief), ...noonNumbers(brief, themes)];
+  if (brief && brief.kind === 'kr-close') return [...L.validateClose(brief), ...noonNumbers(brief, themes)];
+  return [...L.validate(brief), ...numbers(brief, themes)];
 }
 
 if (require.main === module) {
