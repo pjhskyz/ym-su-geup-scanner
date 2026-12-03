@@ -1135,6 +1135,21 @@
    "name": "블룸버그",
    "what": "BP의 반납 조건 반대(제목만 확인)",
    "url": "https://www.bloomberg.com/news/articles/2026-12-03/bp-rejects-german-proposal-for-handing-back-costly-wind-leases"
+  },
+  {
+   "name": "FINVIZ",
+   "what": "S&P 500 지도 그림(12/3 종가 기준, 브라우저 화면 캡처)",
+   "url": "https://finviz.com/map.ashx?t=sec"
   }
- ]
+ ],
+ "map": {
+  "image": "briefs/maps/2026-12-04.webp",
+  "width": 1600,
+  "height": 744,
+  "name": "S&P 500",
+  "source": "FINVIZ",
+  "link": "https://finviz.com/map.ashx?t=sec",
+  "trade_date": "2026-12-03",
+  "captured": "2026-12-04 08:37"
+ }
 }
