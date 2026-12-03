@@ -52,6 +52,12 @@
   .nav{display:flex;gap:2px;height:100%;margin-left:6px}
   .nav button{background:none;border:none;color:var(--txt-dim);font-family:var(--sans);font-size:13px;padding:0 14px;height:100%;cursor:pointer;position:relative;letter-spacing:-.2px}
   .nav button:hover{color:var(--txt)}
+  /* 탭이 많아 좁은 화면에서는 간격을 줄이고, 그래도 넘치면 탭 줄만 옆으로 민다(글자가 두 줄로 꺾이지 않게). */
+  .nav button{white-space:nowrap;flex-shrink:0}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .brand,.nav-groups{flex-shrink:0;white-space:nowrap}
+  @media(max-width:1500px){.nav button{padding:0 9px}.brand small{display:none}.topbar{gap:12px}}
   .nav button.active{color:#fff;font-weight:600}
   .nav button.active::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--up)}
   .spacer{flex:1}

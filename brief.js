@@ -126,9 +126,10 @@
   function noonHero(b) {
     const o = b.overnight;
     const over = o && o.text ? `<p class="mb-over"><em>간밤 미국장</em><span>${esc(o.text)}</span>${o.link && o.link.tab ? `<button class="mb-go" data-mb-tab="${esc(o.link.tab)}">${esc(o.link.label || '모닝 브리핑 열기')}</button>` : ''}</p>` : '';
+    const note = b.note ? `<p class="mb-over mb-note"><em>알림</em><span>${esc(b.note)}</span></p>` : '';
     return `<section class="mb-hero">
       <div class="mb-hero-top">${b.sample ? '<span class="mb-sample">견본</span>' : ''}<span>${esc(L.dateLabel(b.report_date))} 오전장</span><span>${esc(b.asof)} 기준 장중 값</span></div>
-      <h2>${esc(b.title)}</h2>${over}${legend()}</section>`;
+      <h2>${esc(b.title)}</h2>${note}${over}${legend()}</section>`;
   }
   function noonMarket(b) {
     const m = b.market || {};
@@ -157,7 +158,7 @@
       <div class="mb-chips mb-etfs">${(r.leaders || []).map(l => `<span>${stock(l[0], l[1])} ${pct(l[2], 1)}</span>`).join('')}</div></div>`).join('') : empty('해당 없음');
     const block = (title, kind) => `<div><div class="mb-sub">${title}</div><div class="mb-updown"><div><div class="mb-sub rs-up">상승</div><div class="mb-themes">${list((g[kind] || {}).up)}</div></div>
       <div><div class="mb-sub rs-down">하락</div><div class="mb-themes">${list((g[kind] || {}).down)}</div></div></div></div>`;
-    return panel('', '업종·테마 상하위', g.basis, `<div class="mb-groups">${block('업종', 'industry')}${block('테마', 'theme')}</div>`, 'mb-nono');
+    return panel(7, '업종·테마 상하위', g.basis, `<div class="mb-groups">${block('업종', 'industry')}${block('테마', 'theme')}</div>`);
   }
   function noonThemes(b) {
     const t = b.themes || {};
@@ -165,34 +166,33 @@
       <div class="mb-chips mb-etfs">${(r.stocks || []).map(s => `<span>${stock(s.code, s.name)} ${pct(s.pct, 1)}</span>`).join('')}</div>
       ${r.morning ? `<p class="mb-kr-check"><em>아침에 적은 확인할 점</em>${esc(r.morning)}</p>` : ''}
       ${r.read ? `<p class="mb-kr-read">${tag(r.read_kind)}${esc(r.read)}</p>` : ''}</div>`).join('');
-    return panel(6, '관심 테마 점검', t.basis, cards ? `<div class="mb-kr-grid">${cards}</div>` : empty('자료가 없습니다.'));
+    return panel(8, '관심 테마 점검', t.basis, cards ? `<div class="mb-kr-grid">${cards}</div>` : empty('자료가 없습니다.'));
   }
   function noonMovers(b) {
     const m = b.movers || {};
     const list = rows => (rows || []).length ? rows.map(r => `<div class="mb-mover"><div class="mb-mover-top"><div class="mb-mover-name"><b>${stock(r.code, r.name)}</b><small>${esc(MARKETS[r.market] || r.market || '')}${r.sector ? ' · ' + esc(r.sector) : ''}</small></div>
       <div class="mb-mover-num"><span>${L.number(r.price, 0)}원</span>${pct(r.pct)}<small>거래대금 ${L.amount(r.value)}</small></div></div>
       <p>${tag(r.why_kind)}${wait(r.status)}${esc(r.why)} ${link(r.link, '기사')}</p></div>`).join('') : empty('해당 종목이 없습니다.');
-    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">7</span>오전장 특징주</h2><p>${esc(m.basis || '')}</p></div></div>
+    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">9</span>오전장 특징주</h2><p>${esc(m.basis || '')}</p></div></div>
       <div class="rs-grid rs-g2"><div><div class="mb-sub rs-up">상승</div>${list(m.up)}</div><div><div class="mb-sub rs-down">하락</div>${list(m.down)}</div></div></section>`;
   }
   function noonFlow(b) {
     const f = b.flow || {};
     const rows = (f.rows || []).map((r, i) => `<tr><td class="n">${i + 1}</td><td>${stock(r.code, r.name)}</td><td class="n">${L.number(r.price, 0)}</td><td class="n">${pct(r.pct)}</td><td class="n">${L.amount(r.value)}</td></tr>`).join('');
-    return panel(8, '거래대금 상위', f.basis, rows ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th class="n">순위</th><th>종목</th><th class="n">현재가</th><th class="n">등락률</th><th class="n">거래대금</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('자료가 없습니다.'));
+    return panel(6, '거래대금 상위', f.basis, rows ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th class="n">순위</th><th>종목</th><th class="n">현재가</th><th class="n">등락률</th><th class="n">거래대금</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('자료가 없습니다.'));
   }
   function noonReports(b) {
     const r = b.reports || {};
     const company = (r.company || []).map(x => `<li><b>${stock(x.code, x.name)}<small>${esc(x.broker)}</small></b><span>${link(x.link, x.title) || esc(x.title)}</span></li>`).join('');
     const strategy = (r.strategy || []).map(x => `<li><b><small>${esc(x.broker)}</small></b><span>${link(x.link, x.title) || esc(x.title)}</span></li>`).join('');
-    return panel('', '오늘 나온 증권사 리포트', r.basis, `<div class="mb-sub">종목</div>${company ? `<ul class="mb-list mb-rep">${company}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}
-      <div class="mb-sub mb-rep-title">전략·시황</div>${strategy ? `<ul class="mb-list mb-rep">${strategy}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}`, 'mb-nono');
+    return panel(10, '오늘 나온 증권사 리포트', r.basis, `<div class="mb-rep-cols"><div><div class="mb-sub">종목</div>${company ? `<ul class="mb-list mb-rep">${company}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}</div>
+      <div><div class="mb-sub">전략·시황</div>${strategy ? `<ul class="mb-list mb-rep">${strategy}</ul>` : empty('오늘 날짜 리포트가 없습니다.')}</div></div>`);
   }
   function noonBody(b) {
-    return `${noonHero(b)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 10번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
-      ${noonMarket(b)}${noonNews(b)}<div class="rs-grid rs-g2">${noonSectors(b)}${noonGroups(b)}</div>${noonThemes(b)}${noonMovers(b)}
-      <div class="rs-grid rs-g2">${noonFlow(b)}${noonReports(b)}</div>
-      <div class="rs-grid rs-g2">${panel(9, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
-      ${basisPanel(10, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 모든 값은 수집 시각의 장중 값이어서 마감 값과 다르고, 투자자별·프로그램 순매수는 잠정치입니다.')}`;
+    return `${noonHero(b)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
+      ${noonMarket(b)}${noonNews(b)}<div class="rs-grid rs-g2">${noonSectors(b)}${noonFlow(b)}</div>${noonGroups(b)}${noonThemes(b)}${noonMovers(b)}${noonReports(b)}
+      <div class="rs-grid rs-g2">${panel(11, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
+      ${basisPanel(12, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 모든 값은 수집 시각의 장중 값이어서 마감 값과 다르고, 투자자별·프로그램 순매수는 잠정치입니다.')}`;
   }
 
   // ---- 화면 틀: 날짜 고르기, 불러오기, 누르기 ----

@@ -4,9 +4,6 @@ name: Noon brief quotes
 # 예약 실행은 없다. 브리핑 작성자가 평일 11시 40분 무렵에 직접 실행한다(gh workflow run noon-quotes.yml --ref main).
 on:
   workflow_dispatch:
-  push:
-    branches: [noon-brief]
-    paths: ['brief_tools/noon_brief.py', '.github/workflows/noon-quotes.yml']
 
 permissions:
   contents: write

@@ -140,3 +140,90 @@ test('순매수·순매도 같은 일반 서술은 의견으로 보지 않는다
   b.summary[0].text = '외국인은 삼성전자를 순매수했고 기관은 순매도했습니다. 발표 시각은 22:15입니다.';
   assert.deepEqual(L.validate(b), []);
 });
+
+// ---- 오전장 브리핑 ----
+const { check: checkBrief, noonNumbers } = require('./brief_tools/check.js');
+const themesFile = () => JSON.parse(fs.readFileSync('./brief_themes.json', 'utf8'));
+const noonSample = () => JSON.parse(fs.readFileSync('./briefs/noon/2026-12-03.json', 'utf8'));
+
+test('거래대금은 조·억 단위로 줄여 쓴다', () => {
+  assert.equal(L.amount(16227576000000), '16.2조');
+  assert.equal(L.amount(1056200000000), '1.1조');
+  assert.equal(L.amount(375800000000), '3,758억');
+  assert.equal(L.amount(40000000), '0.4억');
+  assert.equal(L.amount(-375800000000), '3,758억');
+  assert.equal(L.amount(null), '—');
+});
+
+test('오전장 견본은 작성 규칙을 지키고 숫자가 서로 맞는다', () => {
+  const brief = noonSample();
+  assert.deepEqual(L.validateNoon(brief), []);
+  assert.deepEqual(checkBrief(brief, themesFile()), []);
+  assert.equal(brief.kind, 'kr-noon');
+  assert.equal(brief.summary.length, 3);
+  assert.ok(brief.movers.up.length <= L.MAX_MOVERS && brief.movers.down.length <= L.MAX_MOVERS);
+  // 모닝 브리핑 검사로 보면 다른 종류의 자료이므로 통과하지 못한다(두 검사가 섞이지 않는다).
+  assert.ok(L.validate(brief).length > 0);
+});
+
+test('오전장 목록 파일은 본문 파일과 맞는다', () => {
+  const index = JSON.parse(fs.readFileSync('./briefs/noon/index.json', 'utf8'));
+  assert.equal(index.schema_version, 1);
+  index.items.forEach(item => {
+    const brief = JSON.parse(fs.readFileSync(`./briefs/noon/${item.id}.json`, 'utf8'));
+    assert.equal(brief.id, item.id);
+    assert.equal(brief.report_date, item.date);
+    assert.equal(brief.title, item.title);
+    assert.equal(brief.asof, item.asof);
+    assert.equal(Boolean(brief.sample), Boolean(item.sample));
+  });
+});
+
+test('오전장 규칙 위반을 잡아낸다', () => {
+  const broken = change => { const b = noonSample(); change(b); return L.validateNoon(b).join('\n'); };
+  assert.match(broken(b => { b.kind = 'us-market-morning'; }), /오전장 브리핑 자료가 아닙니다/);
+  assert.match(broken(b => { b.asof = '11시 40분'; }), /기준 시각/);
+  assert.match(broken(b => { delete b.asof; }), /기준 시각/);
+  assert.match(broken(b => { b.summary.pop(); }), /요약은 3줄/);
+  assert.match(broken(b => { b.summary[0].kind = ''; }), /사실\/언론 해석\/추론 표시/);
+  assert.match(broken(b => { b.figures[0].value = null; }), /값이 없습니다/);
+  assert.match(broken(b => { b.market.rows = []; }), /시장 내부/);
+  assert.match(broken(b => { b.news.market = []; }), /핵심 재료가 없습니다/);
+  assert.match(broken(b => { b.news.market[0].link = 'http://example.com'; }), /링크 주소/);
+  assert.match(broken(b => { b.movers.up[0].pct = -1; }), /부호가 다릅니다/);
+  assert.match(broken(b => { b.movers.down[0].why = ' '; }), /이유가 비어 있습니다/);
+  assert.match(broken(b => { b.movers.up[0].code = '12345'; }), /종목코드/);
+  assert.match(broken(b => { b.themes.rows[0].stocks[0].code = 'x'; }), /관심 테마/);
+  assert.match(broken(b => { b.themes.rows[0].read_kind = ''; }), /사실\/추론 표시/);
+  assert.match(broken(b => { b.afternoon = b.afternoon.slice(0, 1); }), /오후장 관전 포인트는 2~5줄/);
+  assert.match(broken(b => { b.afternoon[0].text = ''; }), /오후장 관전 포인트 1: 문장이 비어/);
+  assert.match(broken(b => { b.unverified = []; }), /미확인/);
+  assert.match(broken(b => { b.summary[2].text = '지금이 매수 추천 구간입니다.'; }), /매수·매도 의견/);
+  assert.match(broken(b => { b.afternoon[1].text = '목표가를 올려 잡을 만합니다.'; }), /매수·매도 의견/);
+  assert.match(broken(b => { b.news.market[0].body = '수집 파일 noon_quotes.json 기준입니다.'; }), /작업 과정의 흔적/);
+  assert.match(broken(b => { b.reports.company[0].link = 'ftp://x'; }), /증권사 리포트/);
+});
+
+test('오전장: 해설이 없는 테마와 증권사 리포트 제목은 문제로 보지 않는다', () => {
+  const b = noonSample();
+  b.themes.rows.forEach(t => { t.read = ''; t.read_kind = 'infer'; });
+  b.reports.company[0].title = '목표주가 상향, 지금은 매수 의견 유지';   // 남의 글 제목을 옮긴 것
+  b.reports.strategy = [];
+  assert.deepEqual(L.validateNoon(b), []);
+});
+
+test('오전장: 숫자가 어긋나면 올리기 전 검사에 걸린다', () => {
+  const broken = change => { const b = noonSample(); change(b); return noonNumbers(b, themesFile()).join('\n'); };
+  assert.equal(broken(() => {}), '');
+  assert.match(broken(b => { b.figures[0].pct += 0.5; }), /값·전일 대비·등락률/);
+  assert.match(broken(b => { b.market.rows[0].high = b.market.rows[0].value - 10; }), /크기가 맞지 않습니다/);
+  assert.match(broken(b => { b.market.rows[0].prev += 30; }), /전일 종가와 등락률/);
+  assert.match(broken(b => { b.sectors.rows.reverse(); }), /업종이 등락률 순서가 아닙니다/);
+  assert.match(broken(b => { b.movers.up.reverse(); }), /특징주\(상승\)/);
+  assert.match(broken(b => { b.flow.rows.reverse(); }), /거래대금 순서/);
+  assert.match(broken(b => { b.themes.rows[0].d1 += 1; }), /종목 평균과 다릅니다/);
+  assert.match(broken(b => { b.themes.rows[0].stocks[0].code = '000001'; }), /테마 목록 파일에 없는 종목/);
+  assert.match(broken(b => { b.groups.industry.down[0].d1 = 0.3; }), /부호가 다릅니다/);
+  assert.match(broken(b => { b.id = b.report_date = '2026-12-05'; }), /주말/);
+  assert.match(broken(b => { b._hints = {}; }), /초안용 칸이 남아 있습니다/);
+});
