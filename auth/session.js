@@ -9,7 +9,7 @@
   let signedIn = false;
   let leaving = false;
   let pending = null;
-  const SEEN_KEY = 'ym.seen.day';
+  const SEEN_KEY = 'ym.seen.at';
 
   try {
     sessionStorage.removeItem('ym.auth.entered');
@@ -117,21 +117,31 @@
     }
   }
 
-  // 오늘 접속했다는 사실을 하루에 한 번만 서버에 알린다(회원 관리의 '마지막 접속일'용, 관리자만 볼 수 있다).
+  // 화면을 쓰고 있다는 사실을 10분에 한 번만 서버에 알린다(회원 관리의 '마지막 접속'용, 관리자만 볼 수 있다).
+  // 같은 브라우저의 다른 탭과는 localStorage 로 간격을 맞춘다.
+  let seenAt = 0, seenBusy = false;
   async function markSeen() {
     const view = A.snapshot();
-    if (!L.canView(view.roles)) return;
-    const mark = `${view.email}|${L.dayKST(Date.now())}`;
+    if (!L.canView(view.roles) || seenBusy) return;
+    const now = Date.now();
+    if (!L.seenStale(seenAt, now)) return;
     try {
-      if (localStorage.getItem(SEEN_KEY) === mark) return;
+      const [email, at] = String(localStorage.getItem(SEEN_KEY) || '').split('|');
+      if (email === view.email && !L.seenStale(Number(at), now)) { seenAt = Number(at); return; }
     } catch (error) {
-      /* 저장소를 못 쓰면 매번 알리되, 서버가 하루 한 번만 기록한다 */
+      /* 저장소를 못 쓰면 이 탭의 기억만으로 간격을 지킨다. 서버도 10분 간격을 지킨다 */
     }
+    seenBusy = true;
     try {
       const response = await fetch('/.netlify/functions/seen', { method: 'POST', cache: 'no-store', keepalive: true, headers: { Authorization: 'Bearer ' + A.token() } });
-      if (response.ok) localStorage.setItem(SEEN_KEY, mark);
+      if (response.ok) {
+        seenAt = now;
+        try { localStorage.setItem(SEEN_KEY, `${view.email}|${now}`); } catch (error) { /* 무시 */ }
+      }
     } catch (error) {
       /* 기록에 실패해도 화면 사용에는 지장이 없다. 다음에 다시 시도한다 */
+    } finally {
+      seenBusy = false;
     }
   }
 
@@ -142,10 +152,12 @@
     if (!signedIn) return;
     loadPending(view);
     markSeen();
-    // 화면을 며칠씩 열어 두는 경우: 다시 볼 때 날짜가 바뀌었으면 그날도 기록한다.
+    // 화면으로 돌아왔을 때와 화면을 누를 때 다시 확인한다(10분이 지났을 때만 실제로 알린다).
+    // 열어만 두고 쓰지 않는 화면은 시각을 갱신하지 않는다.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !leaving) markSeen();
     });
+    document.addEventListener('click', () => { if (!leaving) markSeen(); }, { passive: true, capture: true });
     A.watch(now => {
       if (leaving) return;
       if (L.canView(now.roles)) paint(now);

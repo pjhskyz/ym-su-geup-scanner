@@ -5,6 +5,7 @@ import { crossOrigin, currentUser, forget, identityOf, tokenOf } from "./netlify
 import members from "./netlify/functions/members.mjs";
 import kisNight from "./netlify/functions/kis-night.mjs";
 import seen from "./netlify/functions/seen.mjs";
+import L from "./auth/auth_logic.js";
 
 const SITE = "https://scanner.example";
 const ROY = "3f2b1c9e-7a44-4c1d-9b0e-5d6f7a8b9c0d";
@@ -201,7 +202,7 @@ test("접속일 Function: 로그인 전·승인 대기·다른 사이트·GET �
   }
 });
 
-test("접속일 Function: 하루에 한 번만 적고 권한·이름은 건드리지 않는다", async () => {
+test("접속 시각 Function: 10분 간격으로만 적고 권한·이름은 건드리지 않는다", async () => {
   const users = people();
   users[STAFF].app_metadata.roles = ["member"];
   users[STAFF].user_metadata = { full_name: "직원", avatar_url: "https://x/p.png" };
@@ -219,12 +220,27 @@ test("접속일 Function: 하루에 한 번만 적고 권한·이름은 건드�
     assert.deepEqual(users[STAFF].app_metadata, { provider: "google", roles: ["member"] });
 
     const again = await (await post()).json();
-    assert.equal(again.updated, false, "같은 날 다시 열어도 또 적지 않는다");
+    assert.equal(again.updated, false, "방금 적었으면 또 적지 않는다");
     assert.equal(puts(), 1);
+
+    // 같은 날이라도 10분이 지나면 시각을 새로 적는다(날짜가 걸치지 않게 9분 전·11분 전을 오늘 안에서 고른다).
+    const sameDayAgo = minutes => { const at = Date.now() - minutes * 60000; return L.dayKST(at) === L.dayKST(Date.now()) ? new Date(at).toISOString() : null; };
+    const nine = sameDayAgo(9), eleven = sameDayAgo(11);
+    if (nine && eleven) {
+      users[STAFF].user_metadata.last_seen = nine;
+      assert.equal((await (await post()).json()).updated, false, "9분 전 기록이면 그대로 둔다");
+      users[STAFF].user_metadata.last_seen = eleven;
+      assert.equal((await (await post()).json()).updated, true, "11분 전 기록이면 새로 적는다");
+      assert.ok(Math.abs(Date.parse(users[STAFF].user_metadata.last_seen) - Date.now()) < 5000);
+    } else {
+      users[STAFF].user_metadata.last_seen = new Date(Date.now() - 11 * 60000).toISOString();
+      assert.equal((await (await post()).json()).updated, true);
+    }
+    const base = puts();
 
     users[STAFF].user_metadata.last_seen = new Date(Date.now() - 26 * 3600 * 1000).toISOString();
     assert.equal((await (await post()).json()).updated, true, "날짜가 바뀌면 다시 적는다");
-    assert.equal(puts(), 2);
+    assert.equal(puts(), base + 1);
     assert.deepEqual(users[ROY].user_metadata, undefined, "다른 사람의 기록은 건드리지 않는다");
   } finally {
     identity.restore();

@@ -238,7 +238,7 @@ python build_research_data.py
 - `auth/auth_logic.js` — 권한 판정 등 순수 로직(브라우저·Function·테스트 공용).
 - `admin.html`, `admin.js` — 회원 관리 화면.
 - `netlify/functions/members.mjs` — 목록·승인·해제·관리자 지정·삭제. 호출한 사람이 관리자인지 Identity 에 다시 물어 확인합니다.
-- `netlify/functions/seen.mjs` — 마지막 접속일 기록. 승인된 회원이 화면을 열면 브라우저(`auth/session.js`)가 하루에 한 번 호출하고, 그날 처음이면 그 회원의 `user_metadata.last_seen` 에 시각을 적습니다. 권한이 든 `app_metadata` 는 건드리지 않습니다.
+- `netlify/functions/seen.mjs` — 마지막 접속 시각 기록. 승인된 회원이 화면을 쓰는 동안 브라우저(`auth/session.js`)가 호출하고, 마지막 기록에서 10분이 지났거나 날짜가 바뀌었으면 그 회원의 `user_metadata.last_seen` 에 시각을 적습니다. 권한이 든 `app_metadata` 는 건드리지 않습니다.
 - `netlify/lib/identity.mjs` — Function 공용 로그인 확인과 Identity 관리 API 호출. `kis-night` 도 이 확인을 거칩니다.
 
 ### 처음 켤 때 (Netlify 화면에서 한 번)
@@ -258,7 +258,7 @@ python build_research_data.py
 - 승인 해제·삭제는 이미 로그인한 기기에는 **최대 1시간 뒤**(토큰 갱신 시점)에 적용됩니다.
 - 거절(삭제)한 계정도 다시 로그인하면 새 요청으로 올라옵니다.
 - 관리자는 본인 권한을 스스로 내리거나 삭제할 수 없습니다(관리자가 0명이 되는 것을 막기 위함).
-- 회원 관리 화면의 **마지막 접속일**은 승인된 회원이 스캐너 화면을 연 마지막 날(한국 시간, 날짜 단위)입니다. 회원 목록 Function 이 관리자에게만 응답하므로 관리자만 볼 수 있고, 이 기능을 넣은 뒤의 접속부터 기록됩니다. Netlify Identity 는 최근 로그인 시각을 내주지 않아 직접 기록합니다.
+- 회원 관리 화면의 **마지막 접속**은 승인된 회원이 스캐너 화면을 마지막으로 쓴 날짜와 시각(한국 시간)입니다. 화면을 열 때, 화면으로 돌아올 때, 화면을 누를 때 확인하되 10분에 한 번만 기록하므로 실제보다 최대 10분쯤 이를 수 있습니다. 열어만 두고 쓰지 않는 화면은 갱신하지 않습니다. 회원 목록 Function 이 관리자에게만 응답하므로 관리자만 볼 수 있습니다.
 - **저장소가 공개이면 GitHub 에서 자료 파일을 그대로 볼 수 있습니다.** 사이트 로그인만으로는 막히지 않으므로 저장소를 비공개로 바꾸고 GitHub Pages 배포를 꺼야 합니다. 비공개 저장소는 GitHub Actions 무료 사용량(월 2,000분)을 씁니다.
 - Function 의 URL(`/.netlify/functions/*`)은 `_redirects` 로 막을 수 없어 각 Function 이 직접 로그인을 확인합니다. 새 Function 을 추가할 때는 `currentUser()` 확인을 넣습니다.
 

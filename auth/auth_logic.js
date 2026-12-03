@@ -105,7 +105,7 @@
       picture: text(meta.avatar_url),
       provider: text(app.provider),
       createdAt: text(raw.created_at),
-      // 마지막 접속일: seen Function 이 하루 한 번 적어 두는 값. 회원 목록(관리자 전용)에만 내보낸다.
+      // 마지막 접속 시각: seen Function 이 적어 두는 값. 회원 목록(관리자 전용)에만 내보낸다.
       lastSeenAt: dayKST(meta.last_seen) ? meta.last_seen : null,
       roles,
       status: statusOf(roles),
@@ -165,13 +165,23 @@
     return new Date(time + 9 * 3600 * 1000).toISOString().slice(0, 10);
   }
 
-  // 마지막 접속일 표시: "2026-12-02 (오늘)", "(어제)", "(5일 전)". 기록이 없으면 "—".
+  // 마지막 접속 시각을 다시 적어야 하는가: 기록이 없거나, 날짜가 바뀌었거나, 마지막 기록에서 10분이 지났을 때.
+  // (화면을 쓰는 동안 10분에 한 번만 적는다. 그래서 표시되는 시각은 실제보다 최대 10분쯤 이를 수 있다.)
+  const SEEN_GAP_MS = 10 * 60 * 1000;
+  function seenStale(last, now, gap = SEEN_GAP_MS) {
+    const before = typeof last === 'number' ? last : Date.parse(typeof last === 'string' ? last : '');
+    if (!Number.isFinite(before) || !Number.isFinite(now)) return true;
+    if (dayKST(before) !== dayKST(now)) return true;
+    return now - before >= gap;
+  }
+
+  // 마지막 접속 표시(한국 시간): "2026-12-02 08:44 (오늘)", "(어제)", "(5일 전)". 기록이 없으면 "—".
   function seenLabel(value, now) {
     const day = dayKST(value);
     const today = dayKST(now);
     if (!day || !today) return '—';
     const gap = Math.round((Date.parse(today) - Date.parse(day)) / 86400000);
-    return `${day} (${gap <= 0 ? '오늘' : gap === 1 ? '어제' : gap + '일 전'})`;
+    return `${dateLabel(value)} (${gap <= 0 ? '오늘' : gap === 1 ? '어제' : gap + '일 전'})`;
   }
 
   function dateLabel(value) {
@@ -186,6 +196,6 @@
     MEMBER, ADMIN, ACTIONS,
     isUuid, decodeJwt, rolesOf, isAdmin, canView, statusOf, access, needsRefresh, parseCallback,
     nextRoles, refusal, publicUser, sortMembers, counts,
-    cookieValue, bearer, safeNext, dateLabel, dayKST, seenLabel,
+    cookieValue, bearer, safeNext, dateLabel, dayKST, seenLabel, seenStale, SEEN_GAP_MS,
   };
 });
