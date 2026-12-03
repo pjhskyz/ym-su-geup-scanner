@@ -294,3 +294,39 @@ test('마감: 숫자가 어긋나면 올리기 전 검사에 걸린다', () => {
   assert.match(broken(b => { b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: 5500, close_pct: 3.17}]}; }), /오전장 대비 코스피: 마감 값/);
   assert.equal(broken(b => { const k = b.market.rows[0]; b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: k.value, close_pct: k.pct}]}; }), '');
 });
+
+// ---- 모닝 브리핑: 미국 증시 맵 ----
+const withMap = () => Object.assign(sample(), {map: {image: 'briefs/maps/2026-12-02.webp', width: 1600, height: 744, name: 'S&P 500', source: 'FINVIZ',
+  link: 'https://finviz.com/map.ashx?t=sec', trade_date: '2026-12-01', captured: '2026-12-02 06:58'}});
+
+test('미국 증시 맵: 없어도 되고, 있으면 그림 경로·거래일·원본 링크가 맞아야 한다', () => {
+  assert.equal(sample().map, undefined);
+  assert.deepEqual(L.validate(withMap()), []);
+  const bad = (change, word) => { const b = withMap(); change(b.map, b); assert.ok(L.validate(b).some(p => p.includes(word)), word + ' / ' + L.validate(b).join(' | ')); };
+  bad(m => { m.image = 'briefs/maps/2026-12-01.webp'; }, '보고서 날짜');
+  bad(m => { m.image = 'https://finviz.com/published/map.png'; }, '그림 경로');
+  bad(m => { m.image = 'briefs/maps/../2026-12-02.webp'; }, '그림 경로');
+  bad(m => { m.trade_date = '2026-11-30'; }, '거래일');
+  bad(m => { m.link = 'http://finviz.com/map.ashx?t=sec'; }, '원본 링크');
+  bad(m => { delete m.width; }, '그림 크기');
+  bad(m => { m.source = ''; }, '출처');
+  bad((m, b) => { b.map = 'briefs/maps/2026-12-02.webp'; }, '자료 형식');
+});
+
+test('미국 증시 맵: 올리기 전 검사는 그림 파일이 실제로 있고 WebP인지 본다', () => {
+  const { mapFile } = require('./brief_tools/check.js');
+  const os = require('node:os'), path = require('node:path');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-map-'));
+  const file = path.join(root, 'briefs', 'maps', '2026-12-02.webp');
+  const webp = size => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8X'), Buffer.alloc(size - 16)]);
+  assert.deepEqual(mapFile(sample(), root), []);                                   // 지도가 없는 브리핑은 볼 것이 없다
+  assert.match(mapFile(withMap(), root)[0], /그림 파일이 없습니다/);
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  fs.writeFileSync(file, webp(2000));
+  assert.match(mapFile(withMap(), root)[0], /파일 크기/);
+  fs.writeFileSync(file, Buffer.alloc(60000, 1));
+  assert.match(mapFile(withMap(), root)[0], /WebP 그림이 아닙니다/);
+  fs.writeFileSync(file, webp(60000));
+  assert.deepEqual(mapFile(withMap(), root), []);
+  fs.rmSync(root, {recursive: true});
+});
