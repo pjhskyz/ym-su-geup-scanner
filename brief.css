@@ -102,16 +102,18 @@
 .mb-unv li::before{background:var(--gold)}
 .mb-src li b{display:block;font-weight:600;color:var(--txt)}
 .mb-src .mb-link{font-size:12px}
-.mb-fold{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
-.mb-fold summary{cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:600;color:var(--txt);list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+/* 맨 아래 "기준과 출처": 접혀 있다가 누르면 펼쳐진다 */
+.mb-basis{padding:0}
+.mb-fold summary{cursor:pointer;padding:14px 16px;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;user-select:none}
 .mb-fold summary::-webkit-details-marker{display:none}
-.mb-fold summary::before{content:"+";font-family:var(--mono);font-size:14px;color:var(--accent);width:12px;text-align:center}
-.mb-fold[open] summary::before{content:"−"}
-.mb-fold summary small{font-size:11px;font-weight:400;color:var(--txt-faint)}
-.mb-fold[open] summary small{display:none}
+.mb-fold summary h2{display:flex;align-items:center;font-size:14.5px;font-weight:600;margin:0}
+.mb-fold summary h2::after{content:"+";font-family:var(--mono);font-size:15px;font-weight:400;color:var(--accent);margin-left:10px}
+.mb-fold[open] summary h2::after{content:"−"}
+.mb-fold summary small{font-size:11.5px;color:var(--txt-faint)}
+.mb-fold summary:hover small{color:var(--accent)}
 .mb-fold[open] summary{border-bottom:1px solid var(--line)}
-.mb-fold summary:hover{color:var(--accent)}
-.mb-fold .mb-src{padding:4px 12px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.mb-fold-body{padding:14px 16px 16px}
+.mb-fold .mb-src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
 .mb-fold .mb-src li:nth-child(2){border-top:0}
 .mb .rs-foot{margin-top:12px}
 

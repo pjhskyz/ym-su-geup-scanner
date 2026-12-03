@@ -27,7 +27,7 @@
 
   // ---- 두 화면이 함께 쓰는 조각 ----
   function legend() {
-    return `<div class="mb-legend">${Object.keys(L.KINDS).map(k => tag(k)).join('')}<span class="mb-wait">재확인 대기</span><small>문장 앞의 표시는 확인된 사실, 언론·애널리스트의 해석, 작성자의 추론을 구분합니다. 확인하지 못한 것은 맨 아래에 모았습니다.</small></div>`;
+    return `<div class="mb-legend">${Object.keys(L.KINDS).map(k => tag(k)).join('')}<span class="mb-wait">재확인 대기</span><small>문장 앞의 표시는 확인된 사실, 언론·애널리스트의 해석, 작성자의 추론을 구분합니다. 확인하지 못한 것은 맨 아래 "기준과 출처"에 모았습니다(누르면 펼쳐집니다).</small></div>`;
   }
   function lines(rows, cls = '') {
     return `<ol class="mb-summary ${cls}">${(rows || []).map(s => `<li>${tag(s.kind)}<span>${esc(s.text)}</span></li>`).join('')}</ol>`;
@@ -53,16 +53,16 @@
     const rows = (b.calendar || []).map(c => `<li><b>${esc(c.when)}</b><span>${esc(c.what)}</span><small>${esc(c.basis || '')}</small></li>`).join('');
     return panel(no, title, '시각은 한국시간입니다.', rows ? `<ul class="mb-cal">${rows}</ul>` : empty('확인된 일정이 없습니다.'), no === '' ? 'mb-nono' : '');
   }
+  // 맨 아래 "기준과 출처"는 접어 두고, 누르면 펼친다. 접힌 줄에 확인하지 못한 것과 출처의 개수를 적어 둔다.
   function basisPanel(no, b, foot) {
-    const unverified = (b.unverified || []).map(t => `<li>${esc(t)}</li>`).join('');
-    const list = b.sources || [];
+    const notes = b.unverified || [], list = b.sources || [];
+    const unverified = notes.map(t => `<li>${esc(t)}</li>`).join('');
     const sources = list.map(s => `<li><b>${link(s.url, s.name) || esc(s.name)}</b><span>${esc(s.what || '')}</span></li>`).join('');
-    // 출처 목록은 접어 두고, 누르면 펼친다. 확인하지 못한 것은 항상 보인다.
-    const fold = sources ? `<details class="mb-fold"><summary>출처 ${list.length}곳<small>눌러서 보기</small></summary><ul class="mb-list mb-src">${sources}</ul></details>` : '';
-    return `<section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2><span class="mb-no">${no}</span>기준과 출처</h2></div></div>
-      <div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : empty('없습니다.')}
-      ${fold}
-      <p class="rs-foot">${esc(foot)}</p></section>`;
+    return `<section class="rs-panel mb-panel mb-basis"><details class="mb-fold">
+      <summary><h2><span class="mb-no">${no}</span>기준과 출처</h2><small>확인하지 못한 것 ${notes.length}건 · 출처 ${list.length}곳 · 눌러서 보기</small></summary>
+      <div class="mb-fold-body"><div class="mb-sub">확인하지 못한 것</div>${unverified ? `<ul class="mb-list mb-unv">${unverified}</ul>` : empty('없습니다.')}
+      <div class="mb-sub mb-gap">출처</div>${sources ? `<ul class="mb-list mb-src">${sources}</ul>` : empty('없습니다.')}
+      <p class="rs-foot">${esc(foot)}</p></div></details></section>`;
   }
 
   // ---- 모닝 브리핑 ----
@@ -120,7 +120,7 @@
     return panel(8, 'ETF 점검', e.basis, `${lines(e.lines, 'mb-etf')}${go}`);
   }
   function morningBody(b) {
-    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
+    return `${hero(b)}${panel(1, '30초 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '출처는 맨 아래 9번을 누르면 나옵니다.', figureCards(b.figures))}
       <div class="rs-grid rs-g2">${sectors(b)}${themes(b)}</div>${korea(b)}${movers(b)}${news(b)}
       <div class="rs-grid rs-g2">${calendarPanel(7, '오늘·이번 주 일정', b)}${etf(b)}</div>
       ${basisPanel(9, b, '이 브리핑은 투자 판단을 돕기 위한 정리이며 특정 종목을 사거나 팔라는 의견이 아닙니다. 가격은 정규장 종가 기준이며 시간외 거래는 넣지 않았습니다.')}`;
@@ -235,7 +235,7 @@
   }
 
   function noonBody(b) {
-    return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번에서 눌러 볼 수 있습니다.', figureCards(b.figures))}
+    return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번을 누르면 나옵니다.', figureCards(b.figures))}
       ${krMarket(b, 3, false)}${krNews(b, 4, '오전 시장의 핵심 재료', '오전장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.')}
       <div class="rs-grid rs-g2">${krSectors(b, 5)}${krFlow(b, 6)}</div>${krGroups(b, 7)}${krThemes(b, 8)}${krMovers(b, 9, '오전장 특징주')}${krReports(b, 10)}
       <div class="rs-grid rs-g2">${panel(11, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
@@ -247,7 +247,7 @@
     const no = () => ++n;
     return [
       krHero(b, true), panel(no(), '마감 3줄 요약', '', lines(b.summary)),
-      panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"에서 눌러 볼 수 있습니다.', figureCards(b.figures)),
+      panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"를 누르면 나옵니다.', figureCards(b.figures)),
       krMarket(b, no(), true), b.versus ? krVersus(b, no()) : '',
       krNews(b, no(), '오늘 시장의 핵심 재료', '오늘 장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.'),
       `<div class="rs-grid rs-g2">${krSectors(b, no())}${krFlow(b, no())}</div>`, krGroups(b, no()), krThemes(b, no()), krMovers(b, no(), '특징주'),
