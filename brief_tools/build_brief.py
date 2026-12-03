@@ -303,12 +303,15 @@ def strip_private(value):
 
 
 def publish(brief, root=ROOT, check=True):
+    """검사한 뒤 briefs/ 에 쓰고 목록을 고친다. 오전장 브리핑(kind: kr-noon)은 briefs/noon/ 에 둔다."""
     clean = strip_private(brief)
     clean.pop('sample', None)
     day = clean['id']
     date.fromisoformat(day)
-    target = Path(root) / 'briefs' / f'{day}.json'
-    target.parent.mkdir(exist_ok=True)
+    noon = clean.get('kind') == 'kr-noon'
+    folder = Path(root) / 'briefs' / 'noon' if noon else Path(root) / 'briefs'
+    target = folder / f'{day}.json'
+    folder.mkdir(parents=True, exist_ok=True)
     previous = target.read_text(encoding='utf-8') if target.exists() else None
     dump(target, clean)
     if check:
@@ -320,10 +323,12 @@ def publish(brief, root=ROOT, check=True):
             else:
                 target.write_text(previous, encoding='utf-8')
             raise ValueError('작성 규칙 검사에 걸렸습니다.\n' + (result.stdout + result.stderr).strip())
-    index_path = Path(root) / 'briefs' / 'index.json'
+    index_path = folder / 'index.json'
     index = load(index_path) if index_path.exists() else {'schema_version': 1, 'items': []}
     items = [i for i in index.get('items', []) if i.get('id') != day]
-    items.append({'id': day, 'date': clean['report_date'], 'title': clean['title'], 'us_trade_date': clean['us_trade_date']})
+    entry = {'id': day, 'date': clean['report_date'], 'title': clean['title']}
+    entry.update({'asof': clean['asof']} if noon else {'us_trade_date': clean['us_trade_date']})
+    items.append(entry)
     index['items'] = sorted(items, key=lambda i: i['date'], reverse=True)
     dump(index_path, index)
     return target

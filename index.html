@@ -52,6 +52,12 @@
   .nav{display:flex;gap:2px;height:100%;margin-left:6px}
   .nav button{background:none;border:none;color:var(--txt-dim);font-family:var(--sans);font-size:13px;padding:0 14px;height:100%;cursor:pointer;position:relative;letter-spacing:-.2px}
   .nav button:hover{color:var(--txt)}
+  /* 탭이 많아 좁은 화면에서는 간격을 줄이고, 그래도 넘치면 탭 줄만 옆으로 민다(글자가 두 줄로 꺾이지 않게). */
+  .nav button{white-space:nowrap;flex-shrink:0}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .brand,.nav-groups{flex-shrink:0;white-space:nowrap}
+  @media(max-width:1500px){.nav button{padding:0 9px}.brand small{display:none}.topbar{gap:12px}}
   .nav button.active{color:#fff;font-weight:600}
   .nav button.active::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--up)}
   .spacer{flex:1}
@@ -302,6 +308,7 @@
   </div>
   <nav class="nav" id="nav">
     <button data-tab="brief" data-group="research" hidden>모닝 브리핑</button>
+    <button data-tab="noon" data-group="research" hidden>오전장 브리핑</button>
     <button data-tab="r-overview" data-group="research" hidden>시장 종합 현황</button>
     <button data-tab="r-heatmap" data-group="research" hidden>시장 히트맵</button>
     <button data-tab="r-breadth" data-group="research" hidden>시장 수급 변화</button>
@@ -386,6 +393,7 @@
 <div id="view-holdings" style="display:none"></div>
 <div id="view-research" style="display:none"></div>
 <div id="view-brief" style="display:none"></div>
+<div id="view-noon" style="display:none"></div>
 <div id="view-ph" style="display:none"></div>
 
 <div id="view-disp" style="display:none">
@@ -1427,7 +1435,7 @@ function gWsStop(){
 
 // tabs
 // 탭 ↔ 주소 해시. 투자 리서치 화면과 ETF 화면은 주소로 바로 열 수 있다.
-const TAB_HASH={brief:"#brief",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade"};
+const TAB_HASH={brief:"#brief",noon:"#noon",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
 // 상단 묶음(투자 리서치 / 스캐너): 선택한 묶음의 탭만 보여 준다.
@@ -1444,7 +1452,7 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
-  ["view-su","view-etf","view-holdings","view-research","view-brief","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
+  ["view-su","view-etf","view-holdings","view-research","view-brief","view-noon","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
   if(TAB_HASH[tab])history.replaceState(null,"",location.pathname+location.search+TAB_HASH[tab]);
   else if(HASH_TAB[location.hash])history.replaceState(null,"",location.pathname+location.search);
   if(tab!=="global")gStop();
@@ -1460,6 +1468,8 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
     V("view-holdings").style.display="";window.ETFHoldings.mount();
   }else if(tab==="brief"){
     V("view-brief").style.display="";window.MorningBrief.mount();
+  }else if(tab==="noon"){
+    V("view-noon").style.display="";window.NoonBrief.mount();
   }else if(tab==="disp"){
     V("view-disp").style.display="";renderDisp();
   }else if(tab==="adr"){
