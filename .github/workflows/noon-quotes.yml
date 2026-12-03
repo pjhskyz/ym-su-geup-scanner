@@ -1,0 +1,41 @@
+name: Noon brief quotes
+
+# 오전장 브리핑용 국내 장중 시세·수급을 서버에서 수집해 noon_quotes.json 으로 올린다(사람 컴퓨터·브라우저 불필요).
+# 예약 실행은 없다. 브리핑 작성자가 평일 11시 40분 무렵에 직접 실행한다(gh workflow run noon-quotes.yml --ref main).
+on:
+  workflow_dispatch:
+  push:
+    branches: [noon-brief]
+    paths: ['brief_tools/noon_brief.py', '.github/workflows/noon-quotes.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noon-quotes
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collect Korean intraday snapshot
+        run: python -u brief_tools/noon_brief.py collect --out noon_quotes.json
+      - name: Publish snapshot
+        run: |
+          python -c "import json; d=json.load(open('noon_quotes.json')); assert d['schema_version']==1 and d['status'] in ('ok','no_session') and d['report_day']"
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add noon_quotes.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "data: 오전장 브리핑 시세 $(python -c "import json;d=json.load(open('noon_quotes.json'));print(d['report_day'], d.get('asof',''))")"
+          for attempt in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1
