@@ -276,9 +276,14 @@
     const label = {frgn: '외국인', inst: '기관'};
     // 같은 방향이 이틀 넘게 이어지면 "3일째"처럼 덧붙인다.
     const run = (days, value) => L.isNumber(days) && Math.abs(days) >= 2 && days * value > 0 ? `<small class="mb-run">${Math.abs(days)}일째</small>` : '';
+    // 순위 기준인 시가총액 대비 비율을 크게, 금액과 연속 일수를 그 아래 작게 적는다. 비율이 없는 예전 자료는 금액만 적는다.
+    const ranked = ['frgn', 'inst', 'both'].some(key => ['buy', 'sell'].some(side => (((f[key] || {})[side]) || []).some(r => L.isNumber(r.frgn_ratio) || L.isNumber(r.inst_ratio))));
+    const cell = (r, k) => L.isNumber(r[k + '_ratio'])
+      ? `<td class="n mb-net">${pct(r[k + '_ratio'])}<small>${L.isNumber(r[k]) ? L.eok(r[k]) : ''}${run(r[k + '_days'], r[k])}</small></td>`
+      : `<td class="n">${netWon(r[k])}${run(r[k + '_days'], r[k])}</td>`;
     const table = (title, cls, rows, cols) => `<div class="mb-sub ${cls}">${title}</div>` + ((rows || []).length
-      ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th>종목</th><th class="n">등락률</th>${cols.map(k => `<th class="n">${label[k]}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
-        `<tr><td>${stock(r.code, r.name)}</td><td class="n">${pct(r.pct, 1)}</td>${cols.map(k => `<td class="n">${netWon(r[k])}${run(r[k + '_days'], r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      ? `<div class="mb-tbl"><table class="rs-table"><thead><tr><th>종목</th><th class="n">등락률</th>${cols.map(k => `<th class="n">${label[k]}${ranked ? '<small class="mb-net-k">시총 대비 · 금액</small>' : ''}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
+        `<tr><td>${stock(r.code, r.name)}</td><td class="n">${pct(r.pct, 1)}</td>${cols.map(k => cell(r, k)).join('')}</tr>`).join('')}</tbody></table></div>`
       : empty('해당 종목이 없습니다.'));
     const column = (name, key, cols) => `<div>${table(name + ' 순매수 상위', 'rs-up', (f[key] || {}).buy, cols)}${table(name + ' 순매도 상위', 'rs-down mb-gap', (f[key] || {}).sell, cols)}</div>`;
     return panel(no, '종목별 수급', f.basis, `<div class="mb-flows">${column('외국인·기관 동반', 'both', ['frgn', 'inst'])}${column('외국인', 'frgn', ['frgn'])}${column('기관', 'inst', ['inst'])}</div>`);
