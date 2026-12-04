@@ -48,7 +48,7 @@
 .mb-map{margin:0}
 .mb-map>a{display:block;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:#15171c;line-height:0}
 .mb-map img{display:block;width:100%;height:auto}
-.mb-map figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:10px;font-size:11.5px;color:var(--txt-dim);font-family:var(--mono)}
+.mb-map figcaption{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:10px;font-size:11.5px;color:var(--txt-dim);font-family:var(--sans)}
 .mb-map figcaption .mb-link{font-family:var(--sans);font-size:12px;border:1px solid var(--line2);border-radius:7px;padding:5px 11px;white-space:nowrap}
 .mb-map figcaption .mb-link:hover{text-decoration:none;border-color:var(--accent)}
 
@@ -91,7 +91,7 @@
 .mb-sub+.mb-mover{border-top:0;padding-top:2px}
 .mb-mover-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .mb-mover-name b{font-size:13px;font-weight:600}
-.mb-mover-name small{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);margin-left:6px}
+.mb-mover-name small{font-family:var(--sans);font-size:10.5px;color:var(--txt-faint);margin-left:6px}
 .mb-mover-num{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:12px;white-space:nowrap}
 .mb-mover-num>span:first-child{color:var(--txt-dim)}
 .mb-mover-num small{font-size:10.5px;color:var(--txt-faint)}
