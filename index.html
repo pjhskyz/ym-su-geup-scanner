@@ -206,6 +206,8 @@
   .fc-h .sub{color:var(--txt-faint);font-weight:400;font-size:10.5px;margin-left:6px}
   .fc-h .sw{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin:0 3px 0 6px}
   .sw.k3{background:var(--accent)}
+  .fc-h .sw.dash{background:repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 7px);width:16px}
+  .fund-note{margin:0 0 12px;padding:9px 12px;border:1px solid rgba(255,176,32,.35);background:rgba(255,176,32,.07);border-radius:8px;color:var(--txt-dim);font-size:12px;line-height:1.6}
   .fc-empty{padding:34px 0;text-align:center;color:var(--txt-faint);font-size:12px}
 
   /* ---- 글로벌 탭 ---- */
@@ -501,13 +503,14 @@
         </div>
         <span class="fchips" id="fundChips"></span>
       </div>
+      <div class="fund-note" id="fundNote" style="display:none"></div>
       <div class="disp-chart-card">
         <div class="fc-h">투자자예탁금 <span class="sub">조원</span></div>
         <div class="disp-canvas sm" id="wrapDep"><canvas id="fcDep"></canvas></div>
         <div class="fc-empty" id="feDep" style="display:none">금융투자협회 데이터 연동 대기 — 다음 갱신 시 자동 표시됩니다</div>
       </div>
       <div class="disp-chart-card">
-        <div class="fc-h">신용융자잔고 <span class="sub">조원 · <i class="sw k3"></i>전체 <i class="sw k1"></i>코스피 <i class="sw k2"></i>코스닥</span></div>
+        <div class="fc-h">신용융자잔고 <span class="sub">조원 · <i class="sw k3"></i>전체 <i class="sw k1"></i>코스피 <i class="sw k2"></i>코스닥<span class="fund-nkey" style="display:none"> <i class="sw k3 dash"></i>전체(네이버 집계)</span></span></div>
         <div class="disp-canvas sm" id="wrapMar"><canvas id="fcMar"></canvas></div>
         <div class="fc-empty" id="feMar" style="display:none">금융투자협회 데이터 연동 대기 — 다음 갱신 시 자동 표시됩니다</div>
       </div>
@@ -516,7 +519,7 @@
         <div class="disp-canvas sm"><canvas id="fcVal"></canvas></div>
       </div>
       <div class="disp-chart-card">
-        <div class="fc-h">신용잔고 / 시가총액 <span class="sub">% · <i class="sw k3"></i>전체 <i class="sw k1"></i>코스피 <i class="sw k2"></i>코스닥</span></div>
+        <div class="fc-h">신용잔고 / 시가총액 <span class="sub">% · <i class="sw k3"></i>전체 <i class="sw k1"></i>코스피 <i class="sw k2"></i>코스닥<span class="fund-nkey" style="display:none"> <i class="sw k3 dash"></i>전체(네이버 집계)</span></span></div>
         <div class="disp-canvas sm" id="wrapRatio"><canvas id="fcRatio"></canvas></div>
         <div class="fc-empty" id="feRatio" style="display:none">금융투자협회 데이터 연동 대기 — 다음 갱신 시 자동 표시됩니다</div>
       </div>
@@ -1037,26 +1040,41 @@ function renderFund(){
   const n=F.dates.length, last=n-1;
   let meta=`기준일 ${fmtD8(F.dates[last])}`;
   const di=F.dep?lastNZ(F.dep):-1;
-  if(di>=0)meta+=` · 예탁금·신용 ${fmtD8(F.dates[di])}까지(2거래일 지연)`;
+  const mi=F.mt?lastNZ(F.mt):-1;
+  // 금융투자협회 값이 끊긴 날이 있으면(mi<di) 예탁금과 신용의 마지막 날짜를 따로 적는다.
+  const stale=mi>=0&&di>mi;
+  if(di>=0)meta+=stale?` · 예탁금 ${fmtD8(F.dates[di])}까지 · 신용(금융투자협회) ${fmtD8(F.dates[mi])}까지`:` · 예탁금·신용 ${fmtD8(F.dates[di])}까지(2거래일 지연)`;
   if(MKT.updated)meta+=` · 갱신 ${MKT.updated} KST`;
   document.getElementById("fundMeta").textContent=meta;
-  const mi=F.mt?lastNZ(F.mt):-1;
   document.getElementById("fundChips").innerHTML=(mi>=0)
-    ?`신용잔고 <b>${F.mt[mi].toFixed(1)}조</b> (코스피 ${F.mk[mi]!=null?F.mk[mi].toFixed(1):"·"} · 코스닥 ${F.mq[mi]!=null?F.mq[mi].toFixed(1):"·"})${F.rt&&F.rt[mi]!=null?` · 신용/시총 <b>${F.rt[mi].toFixed(2)}%</b>`:""}`
+    ?`신용잔고 <b>${F.mt[mi].toFixed(1)}조</b> (코스피 ${F.mk[mi]!=null?F.mk[mi].toFixed(1):"·"} · 코스닥 ${F.mq[mi]!=null?F.mq[mi].toFixed(1):"·"})${F.rt&&F.rt[mi]!=null?` · 신용/시총 <b>${F.rt[mi].toFixed(2)}%</b>`:""}${stale?` · ${fmtD8(F.dates[mi])} 기준`:""}`
     :"";
+  const hasN=!!(F.mn&&F.mn.some(v=>v!=null));
+  const note=document.getElementById("fundNote");
+  if(stale||hasN){
+    const cut=mi>=0?fmtD8(F.dates[mi]):"";
+    const gap=hasN&&mi>=0&&F.mn[mi]!=null?(F.mt[mi]-F.mn[mi]):null;
+    note.textContent=`금융투자협회 자료가 ${cut?cut+" 이후":""} 들어오지 않고 있습니다(서버에서 협회 사이트 접속 불가). 그 뒤의 투자자예탁금은 네이버 증권 값으로 이어 붙였고 협회 값과 같습니다.`
+      +(hasN?` 신용융자잔고는 네이버 증권의 집계 기준이 달라${gap!=null?`(겹치는 날 기준 협회 값보다 ${gap.toFixed(2)}조 원 낮음)`:""} 실선에 섞지 않고 점선으로 따로 그렸습니다. 코스피·코스닥 구분은 협회 자료가 다시 들어와야 이어집니다.`:` 신용융자잔고는 협회 자료가 다시 들어와야 이어집니다.`);
+    note.style.display="";
+  }else note.style.display="none";
+  document.querySelectorAll("#view-fund .fund-nkey").forEach(e=>e.style.display=hasN?"":"none");
   if(typeof Chart==="undefined")return;
   const s=Math.max(0,n-Math.round(fundMonths*21));
   const labels=F.dates.slice(s).map(fmtD8);
   const sl=a=>a?a.slice(s):labels.map(()=>null);
   drawFund("fcDep","wrapDep","feDep",[line("예탁금",sl(F.dep),"#ffb020")],1,labels);
+  const dash=(label,data)=>Object.assign(line(label,data,"#1fd1a3"),{borderDash:[5,4]});
   drawFund("fcMar","wrapMar","feMar",[
     line("전체",sl(F.mt),"#1fd1a3"),line("코스피",sl(F.mk),"#ffb020"),line("코스닥",sl(F.mq),"#5aa7e8"),
+    ...(hasN?[dash("전체(네이버 집계)",sl(F.mn))]:[]),
   ],1,labels);
   drawFund("fcVal",null,null,[
     line("코스피",sl(F.vk),"#ffb020"),line("코스닥",sl(F.vq),"#5aa7e8"),
   ],1,labels);
   drawFund("fcRatio","wrapRatio","feRatio",[
     line("전체",sl(F.rt),"#1fd1a3"),line("코스피",sl(F.rk),"#ffb020"),line("코스닥",sl(F.rq),"#5aa7e8"),
+    ...(F.rn&&F.rn.some(v=>v!=null)?[dash("전체(네이버 집계)",sl(F.rn))]:[]),
   ],2,labels);
 }
 document.querySelectorAll("#fundPeriod button").forEach(b=>b.onclick=()=>{

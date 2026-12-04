@@ -12,6 +12,7 @@
 [증시자금]
   - 거래대금·상장시가총액 : KRX 지수시세(코스피 1001 / 코스닥 2001, 3년)
   - 투자자예탁금·신용융자잔고 : 금융투자협회 freesis (3년 · 2거래일 지연 발표)
+    협회 조회가 안 되면 저장해 둔 값을 이어 가고, 예탁금은 네이버 증권으로 메운다(market_fund.py)
   - 신용/시총 비율 : 신용융자잔고 ÷ 상장시가총액 × 100
 
 설계 원칙: 어느 항목이 실패해도 나머지는 저장한다(부분 성공 허용).
@@ -29,6 +30,8 @@ import datetime as dt
 
 import pandas as pd
 import requests
+
+import market_fund
 
 OUT_PATH   = "market_data.json"
 SLEEP      = 0.4
@@ -400,20 +403,20 @@ def main():
     fn = FUND_YEARS * 252                       # 자금 차트는 최근 3년만
     dates = idx["dates"][-fn:]
     fund = {"dates": dates, "vk": idx["vk"][-fn:], "vq": idx["vq"][-fn:]}
-    if kofia:
-        dep, mar = kofia["dep"], kofia["mar"]
-        fund["dep"] = [dep.get(d) for d in dates]
-        fund["mt"] = [mar.get(d, (None,) * 3)[0] for d in dates]
-        fund["mk"] = [mar.get(d, (None,) * 3)[1] for d in dates]
-        fund["mq"] = [mar.get(d, (None,) * 3)[2] for d in dates]
-        def ratio(m_j, mc_won):
-            if m_j is None or not mc_won:
-                return None
-            return round(m_j * 1e12 / mc_won * 100, 2)    # 조→원 후 %
-        fund["rt"] = [ratio(fund["mt"][i], (idx["mck"].get(d, 0) + idx["mcq"].get(d, 0)) or None)
-                      for i, d in enumerate(dates)]
-        fund["rk"] = [ratio(fund["mk"][i], idx["mck"].get(d)) for i, d in enumerate(dates)]
-        fund["rq"] = [ratio(fund["mq"][i], idx["mcq"].get(d)) for i, d in enumerate(dates)]
+    # 협회 조회가 안 되는 날에도 저장해 둔 값은 이어 가고, 예탁금의 빈 날은 네이버 증권으로 메운다(market_fund.py).
+    prev_fund = prev.get("fund") or {}
+    naver = None
+    if not kofia:
+        try:
+            known = market_fund.stored(prev_fund)["dep"]
+            naver = market_fund.fetch_naver(need_from=max(known) if known else None)
+            log(f"· 네이버 증권(증시자금동향): {len(naver)}일 · 최근 {max(naver) if naver else '-'}")
+        except Exception as e:
+            log(f"[!] 네이버 증권(증시자금동향) 조회 실패: {e}")
+    extra = market_fund.merge(dates, prev_fund, kofia, naver, {"k": idx["mck"], "q": idx["mcq"]})
+    fund.update(extra)
+    if not kofia and extra:
+        log(f"· 예탁금·신용: 저장분 유지 + 네이버 보완 (협회 값은 {extra.get('kofia_to', '-')}까지)")
 
     kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     out = {
@@ -427,7 +430,7 @@ def main():
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False)
     log(f"\n✓ ADR {len(adr['dates']) if adr else 0}일 · 자금 {len(dates)}일"
-        f"{' · 금투협 포함' if kofia else ' · 금투협 제외'} → {OUT_PATH}")
+        f"{' · 금투협 포함' if kofia else (' · 금투협 실패(저장분+네이버)' if extra else ' · 금투협 제외')} → {OUT_PATH}")
 
     # 개별종목 일별 수급 (실패해도 market_data 에는 영향 없음)
     try:
