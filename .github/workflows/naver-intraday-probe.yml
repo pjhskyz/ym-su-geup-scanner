@@ -1,0 +1,39 @@
+name: intraday collector live check (temp)
+on:
+  push:
+    branches: ['probe/kofia-api']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/intraday-chart
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: collect and draft with the new code
+        run: |
+          python -u brief_tools/noon_brief.py collect --out /tmp/noon_live.json
+          python - <<'PY'
+          import json, subprocess, sys
+          sys.path.insert(0, '.')
+          from brief_tools import noon_brief as N, build_brief as B
+          snap = json.load(open('/tmp/noon_live.json'))
+          print('LIVE status', snap['status'], 'asof', snap.get('asof'), 'errors', snap.get('errors'))
+          for key in ('kospi', 'kosdaq'):
+              bars, i = snap['intraday'][key], snap['indices'][key]
+              print('LIVE bars', key, len(bars), bars[0], bars[-1], '| index', i['value'], i['open'], i['high'], i['low'], i['prev'], i['traded_at'])
+          draft = N.build_draft(snap['report_day'], snap)
+          for r in draft.get('intraday', {}).get('rows', []):
+              print('LIVE row', r['id'], r['from'], r['to'], len(r['values']), r['values'][:3], r['values'][-3:], r['high'], r['low'], r['open_pct'], 'nulls', sum(v is None for v in r['values']))
+          print('LIVE unverified', draft['unverified'])
+          print('LIVE hint', json.dumps({k: v for k, v in draft['_hints'].items() if k.startswith('지수 장중')}, ensure_ascii=False))
+          B.dump('/tmp/draft.json', B.strip_private(draft))
+          out = subprocess.run(['node', 'brief_tools/check.js', '/tmp/draft.json'], capture_output=True, text=True).stdout
+          print('LIVE check lines about the chart:', [line for line in out.splitlines() if '장중 흐름' in line])
+          print('LIVEJSON', json.dumps({'intraday': draft.get('intraday'), 'market': draft['market'], 'asof': draft['asof']}, ensure_ascii=False, separators=(',', ':')))
+          PY
+          python -u brief_tools/noon_brief.py collect --edition close --out /tmp/close_live.json
+          python -c "import json; d=json.load(open('/tmp/close_live.json')); print('LIVE close', d['status'], d.get('market_status'))"
