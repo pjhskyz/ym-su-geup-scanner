@@ -11,25 +11,24 @@ jobs:
     steps:
       - name: naver
         run: |
-          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-          curl -sS -L -m 25 -A "$UA" -o /tmp/page.html "https://stock.naver.com/market/stock/kr/deposit"
           python3 - <<'PY'
-          import re, json, urllib.request
+          import json, urllib.request
           UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-          def get(u, n=400000):
-              req = urllib.request.Request(u, headers={'User-Agent': UA, 'Referer': 'https://stock.naver.com/market/stock/kr/deposit', 'Accept': 'application/json, text/plain, */*'})
+          def get(u):
+              req = urllib.request.Request(u, headers={'User-Agent': UA, 'Referer': 'https://stock.naver.com/market/stock/kr/deposit', 'Accept': 'application/json'})
               try:
-                  with urllib.request.urlopen(req, timeout=20) as r: return r.status, r.read(n * 8).decode('utf-8', 'replace')
-              except Exception as e: return getattr(e, 'code', 0), str(e)[:120]
-          h = open('/tmp/page.html', encoding='utf-8', errors='replace').read()
-          for src in re.findall(r'<script[^>]+src="([^"]+)"', h):
-              code, js = get(src)
-              for m in re.finditer(r'trendDeposit', js):
-                  print('JS', src[-22:], '|', js[max(0, m.start()-700):m.start()+260].replace('\n', ' '))
-          print('--- candidates')
-          for u in ['https://stock.naver.com/api/domestic/market/trendDeposit?page=1&pageSize=5', 'https://stock.naver.com/api/domestic/market/trendDeposit',
-                    'https://stock.naver.com/api/domestic/market/trendDeposit/chart', 'https://stock.naver.com/api/domestic/market/trendDeposit/chart?period=3Y',
-                    'https://stock.naver.com/api/domestic/market/trendDeposit?page=2&pageSize=100']:
-              code, body = get(u, 2000)
-              print(code, u, '| len', len(body), '|', body[:1500].replace('\n', ' '))
+                  with urllib.request.urlopen(req, timeout=25) as r: return r.status, r.read().decode('utf-8', 'replace')
+              except Exception as e: return getattr(e, 'code', 0), str(e)[:160]
+          B = 'https://stock.naver.com/api/domestic/market/trendDeposit'
+          for u in [B + '/chart?startDate=20261110&endDate=20261203', B + '/chart?startDate=20231101&endDate=20261203', B + '?startIdx=0&pageSize=30', B + '?startIdx=30&pageSize=30', B + '?startIdx=0&pageSize=1000']:
+              code, body = get(u)
+              try: data = json.loads(body)
+              except Exception: data = None
+              rows = data.get('content') if isinstance(data, dict) else data
+              meta = {k: v for k, v in data.items() if k != 'content'} if isinstance(data, dict) else {}
+              print('URL', code, u, 'rows', len(rows) if isinstance(rows, list) else None, 'meta', json.dumps(meta)[:300], 'keys', sorted(rows[0].keys()) if rows else None)
+              if isinstance(rows, list) and rows:
+                  slim = [[r.get('bizdate') or r.get('localDate') or r.get('date'), r.get('customerDeposit'), r.get('creditLoan')] for r in rows]
+                  print('FIRST', json.dumps(rows[0])[:400]); print('LAST', json.dumps(rows[-1])[:300])
+                  if 'startDate=20261110' in u or 'startIdx=0&pageSize=30' in u: print('NAVERJSON', json.dumps(slim))
           PY
