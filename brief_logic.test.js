@@ -268,6 +268,9 @@ test('마감 규칙 위반을 잡아낸다', () => {
   assert.match(broken(b => { b.summary.push({kind: 'fact', text: '넷째 줄'}); }), /마감 요약은 3줄/);
   assert.match(broken(b => { b.flows.frgn.buy[0].code = 'x'; }), /종목별 수급: 종목코드/);
   assert.match(broken(b => { b.flows.both.sell[0].inst = null; }), /순매수 금액이 없습니다/);
+  assert.match(broken(b => { b.flows.inst.buy[0].inst_ratio = '1.2%'; }), /시가총액 대비 비율이 숫자가 아닙니다/);
+  // 비율이 없는 예전 자료(금액만 있는 표)도 화면 규칙 위반은 아니다. 올리기 전 검사가 따로 막는다.
+  assert.equal(broken(b => { ['frgn', 'inst', 'both'].forEach(k => ['buy', 'sell'].forEach(side => b.flows[k][side].forEach(r => { delete r.cap; delete r.frgn_ratio; delete r.inst_ratio; }))); }), '');
   assert.match(broken(b => { b.disclosures.rows[0].title = ''; }), /공시: 종목 이름이나 제목/);
   assert.match(broken(b => { b.next[2].text = '비중 확대 의견을 유지할 만합니다.'; }), /매수·매도 의견/);
   // 공시·리포트 제목은 남의 글이라 문장 검사에서 빠진다.
@@ -288,9 +291,17 @@ test('마감: 숫자가 어긋나면 올리기 전 검사에 걸린다', () => {
   assert.match(broken(b => { b.groups.industry.all.reverse(); }), /세부 업종 전체 목록이 등락률 순서가 아닙니다/);
   assert.match(broken(b => { b.groups.industry.up[0].name = '없는업종'; }), /전체 목록에 없는 업종/);
   assert.match(broken(b => { b.groups.industry.up.shift(); }), /세부 업종 상위가 전체 목록의 앞쪽과 다릅니다/);
-  assert.match(broken(b => { b.flows.frgn.buy.reverse(); }), /종목별 수급\(외국인\): 금액 순서/);
-  assert.match(broken(b => { b.flows.inst.sell[0].inst = 5; }), /종목별 수급\(기관\): 순매수·순매도 구분/);
-  assert.match(broken(b => { b.flows.both.buy[0].inst = -1; }), /종목별 수급\(동반\)/);
+  // 종목별 수급: 순위는 시가총액 대비 순매수 비율(금액 ÷ 시가총액) 순
+  assert.match(broken(b => { b.flows.frgn.buy.reverse(); }), /종목별 수급\(외국인\): 시가총액 대비 비율 순서가 아닙니다/);
+  assert.match(broken(b => { b.flows.both.sell.reverse(); }), /종목별 수급\(동반\): 시가총액 대비 비율 순서가 아닙니다/);
+  assert.match(broken(b => { b.flows.inst.sell[0].inst = 5e8; }), /종목별 수급\(기관\): 순매수·순매도 구분/);
+  assert.match(broken(b => { b.flows.both.buy[0].inst = -1e8; }), /종목별 수급\(동반\)/);
+  assert.match(broken(b => { const rows = b.flows.frgn.buy; rows.sort((x, y) => y.frgn - x.frgn); }), /시가총액 대비 비율 순서가 아닙니다/);   // 금액 순으로 놓으면 걸린다
+  assert.match(broken(b => { b.flows.frgn.buy[0].frgn_ratio += 0.02; }), /종목별 수급\(외국인\) .*시가총액 대비 비율이 금액과 맞지 않습니다/);
+  assert.match(broken(b => { delete b.flows.inst.buy[2].cap; }), /종목별 수급\(기관\): 시가총액이나 시가총액 대비 비율이 없습니다/);
+  assert.match(broken(b => { delete b.flows.both.buy[0].inst_ratio; }), /종목별 수급\(동반\): 시가총액이나 시가총액 대비 비율이 없습니다/);
+  assert.match(broken(b => { const r = b.flows.frgn.sell[b.flows.frgn.sell.length - 1]; r.frgn = -0.9e8; r.frgn_ratio = Math.round(r.frgn / r.cap * 10000) / 100; }), /종목별 수급\(외국인\) .*금액이 1억 원 미만입니다/);
+  assert.match(broken(b => { const r = b.flows.both.buy[b.flows.both.buy.length - 1]; r.inst = 0.5e8; r.inst_ratio = Math.round(r.inst / r.cap * 10000) / 100; }), /종목별 수급\(동반\) .*금액이 1억 원 미만입니다/);
   assert.match(broken(b => { b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: 5500, close_pct: 3.17}]}; }), /오전장 대비 코스피: 마감 값/);
   assert.equal(broken(b => { const k = b.market.rows[0]; b.versus = {index: [{name: '코스피', noon: 5400, noon_pct: 1, close: k.value, close_pct: k.pct}]}; }), '');
 });
@@ -479,4 +490,20 @@ test('장중 흐름: 괄호에 적는 등락률이 전일 종가와 어긋나면
   assert.match(broken(r => { r.low.pct = -r.low.pct; }), /저가 등락률/);
   assert.match(broken(r => { r.open_pct += 0.05; }), /시가 등락률/);
   assert.match(broken(r => { r.change += 0.5; }), /등락이 전일 종가와 맞지 않습니다/);
+});
+
+test('종목별 수급: 견본과 오늘 마감 브리핑의 표는 시가총액 대비 비율 순이다', () => {
+  ['2026-12-03', '2026-12-04'].forEach(day => {
+    const brief = JSON.parse(fs.readFileSync(`${__dirname}/briefs/close/${day}.json`, 'utf8'));
+    const f = brief.flows;
+    assert.match(f.basis, /시가총액 대비 순매수 비율\(순매수 금액 ÷ 시가총액\)이 큰 순서/);
+    [['frgn', r => r.frgn], ['inst', r => r.inst], ['both', r => r.frgn + r.inst]].forEach(([key, value]) => {
+      const share = r => value(r) / r.cap;
+      assert.ok(f[key].buy.length > 0 && f[key].buy.length <= 8 && f[key].sell.length <= 5, `${day} ${key}`);
+      assert.ok(f[key].buy.every((r, i, rows) => share(r) > 0 && (!i || share(rows[i - 1]) >= share(r))), `${day} ${key} 순매수 순서`);
+      assert.ok(f[key].sell.every((r, i, rows) => share(r) < 0 && (!i || share(rows[i - 1]) <= share(r))), `${day} ${key} 순매도 순서`);
+    });
+    assert.ok([...f.both.buy, ...f.both.sell].every(r => Math.abs(r.frgn) >= 1e8 && Math.abs(r.inst) >= 1e8 && r.frgn * r.inst > 0), `${day} 동반`);
+    assert.deepEqual(noonNumbers(brief, themesFile()).filter(line => /종목별 수급/.test(line)), []);
+  });
 });

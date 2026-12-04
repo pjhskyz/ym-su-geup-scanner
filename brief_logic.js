@@ -350,6 +350,7 @@
     ['frgn', 'inst', 'both'].forEach(key => ['buy', 'sell'].forEach(side => rowsOf((brief.flows || {})[key], side).forEach(r => {
       if (!CODE.test(String(r.code || '')) || !isText(r.name)) add('종목별 수급: 종목코드·이름을 확인하세요.');
       else if (!isNumber(r.frgn) || !isNumber(r.inst)) add(`종목별 수급 ${r.name}: 순매수 금액이 없습니다.`);
+      else if ([r.frgn_ratio, r.inst_ratio].some(v => v != null && !isNumber(v))) add(`종목별 수급 ${r.name}: 시가총액 대비 비율이 숫자가 아닙니다.`);
     })));
     rowsOf(brief.disclosures, 'rows').forEach(r => { if (!isText(r.title) || !isText(r.name)) add('공시: 종목 이름이나 제목이 없습니다.'); });
 

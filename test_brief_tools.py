@@ -684,15 +684,54 @@ class CloseDraft(unittest.TestCase):
         self.assertEqual(d['market']['rows'][0]['days'], [4.34, 6.21, -0.5, 1.22, 0.96])
         self.assertEqual(d['market']['rows'][0]['streak'], 2)
 
-    def test_flow_tables_rank_by_amount_and_carry_streaks(self):
-        flows = self.draft()['flows']
-        self.assertEqual([(r['name'], r['frgn'], r['frgn_days'], r['pct']) for r in flows['frgn']['buy']], [('삼성전자', 3033e8, 6, 2.81), ('HD현대일렉트릭', 274e8, 3, 20.08)])
-        self.assertEqual([r['name'] for r in flows['frgn']['sell']], ['SK하이닉스', '대한전선', '에이피알'])
-        self.assertEqual([r['name'] for r in flows['inst']['buy']], ['삼성전자', '대한전선', 'HD현대일렉트릭'])
-        self.assertEqual([(r['name'], r['inst_days']) for r in flows['inst']['sell']], [('SK하이닉스', -7), ('에이피알', -1)])
-        self.assertEqual([r['name'] for r in flows['both']['buy']], ['삼성전자', 'HD현대일렉트릭'])
-        self.assertEqual([r['name'] for r in flows['both']['sell']], ['SK하이닉스', '에이피알'])
+    def test_flow_tables_rank_by_share_of_market_cap_and_carry_streaks(self):
+        d = self.draft()
+        flows = d['flows']
+        # 순위는 순매수 금액 ÷ 시가총액. 금액으로는 삼성전자(3,033억)가 1위지만 비율로는 HD현대일렉트릭(274억 ÷ 20.9조)이 앞선다.
+        self.assertEqual([(r['name'], r['frgn_ratio'], r['frgn'], r['frgn_days'], r['pct']) for r in flows['frgn']['buy']],
+                         [('HD현대일렉트릭', 0.13, 274e8, 3, 20.08), ('삼성전자', 0.03, 3033e8, 6, 2.81)])
+        self.assertEqual([(r['name'], r['frgn_ratio']) for r in flows['frgn']['sell']], [('대한전선', -0.35), ('에이피알', -0.1), ('SK하이닉스', 0.0)])
+        self.assertEqual([(r['name'], r['inst_ratio']) for r in flows['inst']['buy']], [('대한전선', 0.21), ('삼성전자', 0.03), ('HD현대일렉트릭', 0.02)])
+        self.assertEqual([(r['name'], r['inst_ratio'], r['inst_days']) for r in flows['inst']['sell']], [('에이피알', -0.06, -1), ('SK하이닉스', -0.01, -7)])
+        self.assertEqual([r['name'] for r in flows['both']['buy']], ['HD현대일렉트릭', '삼성전자'])        # 두 비율의 합 순
+        self.assertEqual([r['name'] for r in flows['both']['sell']], ['에이피알', 'SK하이닉스'])
+        self.assertEqual(flows['frgn']['buy'][0]['cap'], 209000 * EOK)
+        self.assertEqual(str(flows['frgn']['sell'][2]['frgn_ratio']), '0.0')                                # -0.0 으로 적지 않는다
         self.assertNotIn('by_code', flows)
+        self.assertNotIn('by_amount', flows)
+        self.assertIn('시가총액 대비 순매수 비율(순매수 금액 ÷ 시가총액)이 큰 순서', flows['basis'])
+        self.assertNotIn('억 원 이상 종목 가운데', flows['basis'])                                          # 스캐너가 하한을 알려 주지 않으면 적지 않는다
+        scan = close_scan()
+        scan['metadata'] = {'universe': {'minimum_cap_won': 50_000_000_000}}
+        self.assertIn('대상은 시가총액 500억 원 이상 종목 가운데 순매수(순매도)가 1억 원 이상인 종목입니다', self.draft(scan=scan)['flows']['basis'])
+
+    def test_flow_tables_leave_out_amounts_under_100_million_won(self):
+        def flows(change):
+            scan = close_scan()
+            change(scan['rank_details'])
+            return self.draft(scan=scan)['flows']
+        tiny = flows(lambda d: d['222220'].update(net_won={'frgn': 0.9e8, 'inst': 0.99e8}))               # 시총 1,000억에 0.9억: 비율은 높지만 화면에 0억으로 보인다
+        self.assertNotIn('작은급등주', [r['name'] for key in ('frgn', 'inst', 'both') for r in tiny[key]['buy']])
+        edge = flows(lambda d: d['222220'].update(net_won={'frgn': 2e8, 'inst': 0.5e8}))                   # 외국인만 1억 이상(2억 ÷ 1,000억 = 0.2%)
+        self.assertEqual(edge['frgn']['buy'][0]['name'], '작은급등주')
+        self.assertNotIn('작은급등주', [r['name'] for r in edge['inst']['buy'] + edge['both']['buy']])     # 동반은 둘 다 1억 이상이어야 한다
+        both = flows(lambda d: d['222220'].update(net_won={'frgn': 2e8, 'inst': 1e8}))                    # 딱 1억은 들어간다
+        self.assertEqual([(r['name'], r['frgn_ratio'], r['inst_ratio']) for r in both['both']['buy']][0], ('작은급등주', 0.2, 0.1))
+        nocap = flows(lambda d: d['267260'].pop('cap_won'))                                                # 시가총액을 모르면 순위에서 뺀다
+        self.assertEqual([r['name'] for r in nocap['frgn']['buy']], ['삼성전자'])
+
+    def test_amount_leaders_stay_available_for_writing(self):
+        d = self.draft()
+        hints = d['_hints']['수급 금액(억 원, 글 참고용 — 화면의 순위는 시가총액 대비 비율)']
+        self.assertEqual(hints['외국인 순매수 금액 상위'], '삼성전자 +3,033억(6일째), HD현대일렉트릭 +274억(3일째)')
+        self.assertEqual(hints['외국인 순매도 금액 상위'], 'SK하이닉스 -289억, 대한전선 -154억, 에이피알 -121억')
+        self.assertTrue(hints['기관 순매도 금액 상위'].startswith('SK하이닉스 -602억(7일째)'))
+        self.assertIn('HD현대일렉트릭 외국인 +274억(3일째)·기관 +38억', hints['테마 전력기기·데이터센터 전력'])
+        scan = close_scan()
+        scan['rank_details']['222220']['net_won'] = {'frgn': -0.2e8, 'inst': 0}
+        self.assertEqual(N.flow_hints(N.scanner_flows(scan, '2026-12-03'), [{'name': '시험', 'stocks': [{'code': '222220'}]}])['테마 시험'], '작은급등주 외국인 0억·기관 0억')
+        mover = next(m for side in ('up', 'down') for m in d['movers'][side] if m['name'] == 'HD현대일렉트릭')
+        self.assertEqual((mover['frgn'], mover['inst']), (274e8, 38e8))                                    # 특징주의 순매수 금액은 그대로
 
     def test_versus_noon_needs_a_real_noon_brief_of_the_same_day(self):
         sample = B.load(ROOT / 'briefs' / 'noon' / '2026-12-03.json')

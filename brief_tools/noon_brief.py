@@ -58,6 +58,7 @@ GROUP_POOL = 8                # 마감: 종가로 다시 줄 세울 테마 후�
 LIMIT_PCT = 30.5              # 하루 등락이 이보다 크면 권리락·분할 같은 조정으로 보고 쓰지 않는다
 FLOW_BUY = 8                  # 마감: 종목별 순매수 상위
 FLOW_SELL = 5                 # 마감: 종목별 순매도 상위
+FLOW_MIN_WON = 100_000_000    # 마감: 종목별 수급 순위에는 순매수(순매도)가 1억 원 이상인 것만. 화면 단위가 억 원이라 그 아래는 0으로 보인다
 DISCLOSURES = 12              # 마감: 공시 제목 최대
 FLOW_MIN_BARS = 15            # 장중 흐름 그래프: 1분 단위 값이 이보다 적으면 그리지 않는다
 FLOW_MAX_GAP = 5              # 장중 흐름 그래프: 1분 단위 값이 이보다 길게(분) 비어 있으면 그리지 않는다
@@ -608,26 +609,52 @@ def industry_table(rows):
 
 
 def scanner_flows(scan, report_day, krx=None):
-    """스캐너 수급 자료(장 마감 뒤 16시 수집분)에서 종목별 외국인·기관 순매수 표를 만든다. 오늘 것이 아니면 None."""
+    """스캐너 수급 자료(장 마감 뒤 16시 수집분)에서 종목별 외국인·기관 순매수 표를 만든다. 오늘 것이 아니면 None.
+    순위는 시가총액 대비 순매수 비율(순매수 금액 ÷ 그날 시가총액) 순이다. 금액이 1억 원 미만인 것은 뺀다.
+    동반은 외국인과 기관이 같은 방향으로 각각 1억 원 이상 거래한 종목을 두 비율의 합 순으로 놓는다.
+    by_amount 는 글을 쓸 때 참고할 금액 순위(대형주의 큰 매매는 비율 순위에 잘 안 나온다)."""
     if not scan or scan.get('asof') != report_day.replace('-', ''):
         return None
     items = []
     quotes = (krx or {}).get('stocks') or {}
     for row in scan['rows']:
-        net = (scan['rank_details'].get(row[23]) or {}).get('net_won')
+        detail = scan['rank_details'].get(row[23]) or {}
+        net, cap = detail.get('net_won'), detail.get('cap_won')
         if net:
             quote = quotes.get(row[23]) or {}
-            items.append({'code': row[23], 'name': row[0], 'sector': row[1] or '', 'pct': quote.get('pct', row[20]), 'frgn': net.get('frgn') or 0, 'inst': net.get('inst') or 0,
-                          'frgn_days': quote.get('frgn_days', 0), 'inst_days': quote.get('inst_days', 0)})
+            item = {'code': row[23], 'name': row[0], 'sector': row[1] or '', 'pct': quote.get('pct', row[20]), 'frgn': net.get('frgn') or 0, 'inst': net.get('inst') or 0,
+                    'frgn_days': quote.get('frgn_days', 0), 'inst_days': quote.get('inst_days', 0)}
+            if cap and cap > 0:
+                item.update(cap=cap, frgn_ratio=round(item['frgn'] / cap * 100, 2) + 0.0, inst_ratio=round(item['inst'] / cap * 100, 2) + 0.0)   # + 0.0: -0.0 을 0.0 으로
+            items.append(item)
+    ranked = [i for i in items if i.get('cap')]
+    enough = lambda i, key, sign: i[key] * sign >= FLOW_MIN_WON
     def top(key, sign, limit):
-        return sorted([i for i in items if i[key] * sign > 0], key=lambda i: (-i[key] * sign, i['code']))[:limit]
-    both = lambda sign: [i for i in items if i['frgn'] * sign > 0 and i['inst'] * sign > 0]
-    total = lambda i: i['frgn'] + i['inst']
+        return sorted([i for i in ranked if enough(i, key, sign)], key=lambda i: (-i[key] / i['cap'] * sign, i['code']))[:limit]
+    both = lambda sign: [i for i in ranked if enough(i, 'frgn', sign) and enough(i, 'inst', sign)]
+    total = lambda i: (i['frgn'] + i['inst']) / i['cap']
+    amount = lambda key, sign, limit: sorted([i for i in items if i[key] * sign > 0], key=lambda i: (-i[key] * sign, i['code']))[:limit]
     return {'by_code': {i['code']: i for i in items},
             'frgn': {'buy': top('frgn', 1, FLOW_BUY), 'sell': top('frgn', -1, FLOW_SELL)},
             'inst': {'buy': top('inst', 1, FLOW_BUY), 'sell': top('inst', -1, FLOW_SELL)},
             'both': {'buy': sorted(both(1), key=lambda i: (-total(i), i['code']))[:FLOW_BUY],
-                     'sell': sorted(both(-1), key=lambda i: (total(i), i['code']))[:FLOW_SELL]}}
+                     'sell': sorted(both(-1), key=lambda i: (total(i), i['code']))[:FLOW_SELL]},
+            'by_amount': {key: {'buy': amount(key, 1, FLOW_BUY), 'sell': amount(key, -1, FLOW_SELL)} for key in ('frgn', 'inst')}}
+
+
+def flow_hints(flows, themes):
+    """글을 쓸 때 참고할 수급 금액(억 원): 금액이 큰 종목과 관심 테마 종목. 화면의 순위는 시가총액 대비 비율이라 여기에만 나오는 종목이 있다."""
+    eok = lambda won: f'{won / 1e8:+,.0f}억' if abs(won) >= 5e7 else '0억'
+    run = lambda days: f'({abs(days)}일째)' if abs(days or 0) >= 2 else ''
+    one = lambda i, key: f'{i["name"]} {eok(i[key])}{run(i[key + "_days"])}'
+    label = {'frgn': '외국인', 'inst': '기관'}
+    out = {f'{label[key]} 순{"매수" if side == "buy" else "매도"} 금액 상위': ', '.join(one(i, key) for i in flows['by_amount'][key][side])
+           for key in ('frgn', 'inst') for side in ('buy', 'sell')}
+    for theme in themes:
+        picks = [flows['by_code'][s['code']] for s in theme.get('stocks') or [] if s['code'] in flows['by_code']]
+        if picks:
+            out[f'테마 {theme["name"]}'] = ', '.join(f'{i["name"]} 외국인 {eok(i["frgn"])}{run(i["frgn_days"])}·기관 {eok(i["inst"])}{run(i["inst_days"])}' for i in picks)
+    return out
 
 
 def versus_noon(noon, snap, market, themes):
@@ -756,9 +783,12 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
     if not krx:
         draft['unverified'].append('종목의 가격과 등락률은 수집 시각의 네이버 증권 값입니다. 스캐너의 KRX 종가 자료가 아직 오늘 것이 아니어서 정규장 종가와 다를 수 있습니다.')
     if flows:
-        pick = lambda i: {k: i[k] for k in ('code', 'name', 'sector', 'pct', 'frgn', 'inst', 'frgn_days', 'inst_days')}
-        draft['flows'] = {'basis': '스캐너 수급 자료(KRX, 16시 수집)의 종목별 순매수 금액입니다. 장 마감 뒤 집계이며 최종 확정 전이고, 시간외·대체거래소 거래의 반영 범위는 확인되지 않았습니다. 외국인은 기타외국인을 뺀 값, 기관은 기관 합계입니다. 등락률은 KRX 종가 기준이고, "n일째"는 같은 방향이 이어진 거래일 수입니다.',
+        pick = lambda i: {k: i[k] for k in ('code', 'name', 'sector', 'pct', 'cap', 'frgn', 'inst', 'frgn_ratio', 'inst_ratio', 'frgn_days', 'inst_days')}
+        floor = ((scan.get('metadata') or {}).get('universe') or {}).get('minimum_cap_won')
+        universe = (f'시가총액 {floor / 1e8:,.0f}억 원 이상 종목 가운데 ' if floor else '') + '순매수(순매도)가 1억 원 이상인 종목'
+        draft['flows'] = {'basis': f'스캐너 수급 자료(KRX, 16시 수집) 기준입니다. 순위는 시가총액 대비 순매수 비율(순매수 금액 ÷ 시가총액)이 큰 순서이고, 대상은 {universe}입니다. 동반은 외국인과 기관이 같은 방향으로 각각 1억 원 이상 거래한 종목을 두 비율의 합으로 줄 세웠습니다. 장 마감 뒤 집계이며 최종 확정 전이고, 시간외·대체거래소 거래의 반영 범위는 확인되지 않았습니다. 외국인은 기타외국인을 뺀 값, 기관은 기관 합계입니다. 등락률은 KRX 종가 기준이고, "n일째"는 같은 방향이 이어진 거래일 수입니다.',
                           **{key: {side: [pick(i) for i in flows[key][side]] for side in ('buy', 'sell')} for key in ('frgn', 'inst', 'both')}}
+        draft['_hints']['수급 금액(억 원, 글 참고용 — 화면의 순위는 시가총액 대비 비율)'] = flow_hints(flows, draft['themes']['rows'])
     else:
         draft['unverified'].append('종목별 외국인·기관 순매수: 스캐너 수급 자료가 아직 오늘 것이 아니어서 넣지 않았습니다.')
     draft['disclosures'] = {'basis': '특징주, 거래대금 상위, 관심 테마, 업종·테마 대표 종목이 오늘 낸 공시의 제목입니다(거래소의 기계적 안내는 제외). 시가총액이 큰 종목부터 적었습니다. 내용은 제목까지만 확인한 것입니다.',

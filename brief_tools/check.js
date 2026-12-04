@@ -104,12 +104,21 @@ function noonNumbers(brief, themes) {
       if (t.days && (t.days.length !== days.length || !near(t.days[t.days.length - 1], t.d1, 0.02))) add(`관심 테마 ${t.name}: 최근 거래일 등락의 마지막 값이 오늘 등락률과 다릅니다.`);
     });
   }
+  // 종목별 수급: 순위는 시가총액 대비 순매수 비율(금액 ÷ 시가총액) 순이다. 금액과 시가총액으로 다시 계산해 순서와 적힌 비율을 본다.
   const flows = brief.flows || {};
-  const sum = r => r.frgn + r.inst;
-  [['frgn', r => r.frgn, '외국인'], ['inst', r => r.inst, '기관'], ['both', sum, '동반']].forEach(([key, value, label]) => {
-    const buy = ((flows[key] || {}).buy || []).map(value), sell = ((flows[key] || {}).sell || []).map(value);
+  const FLOW_MIN_WON = 1e8;      // 이보다 작은 금액은 순위에 넣지 않는다(화면 단위가 억 원)
+  [['frgn', ['frgn'], '외국인'], ['inst', ['inst'], '기관'], ['both', ['frgn', 'inst'], '동반']].forEach(([key, cols, label]) => {
+    const rows = side => (flows[key] || {})[side] || [];
+    const all = [...rows('buy'), ...rows('sell')];
+    if (all.some(r => !(r.cap > 0) || !L.isNumber(r.frgn_ratio) || !L.isNumber(r.inst_ratio))) return add(`종목별 수급(${label}): 시가총액이나 시가총액 대비 비율이 없습니다.`);
+    const share = r => cols.reduce((sum, k) => sum + r[k], 0) / r.cap * 100;
+    const buy = rows('buy').map(share), sell = rows('sell').map(share);
     if (buy.some(v => !(v > 0)) || sell.some(v => !(v < 0))) add(`종목별 수급(${label}): 순매수·순매도 구분과 금액 부호가 다릅니다.`);
-    if (!ordered(buy, 1) || !ordered(sell, -1)) add(`종목별 수급(${label}): 금액 순서가 아닙니다.`);
+    if (!ordered(buy, 1) || !ordered(sell, -1)) add(`종목별 수급(${label}): 시가총액 대비 비율 순서가 아닙니다.`);
+    all.forEach(r => {
+      if (cols.some(k => Math.abs(r[k]) < FLOW_MIN_WON)) add(`종목별 수급(${label}) ${r.name}: 금액이 1억 원 미만입니다.`);
+      if (!near(r.frgn_ratio, r.frgn / r.cap * 100, 0.0051) || !near(r.inst_ratio, r.inst / r.cap * 100, 0.0051)) add(`종목별 수급(${label}) ${r.name}: 시가총액 대비 비율이 금액과 맞지 않습니다.`);
+    });
   });
   ['buy', 'sell'].forEach(side => ((flows.both || {})[side] || []).forEach(r => { if (r.frgn * r.inst <= 0) add(`종목별 수급(동반) ${r.name}: 외국인과 기관의 방향이 다릅니다.`); }));
   const marketById = Object.fromEntries(((brief.market || {}).rows || []).map(m => [m.name, m]));
