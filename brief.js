@@ -296,7 +296,7 @@
       const tabs = editions.length > 1 ? `<div class="mb-editions">${editions.map(e =>
         `<button data-mb-edition="${e.key}" class="${edition && e.key === edition.key ? 'on' : ''}" aria-pressed="${Boolean(edition && e.key === edition.key)}">${e.label}<small>${e.when}</small></button>`).join('')}</div>` : '';
       const options = items.map(i => `<option value="${esc(i.id)}"${i.id === current ? ' selected' : ''}>${esc(L.dateLabel(i.date))}${i.sample ? ' · 견본' : ''}</option>`).join('');
-      return `<div class="controls"><div class="title-block"><h1>${config.title}</h1></div>${tabs}
+      return `<div class="controls mb-controls"><div class="title-block"><h1>${config.title}</h1></div>${tabs}
         ${items.length ? `<select class="mb-date" id="${config.select}" aria-label="브리핑 날짜">${options}</select>` : ''}${note || ''}
         <span class="spacer"></span><button class="btn" data-mb="reload">새로 확인</button></div>`;
     }
@@ -311,7 +311,7 @@
       syncHash(edition);
     }
     function fail(edition, items, message) {
-      root.innerHTML = controls(edition, items, state.ids[edition.key], '') + `<div class="rs-wrap">${empty(message)}</div>`;
+      root.innerHTML = controls(edition, items, state.ids[edition.key], '') + `<div class="rs-wrap mb">${empty(message)}</div>`;
       syncHash(edition);
     }
     async function loadIndex(edition, force) {
@@ -324,7 +324,7 @@
       if (!root) return;
       if (!L) { root.innerHTML = '<div class="rs-empty">brief_logic.js를 불러오지 못했습니다.</div>'; return; }
       const mine = ++token;
-      if (!root.innerHTML) root.innerHTML = controls(null, [], null, '') + '<div class="rs-wrap"><div class="rs-empty">불러오는 중…</div></div>';
+      if (!root.innerHTML) root.innerHTML = controls(null, [], null, '') + '<div class="rs-wrap mb"><div class="rs-empty">불러오는 중…</div></div>';
       const errors = await Promise.all(editions.map(e => loadIndex(e, force)));
       if (mine !== token) return;
       if (!state.edition) {

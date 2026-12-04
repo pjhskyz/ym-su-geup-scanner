@@ -1,5 +1,13 @@
 /* 모닝 브리핑·오전장 브리핑 화면. 공통 틀(.rs-panel, .rs-card, .rs-table 등)은 research.css 것을 쓴다. */
-.mb{max-width:1280px}
+.mb{max-width:1280px;margin-left:auto;margin-right:auto}
+/* 넓은 화면에서는 본문 기둥(1280px)을 가운데에 두고, 위쪽 줄(제목·날짜·새로 확인)의 내용도 그 기둥에 맞춘다. 줄의 바탕은 화면 끝까지 간다. */
+@media(min-width:1281px){
+  .controls.mb-controls{padding-left:max(18px,calc((100% - 1280px)/2 + 18px));padding-right:max(18px,calc((100% - 1280px)/2 + 18px))}
+}
+/* 1500px 이상에서는 브리핑 화면 전체를 10% 키운다. 키워도 본문 기둥이 다 들어가는 너비부터만 적용하고, 그보다 좁은 화면은 그대로 둔다. */
+@media(min-width:1500px){
+  #view-brief,#view-noon{zoom:1.1}
+}
 .mb-date{background:var(--panel);color:var(--txt);border:1px solid var(--line2);border-radius:7px;padding:6px 10px;font-family:var(--mono);font-size:12px}
 .mb-problem{color:var(--gold)!important;border-color:rgba(255,176,32,.4)!important;cursor:help}
 
