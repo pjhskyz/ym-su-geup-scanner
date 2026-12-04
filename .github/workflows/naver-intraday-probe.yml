@@ -13,40 +13,43 @@ jobs:
       - name: probe
         run: |
           python - <<'PY'
-          import urllib.request, urllib.error
+          import urllib.request, urllib.error, json
           from datetime import datetime, timezone, timedelta
           now = datetime.now(timezone(timedelta(hours=9)))
-          d = now.strftime('%Y%m%d')
           print('now', now.isoformat())
           A = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-          urls = [
-            f'https://api.stock.naver.com/chart/domestic/index/KOSPI/minute?startDateTime={d}0900&endDateTime={d}1535',
-            f'https://api.stock.naver.com/chart/domestic/index/KOSDAQ/minute?startDateTime={d}0900&endDateTime={d}1535',
-            f'https://api.stock.naver.com/chart/domestic/index/KOSPI/minute5?startDateTime={d}0900&endDateTime={d}1535',
-            'https://api.stock.naver.com/chart/domestic/index/KOSPI?periodType=day',
-            'https://api.stock.naver.com/chart/domestic/index/KOSPI/day?startDateTime=' + d + '0000&endDateTime=' + d + '2359',
-            'https://m.stock.naver.com/api/index/KOSPI/chart?periodType=day',
-            'https://m.stock.naver.com/front-api/chart/pricesByPeriod?reutersCode=KOSPI&category=index&chartInfoType=item&scriptChartType=day',
-            'https://fchart.stock.naver.com/sise.nhn?symbol=KOSPI&timeframe=minute&count=420&requestType=0',
-            f'https://api.finance.naver.com/siseJson.naver?symbol=KOSPI&requestType=1&startTime={d}&endTime={d}&timeframe=minute',
-            f'https://fchart.stock.naver.com/siseJson.nhn?symbol=KOSPI&requestType=1&startTime={d}&endTime={d}&timeframe=minute',
-            f'https://finance.naver.com/sise/sise_index_time.naver?code=KOSPI&thistime={d}153000&page=1',
-            'https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI',
-          ]
-          for u in urls:
-              print('=' * 100); print(u)
+          def get(u):
+              r = urllib.request.Request(u, headers={'User-Agent': A, 'Accept': 'application/json', 'Referer': 'https://m.stock.naver.com/'})
+              with urllib.request.urlopen(r, timeout=20) as f:
+                  return json.loads(f.read().decode('utf-8'))
+          def show(label, rows):
+              print('--', label, 'rows', len(rows))
+              if not rows: return
+              t = [r['localDateTime'] for r in rows]
+              print('first', rows[0]); print('last', rows[-1])
+              mins = [int(x[8:10]) * 60 + int(x[10:12]) for x in t]
+              gaps = [(t[i - 1][8:12], t[i][8:12]) for i in range(1, len(t)) if mins[i] - mins[i - 1] != 1]
+              print('gaps', gaps[:20])
+              print('tail', [(r['localDateTime'][8:12], r['currentPrice'], r['highPrice'], r['lowPrice']) for r in rows[-16:]])
+              hi = max(rows, key=lambda r: r['highPrice']); lo = min(rows, key=lambda r: r['lowPrice'])
+              print('high', hi['localDateTime'][8:12], hi['highPrice'], 'low', lo['localDateTime'][8:12], lo['lowPrice'])
+              print('keys', sorted(rows[0]))
+          for day in ('20261203', '20261202', '20261127'):
+              for code in ('KOSPI', 'KOSDAQ'):
+                  for span in (('0000', '2359'), ('0900', '1535')):
+                      u = f'https://api.stock.naver.com/chart/domestic/index/{code}/minute?startDateTime={day}{span[0]}&endDateTime={day}{span[1]}'
+                      try: show(f'{code} {day} {span}', get(u))
+                      except urllib.error.HTTPError as e: print('HTTP', e.code, u, e.read()[:200])
+                      except Exception as e: print('ERR', type(e).__name__, u)
+          d = now.strftime('%Y%m%d')
+          for code in ('KOSPI', 'KOSDAQ'):
               try:
-                  r = urllib.request.Request(u, headers={'User-Agent': A, 'Accept': '*/*', 'Referer': 'https://m.stock.naver.com/'})
-                  with urllib.request.urlopen(r, timeout=20) as f:
-                      raw = f.read()
-                      ct = f.headers.get('Content-Type')
-                  try: t = raw.decode('utf-8')
-                  except UnicodeDecodeError: t = raw.decode('euc-kr', 'replace')
-                  print('OK', len(raw), ct)
-                  print(t[:900].replace('\n', ' '))
-                  print('...TAIL...'); print(t[-500:].replace('\n', ' '))
-              except urllib.error.HTTPError as e:
-                  print('HTTP', e.code, e.read()[:300])
-              except Exception as e:
-                  print('ERR', type(e).__name__, str(e)[:200])
+                  show(f'{code} today 0000-2359', get(f'https://api.stock.naver.com/chart/domestic/index/{code}/minute?startDateTime={d}0000&endDateTime={d}2359'))
+                  x = get(f'https://api.stock.naver.com/chart/domestic/index/{code}?periodType=day')
+                  print({k: v for k, v in x.items() if k != 'priceInfos'}, len(x.get('priceInfos') or []))
+              except Exception as e: print('ERR', type(e).__name__, str(e)[:100])
+          for u in ('https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI,KOSDAQ',
+                    f'https://m.stock.naver.com/api/index/KOSPI/price?pageSize=3&page=1'):
+              try: print(json.dumps(get(u), ensure_ascii=False)[:1500])
+              except Exception as e: print('ERR', type(e).__name__, str(e)[:100])
           PY
