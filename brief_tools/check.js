@@ -70,6 +70,14 @@ function noonNumbers(brief, themes) {
       if (top !== (g.up || []).map(r => r.name).join('|')) add('세부 업종 상위가 전체 목록의 앞쪽과 다릅니다.');
     }
   });
+  // 장중 흐름 그래프: 괄호에 적는 등락률이 전일 종가로 계산한 값과 맞아야 한다.
+  ((brief.intraday || {}).rows || []).forEach(r => {
+    const pct = value => (value / r.prev - 1) * 100;
+    if (!(r.prev > 0)) return;
+    if (!near(r.pct, pct(r.value), 0.011) || !near(r.change, r.value - r.prev, 0.006)) add(`장중 흐름 ${r.name}: 등락이 전일 종가와 맞지 않습니다.`);
+    if (!near(r.open_pct, pct(r.open), 0.006)) add(`장중 흐름 ${r.name}: 시가 등락률이 맞지 않습니다.`);
+    [['high', '고가'], ['low', '저가']].forEach(([key, label]) => { if (r[key] && !near(r[key].pct, pct(r[key].value), 0.006)) add(`장중 흐름 ${r.name}: ${label} 등락률이 맞지 않습니다.`); });
+  });
   const known = Object.fromEntries((themes.themes || []).map(t => [t.id, new Set(t.stocks.map(s => s.code))]));
   ((brief.themes || {}).rows || []).forEach(t => {
     const stocks = t.stocks || [];

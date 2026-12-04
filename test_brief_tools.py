@@ -1,4 +1,5 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime
@@ -263,8 +264,22 @@ def noon_scan():
     return {'asof': '20261202', 'rows': rows, 'rank_details': {}}
 
 
-def noon_getter(day='2026-12-03', clock='11:40:07', broken=(), status='OPEN'):
-    """네이버 증권 응답을 흉내 낸다. broken 에 든 글자가 주소에 있으면 실패한다."""
+def minute_items(day, first, last, until, start, end, high, low, high_at='10:30', low_at='09:05'):
+    """1분 단위 지수 값의 가짜본. first~last 분(자정부터 센 분)의 줄을 만든다. 값은 시가(start)에서 until 분의 현재가(end)까지 곧게 움직이고,
+    high_at·low_at 의 1분에 그날 고가·저가가 찍힌다."""
+    at = lambda t: round(start + (end - start) * min(1, (t - first) / (until - first)), 2)
+    rows = []
+    for t in range(first, last + 1):
+        clock, opened, closed = f'{t // 60:02d}:{t % 60:02d}', at(t), at(t + 1)
+        rows.append({'localDateTime': f'{day.replace("-", "")}{clock.replace(":", "")}00', 'currentPrice': closed, 'openPrice': opened,
+                     'highPrice': high if clock == high_at else max(opened, closed), 'lowPrice': low if clock == low_at else min(opened, closed),
+                     'accumulatedTradingVolume': 100})
+    return rows
+
+
+def noon_getter(day='2026-12-03', clock='11:40:07', broken=(), status='OPEN', minutes=None):
+    """네이버 증권 응답을 흉내 낸다. broken 에 든 글자가 주소에 있으면 실패한다.
+    minutes: 1분 단위 지수 값을 바꿔 줄 때 쓴다(지수 코드 → 줄 목록)."""
     stamp = f'{day}T{clock}+09:00'
 
     def stock(row):
@@ -282,6 +297,14 @@ def noon_getter(day='2026-12-03', clock='11:40:07', broken=(), status='OPEN'):
             raise ConnectionError('http503')
         if 'realtime/domestic/index' in url:
             return {'datas': [index('KOSPI', 5400.0, 51.14, 0.96), index('KOSDAQ', 740.0, 7.8, 1.07), index('KPI200', 840.0, 8.71, 1.05), index('FUT', 841.0, 10.2, 1.23)]}
+        if 'chart/domestic/index/' in url:
+            code = 'KOSPI' if '/KOSPI/' in url else 'KOSDAQ'
+            if minutes is not None:
+                return minutes[code]
+            value, change = (5400.0, 51.14) if code == 'KOSPI' else (740.0, 7.8)
+            now = min(int(clock[:2]) * 60 + int(clock[3:5]), 15 * 60 + 30)
+            # 받는 사이에 1분이 더 지났고(오전장), 정규장이 끝난 뒤에도 같은 종가가 두 줄 더 온다(마감).
+            return minute_items(day, 9 * 60, now + (2 if status == 'CLOSE' else 1), now, value - change + 1, value, value + 5, value - change - 1)
         for market, rows in NOON_STOCKS.items():
             if f'stocks/marketValue/{market}?' in url:
                 return {'stocks': [stock(r) for r in rows] if 'page=1&' in url else [], 'totalCount': str(len(rows))}
@@ -703,7 +726,9 @@ class CloseDraft(unittest.TestCase):
         if not (scan['asof'] == prices['dates'][-1] == snap['report_day'].replace('-', '')):
             self.skipTest('저장소의 수집 파일과 스캐너 자료의 날짜가 다르다(다른 날 자료로 바뀐 뒤).')
         d = N.build_draft(snap['report_day'], snap, edition='close', scan=scan, stocks_data=prices)
-        self.assertEqual(d['unverified'], [])
+        # 1분 단위 값이 들어오기 전에 만든 수집 파일이면 그래프가 빠졌다는 안내만 남는다.
+        self.assertEqual([note for note in d['unverified'] if not note.startswith('지수 장중 흐름 그래프')], [])
+        self.assertEqual('intraday' in d, bool((snap.get('intraday') or {}).get('kospi')))
         self.assertEqual(len(d['movers']['up']), N.MOVERS)
         self.assertEqual(len(d['flows']['frgn']['buy']), N.FLOW_BUY)
 
@@ -856,6 +881,119 @@ def capture(raw=None, **changes):
             'width': 1600, 'height': 744, 'data': 'data:image/webp;base64,' + base64.b64encode(raw).decode(), 'pad': 'A' * 50}
     data.update(changes)
     return data
+
+
+class IntradayFlow(unittest.TestCase):
+    """핵심 수치의 장중 흐름 그래프: 1분 단위 지수 값 → 개장부터 기준 시각까지의 선."""
+
+    def test_minute_rows_keep_only_that_day_up_to_the_collection_time(self):
+        items = [{'localDateTime': '20261203090100', 'currentPrice': '5,604.99', 'highPrice': 5614.26, 'lowPrice': 5604.99},   # 글자로 와도 읽는다
+                 {'localDateTime': '20261203090000', 'currentPrice': 5607.8, 'highPrice': 5620.07, 'lowPrice': 5607.8},
+                 {'localDateTime': '20261202152900', 'currentPrice': 5331.1, 'highPrice': 5331.1, 'lowPrice': 5331.1},        # 어제 줄
+                 {'localDateTime': '20261203090200', 'currentPrice': None, 'highPrice': 5604.8, 'lowPrice': 5599.07},          # 값이 빈 줄
+                 {'localDateTime': '20261203090300', 'currentPrice': 5605.34, 'highPrice': 5608.46, 'lowPrice': 5599.33},      # 수집 시각 뒤
+                 {'localDateTime': 'x', 'currentPrice': 1, 'highPrice': 1, 'lowPrice': 1}]
+        self.assertEqual(N.minute_bars(items, '2026-12-03', '09:02'), [['09:00', 5607.8, 5620.07, 5607.8], ['09:01', 5604.99, 5614.26, 5604.99]])
+        self.assertEqual(N.minute_bars({'message': 'error'}, '2026-12-03', '09:02'), [])
+
+    def test_noon_snapshot_keeps_minutes_up_to_the_collection_time(self):
+        bars = noon_snapshot()['intraday']
+        self.assertEqual((bars['kospi'][0][0], bars['kospi'][-1][0], len(bars['kospi']), len(bars['kosdaq'])), ('09:00', '11:40', 161, 161))   # 11:41 줄은 버린다
+
+    def test_line_runs_from_the_open_to_the_headline_value(self):
+        draft = N.build_draft('2026-12-03', noon_snapshot())
+        kospi, kosdaq = draft['intraday']['rows']
+        self.assertEqual((kospi['id'], kospi['name'], kospi['from'], kospi['to'], len(kospi['values'])), ('kospi', '코스피', '09:00', '11:40', 161))
+        self.assertEqual((kospi['values'][0], kospi['values'][-1]), (5349.86, 5400.0))        # 첫 값은 시가, 마지막 값은 핵심 수치의 지수 값
+        self.assertEqual(kospi['values'][1], round(5349.86 + (5400.0 - 5349.86) / 160, 2))     # 09:00 줄의 마지막 값이 09:01 의 값
+        self.assertEqual((kospi['prev'], kospi['value'], kospi['change'], kospi['pct'], kospi['open_pct']), (5348.86, 5400.0, 51.14, 0.96, 0.02))
+        self.assertEqual(kospi['high'], {'value': 5405.0, 'pct': 1.05, 'time': '10:30'})
+        self.assertEqual(kospi['low'], {'value': 5347.86, 'pct': -0.02, 'time': '09:05'})
+        self.assertEqual((kosdaq['id'], kosdaq['values'][0], kosdaq['values'][-1]), ('kosdaq', 733.2, 740.0))
+        self.assertIn('11:40까지', draft['intraday']['basis'])
+        self.assertIn('1분 단위', draft['sources'][0]['what'])
+        self.assertEqual(draft['unverified'], [])
+        hint = draft['_hints']['지수 장중 흐름(30분 간격, 괄호는 전일 종가 대비)']['코스피']
+        self.assertTrue(hint.startswith('09:00 5,349.86(+0.02%) → 09:30 '))
+        self.assertIn('→ 11:40 5,400.00(+0.96%) · 고가 5,405.00(+1.05%, 10:30) · 저가 5,347.86(-0.02%, 09:05) · 전일 종가 5,348.86', hint)
+
+    def test_close_line_stops_at_the_regular_close(self):
+        snap = close_snapshot()
+        self.assertEqual(snap['intraday']['kospi'][-1][0], '15:32')                          # 수집 파일에는 받은 대로 둔다
+        d = N.build_draft('2026-12-03', snap, edition='close', scan=close_scan(), stocks_data=close_stocks_data())
+        kospi = d['intraday']['rows'][0]
+        self.assertEqual((kospi['from'], kospi['to'], len(kospi['values']), kospi['values'][-1]), ('09:00', '15:30', 391, 5400.0))
+        self.assertIn('정규장 마감까지', d['intraday']['basis'])
+        self.assertEqual(d['unverified'], [])
+
+    def test_late_open_day_runs_to_its_own_last_minute(self):
+        snap = close_snapshot()
+        for key, (value, change) in (('kospi', (5400.0, 51.14)), ('kosdaq', (740.0, 7.8))):   # 한 시간 늦게 열고 닫은 날
+            items = minute_items('2026-12-03', 10 * 60, 16 * 60 + 30, 16 * 60 + 30, value - change + 1, value, value + 5, value - change - 1, '11:30', '10:05')
+            snap['intraday'][key] = N.minute_bars(items, '2026-12-03', '23:59')
+        kospi = N.intraday_rows(snap)[0]
+        self.assertEqual((kospi['from'], kospi['to'], len(kospi['values']), kospi['high']['time']), ('10:00', '16:30', 391, '11:30'))
+
+    def test_missing_minutes_drop_the_chart_and_say_so(self):
+        snap = noon_snapshot(broken=('chart/domestic',))
+        self.assertEqual(snap['intraday'], {'kospi': [], 'kosdaq': []})
+        self.assertTrue(any(e.startswith('코스피 1분 단위 값') for e in snap['errors']))
+        draft = N.build_draft('2026-12-03', snap)
+        self.assertNotIn('intraday', draft)
+        self.assertNotIn('1분 단위', draft['sources'][0]['what'])
+        self.assertEqual(draft['unverified'], ['지수 장중 흐름 그래프: 코스피·코스닥 모두 1분 단위 값을 얻지 못해 넣지 않았습니다.'])
+        self.assertFalse(any(key.startswith('지수 장중 흐름') for key in draft['_hints']))
+        old = noon_snapshot()
+        del old['intraday']                                                                  # 1분 단위 값을 받기 전에 만든 수집 파일
+        self.assertNotIn('intraday', N.build_draft('2026-12-03', old))
+        one = noon_snapshot()
+        one['intraday']['kosdaq'] = one['intraday']['kosdaq'][:5]                            # 너무 적다
+        draft = N.build_draft('2026-12-03', one)
+        self.assertEqual([r['id'] for r in draft['intraday']['rows']], ['kospi'])
+        self.assertEqual(draft['unverified'], ['지수 장중 흐름 그래프: 코스닥은 1분 단위 값을 얻지 못해 넣지 않았습니다.'])
+
+    def test_doubtful_minutes_are_not_drawn(self):
+        def rows(change):
+            snap = noon_snapshot()
+            change(snap['intraday']['kospi'])
+            return [r['id'] for r in N.intraday_rows(snap)]
+        self.assertEqual(rows(lambda bars: None), ['kospi', 'kosdaq'])
+        self.assertEqual(rows(lambda bars: bars[50].__setitem__(1, 5500.0)), ['kosdaq'])     # 지수 고가보다 높은 값
+        self.assertEqual(rows(lambda bars: bars[50].__setitem__(1, 5300.0)), ['kosdaq'])     # 지수 저가보다 낮은 값
+        self.assertEqual(rows(lambda bars: bars.__delitem__(slice(60, 70))), ['kosdaq'])     # 10분이 비었다
+        self.assertEqual(rows(lambda bars: bars.__delitem__(slice(-10, None))), ['kosdaq'])  # 끝 10분이 없다
+
+    def test_short_gaps_stay_empty_and_unmatched_extremes_get_no_time(self):
+        snap = noon_snapshot()
+        del snap['intraday']['kospi'][60:62]                                                 # 10:00, 10:01 줄이 없다
+        snap['intraday']['kospi'][30][2] = 5399.0                                            # 지수 고가(5,405)가 찍힌 줄이 없다
+        for bar in snap['intraday']['kospi']:
+            bar[2] = min(bar[2], 5400.0)
+        kospi = N.intraday_rows(snap)[0]
+        self.assertEqual(len(kospi['values']), 161)
+        self.assertEqual((kospi['values'][61], kospi['values'][62]), (None, None))           # 10:01, 10:02 의 값
+        self.assertIsNotNone(kospi['values'][63])
+        self.assertEqual(kospi['high'], {'value': 5405.0, 'pct': 1.05})
+        self.assertEqual(kospi['low']['time'], '09:05')
+
+    def test_an_extreme_being_set_right_now_is_timed_at_the_collection_time(self):
+        snap = noon_snapshot()                                                               # 수집하는 순간 저가를 새로 쓰는 중: 1분 단위 값에는 아직 없다
+        snap['indices']['kosdaq'].update({'value': 731.2, 'change': -1.0, 'pct': -0.14})    # 지수 저가(731.2)가 곧 지금 값
+        for bar in snap['intraday']['kosdaq']:
+            bar[1], bar[3] = max(bar[1] - 8.0, 731.5), max(bar[3] - 8.0, 731.5)
+        kosdaq = N.intraday_rows(snap)[1]
+        self.assertEqual(kosdaq['low'], {'value': 731.2, 'pct': -0.14, 'time': '11:40'})
+        self.assertEqual(kosdaq['values'][-1], 731.2)
+
+    def test_drafts_with_the_chart_pass_the_writing_rules(self):
+        for edition, snap, extra in (('noon', noon_snapshot(), {}), ('close', close_snapshot(), {'scan': close_scan(), 'stocks_data': close_stocks_data()})):
+            draft = N.build_draft('2026-12-03', snap, edition=edition, **extra)
+            self.assertEqual(len(draft['intraday']['rows']), 2)
+            with tempfile.TemporaryDirectory() as folder:   # 글 칸이 빈 초안이라 다른 문제는 나오지만, 그래프 자료에는 문제가 없어야 한다
+                B.dump(Path(folder) / 'draft.json', B.strip_private(draft))
+                result = subprocess.run(['node', str(ROOT / 'brief_tools' / 'check.js'), str(Path(folder) / 'draft.json')], capture_output=True, text=True)
+            self.assertIn('문제', result.stdout)
+            self.assertNotIn('장중 흐름', result.stdout + result.stderr, edition)
 
 
 class MarketMap(unittest.TestCase):

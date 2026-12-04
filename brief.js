@@ -32,8 +32,8 @@
   function lines(rows, cls = '') {
     return `<ol class="mb-summary ${cls}">${(rows || []).map(s => `<li>${tag(s.kind)}<span>${esc(s.text)}</span></li>`).join('')}</ol>`;
   }
-  function figureCards(list) {
-    return `<div class="mb-figs">${(list || []).map(f => {
+  function figureCards(list, cls = '') {
+    return `<div class="mb-figs ${cls}">${(list || []).map(f => {
       const dir = L.direction(L.isNumber(f.pct) ? f.pct : f.change);
       const change = [L.isNumber(f.change) ? L.signed(f.change, f.change_unit === 'bp' ? 1 : 2, f.change_unit || '') : '', L.isNumber(f.pct) ? L.signed(f.pct) : ''].filter(Boolean).join(' · ');
       return `<div class="rs-card mb-fig" title="출처: ${esc(f.source)}"><div class="mb-fig-k">${esc(f.name)}${wait(f.status)}</div>
@@ -142,6 +142,36 @@
     if (!Array.isArray(values) || !values.length) return '';
     return `<div class="mb-days" style="grid-template-columns:repeat(${values.length},minmax(0,1fr))">${values.map((v, i) =>
       `<i class="rs-${L.direction(v)}"><small>${esc(days && days[i] ? L.shortDate(days[i]) : '')}</small>${L.isNumber(v) ? L.signed(v, 1, '') : '—'}</i>`).join('')}</div>`;
+  }
+  // 장중 흐름: 개장부터 기준 시각까지 지수의 1분 단위 선. 선은 SVG(가로·세로를 따로 늘림), 글자와 점은 그 위에 %로 얹는다.
+  let flowSeq = 0;
+  function flowCard(r, close) {
+    const c = L.flowChart(r);
+    if (!c) return '';
+    const id = `mbFlow${++flowSeq}`, at = v => (v / 10).toFixed(2) + '%', dir = c.dir === 'down' ? 'down' : 'up';
+    const paint = c.baseY == null ? '' : `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000"><stop class="mb-flow-su" offset="${(c.baseY / 1000).toFixed(4)}"/><stop class="mb-flow-sd" offset="${(c.baseY / 1000).toFixed(4)}"/></linearGradient></defs>`;
+    const svg = `<svg class="mb-flow-svg${c.baseY == null ? ' rs-' + dir : ''}" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${paint}
+      ${c.area ? `<path class="mb-flow-area" d="${c.area}" fill="url(#${id})"/>` : ''}<path class="mb-flow-line" d="${c.line}"${c.baseY == null ? '' : ` style="stroke:url(#${id})"`}/></svg>`;
+    const grid = c.ticks.map(t => `<i class="mb-flow-grid" style="left:${at(t.x)}"></i>`).join('');
+    const base = c.baseY == null ? '' : `<i class="mb-flow-base" style="top:${at(c.baseY)}"></i>${c.baseLabel ? `<span class="mb-flow-basek${c.baseLabel.below ? ' mb-below' : ''}" style="top:${at(c.baseY)};${c.baseLabel.anchor === 'right' ? 'right:0' : 'left:' + at(c.baseLabel.x)}">전일 종가 ${L.number(r.prev)}</span>` : ''}`;
+    // 고가·저가가 맨 끝(기준 시각) 바로 옆이면 끝점과 겹치므로 작은 점은 빼고 글자만 둔다.
+    const mark = (m, point, label, cls) => point ? `${point.x > 965 ? '' : `<i class="mb-flow-dot rs-${L.direction(m.pct)}" style="left:${at(point.x)};top:${at(point.y)}"></i>`}<span class="mb-flow-tag mb-${cls} mb-${point.align}" style="left:${at(point.x)};top:${at(point.y)}">${label} ${L.number(m.value)}</span>` : '';
+    const axis = `<span class="mb-left">${esc(c.from)}</span>${c.ticks.filter(t => t.labeled).map(t => `<span style="left:${at(t.x)}">${esc(t.label)}</span>`).join('')}<span class="mb-right">${esc(c.to)}</span>`;
+    const when = m => m && m.time ? ` · ${esc(m.time)}` : '';
+    const foot = [`시가 ${pct(r.open_pct)}`, `고가 ${pct((r.high || {}).pct)}<small>${when(r.high)}</small>`, `저가 ${pct((r.low || {}).pct)}<small>${when(r.low)}</small>`,
+      c.prevOut ? `전일 종가 ${L.number(r.prev)}<small> · 그래프 ${c.prevOut === 'below' ? '아래' : '위'}쪽 밖</small>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('');
+    const said = `${r.name} ${close ? '하루' : '장중'} 흐름. 전일 종가 ${L.number(r.prev)}, 시가 ${L.number(r.open)}, 고가 ${L.number((r.high || {}).value)}${r.high && r.high.time ? `(${r.high.time})` : ''}, 저가 ${L.number((r.low || {}).value)}${r.low && r.low.time ? `(${r.low.time})` : ''}, ${c.to} ${L.number(r.value)}(${L.signed(r.pct)}).`;
+    return `<div class="rs-card mb-flow"><h3>${esc(r.name)}<b>${L.number(r.value)}</b><span class="rs-${L.direction(r.pct)}">${L.isNumber(r.change) ? L.signed(r.change, 2, '') + ' · ' : ''}${L.signed(r.pct)}</span></h3>
+      <div class="mb-flow-plot" role="img" aria-label="${esc(said)}">${grid}${base}${svg}${mark(r.high, c.high, '고가', 'hi')}${mark(r.low, c.low, '저가', 'lo')}<i class="mb-flow-dot mb-flow-end rs-${dir}" style="left:100%;top:${at(c.end.y)}"></i></div>
+      <div class="mb-flow-axis">${axis}</div><div class="mb-flow-foot">${foot}</div></div>`;
+  }
+  // 핵심 수치: 장중 흐름 그래프가 있는 지수는 그래프 카드가 값·등락을 보여 주므로 작은 카드에서는 뺀다.
+  function krFigures(b, close) {
+    const flow = b.intraday || {}, cards = (flow.rows || []).map(r => ({id: r.id, html: flowCard(r, close)})).filter(c => c.html);
+    if (!cards.length) return figureCards(b.figures);
+    const shown = new Set(cards.map(c => c.id));
+    return `<div class="rs-grid rs-g2 mb-flows-row">${cards.map(c => c.html).join('')}</div>${flow.basis ? `<p class="mb-flow-note">${esc(flow.basis)}</p>` : ''}
+      ${figureCards((b.figures || []).filter(f => !shown.has(f.id)), 'mb-figs-fit')}`;
   }
   function krHero(b, close) {
     const o = b.overnight;
@@ -260,7 +290,7 @@
   }
 
   function noonBody(b) {
-    return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번을 누르면 나옵니다.', figureCards(b.figures))}
+    return `${krHero(b, false)}${panel(1, '오전장 3줄 요약', '', lines(b.summary))}${panel(2, '핵심 수치', '수집 시각의 장중 값입니다. 출처는 맨 아래 12번을 누르면 나옵니다.', krFigures(b, false))}
       ${krMarket(b, 3, false)}${krNews(b, 4, '오전 시장의 핵심 재료', '오전장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.')}
       ${krSectors(b, 5)}<div class="rs-grid rs-g2">${krThemeGroups(b, 6)}${krFlow(b, 7)}</div>${krThemes(b, 8)}${krMovers(b, 9, '오전장 특징주')}${krReports(b, 10)}
       <div class="rs-grid rs-g2">${panel(11, '오후장 관전 포인트', '오전 값에서 정한 기준선과 오후에 확인할 것입니다.', lines(b.afternoon))}${calendarPanel('', '오후·오늘 밤 일정', b)}</div>
@@ -272,7 +302,7 @@
     const no = () => ++n;
     return [
       krHero(b, true), panel(no(), '마감 3줄 요약', '', lines(b.summary)),
-      panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"를 누르면 나옵니다.', figureCards(b.figures)),
+      panel(no(), '핵심 수치', '정규장 종가 기준입니다. 출처는 맨 아래 "기준과 출처"를 누르면 나옵니다.', krFigures(b, true)),
       krMarket(b, no(), true), b.versus ? krVersus(b, no()) : '',
       krNews(b, no(), '오늘 시장의 핵심 재료', '오늘 장을 움직인 것으로 확인된 재료입니다. 사실과 해석을 표시로 구분했습니다.'),
       krSectors(b, no()), `<div class="rs-grid rs-g2">${krThemeGroups(b, no())}${krFlow(b, no())}</div>`, krThemes(b, no()), krMovers(b, no(), '특징주'),

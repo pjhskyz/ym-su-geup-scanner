@@ -1,6 +1,6 @@
 """한국장 브리핑 도구: 오전장 브리핑(noon)과 마감 브리핑(close)을 함께 다룬다.
 
-  collect  (서버용) 네이버 증권 국내 시세에서 지수·종목·수급을 읽어 한 파일로 만든다.
+  collect  (서버용) 네이버 증권 국내 시세에서 지수·종목·수급과 지수의 1분 단위 값(장중 흐름 그래프용)을 읽어 한 파일로 만든다.
            오전장은 noon_quotes.json(noon-quotes.yml), 마감은 close_quotes.json(close-quotes.yml).
            GitHub Actions에서 실행한다. 사람 컴퓨터나 브라우저가 필요 없다.
   plan     오늘 날짜와 수집 파일의 상태를 알려 준다.
@@ -35,6 +35,7 @@ M = 'https://m.stock.naver.com/api/'
 POLL = 'https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI,KOSDAQ,KPI200,FUT'
 FX = 'https://api.stock.naver.com/marketindex/exchange/FX_USDKRW'
 BONDS = 'https://m.stock.naver.com/front-api/marketIndex/bondList?countryCode=KOR'
+MINUTES = 'https://api.stock.naver.com/chart/domestic/index/{code}/minute?startDateTime={day}0800&endDateTime={day}1800'
 SOURCE = '네이버 증권 국내 시세(서버 수집)'
 EOK = 1e8
 
@@ -58,6 +59,9 @@ LIMIT_PCT = 30.5              # 하루 등락이 이보다 크면 권리락·분
 FLOW_BUY = 8                  # 마감: 종목별 순매수 상위
 FLOW_SELL = 5                 # 마감: 종목별 순매도 상위
 DISCLOSURES = 12              # 마감: 공시 제목 최대
+FLOW_MIN_BARS = 15            # 장중 흐름 그래프: 1분 단위 값이 이보다 적으면 그리지 않는다
+FLOW_MAX_GAP = 5              # 장중 흐름 그래프: 1분 단위 값이 이보다 길게(분) 비어 있으면 그리지 않는다
+REGULAR_CLOSE = '15:30'       # 정규장 마감 시각. 분 단위 값이 이보다 한참 뒤까지 있으면(개장이 늦춰진 날) 마지막 값의 시각을 쓴다
 # 거래소가 기계적으로 내는 안내는 공시 목록에서 뺀다.
 DISCLOSURE_NOISE = ('주식선물', '주식옵션', '가격제한폭', '기준가격', '매매거래', '투자주의', '투자경고', '투자위험', '단기과열', '공매도',
                     '변동성완화', '불성실공시', '조회공시', '상장', '수익증권', '증권발행실적', '결산실적공시 예고', '기업설명회')
@@ -112,6 +116,21 @@ def index_row(item, name):
             'open': num(item.get('openPriceRaw')), 'high': num(item.get('highPriceRaw')), 'low': num(item.get('lowPriceRaw')),
             'prev': round(value - change, 2), 'turnover': num(item.get('accumulatedTradingValueRaw')),
             'traded_at': str(item.get('localTradedAt') or ''), 'status': item.get('marketStatus')}
+
+
+def minute_bars(items, report_day, until):
+    """네이버 지수 1분 단위 시세 → [[시:분, 그 1분의 마지막 값, 고가, 저가], …] 시각 순. until(시:분)보다 뒤의 줄,
+    그날 것이 아닌 줄, 숫자가 아닌 줄은 버린다. 시각은 그 1분이 시작한 때다(09:00 줄 = 09:00:00~09:00:59)."""
+    day, rows = report_day.replace('-', ''), {}
+    for item in items if isinstance(items, list) else []:
+        stamp = str(item.get('localDateTime') or '')
+        values = [num(item.get(key)) for key in ('currentPrice', 'highPrice', 'lowPrice')]
+        if len(stamp) != 14 or not stamp.isdigit() or stamp[:8] != day or any(v is None or v <= 0 for v in values):
+            continue
+        clock = f'{stamp[8:10]}:{stamp[10:12]}'
+        if clock <= until:
+            rows[clock] = [clock, *values]
+    return [rows[clock] for clock in sorted(rows)]
 
 
 def internals(data):
@@ -286,13 +305,6 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
     if edition == 'close' and indices['kospi']['status'] != 'CLOSE':
         return {**base, 'status': 'not_closed', 'market_status': indices['kospi']['status']}
 
-    stocks = [stock_row(i, market) for market in ('KOSPI', 'KOSDAQ') for i in paged(fetch, f'{M}stocks/marketValue/{market}', 'stocks')]
-    by_code = {s['code']: s for s in stocks}
-    common = [s for s in stocks if is_common(s)]
-    if len(common) < MIN_STOCKS:
-        raise ConnectionError(f'종목 목록이 부족합니다({len(common)}개).')
-    sector_of = {row[23]: row[1] for row in scan['rows']}
-
     errors = []
     def soft(label, fn, default):
         """없어도 브리핑은 만들 수 있는 자료: 실패하면 적어 두고 넘어간다."""
@@ -301,6 +313,19 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
         except Exception as error:  # noqa: BLE001 — 어떤 실패든 기록만 하고 계속한다
             errors.append(f'{label}: {type(error).__name__} {str(error)[:80]}')
             return default
+
+    # 장중 흐름 그래프용 1분 단위 지수 값. 지수 값과 시각이 어긋나지 않게 지수 바로 다음에 받는다.
+    # 오전장은 수집 시각까지, 마감은 그날 전부(어디까지 쓸지는 초안이 정한다).
+    until = '23:59' if edition == 'close' else traded[11:16]
+    intraday = {key: soft(f'{name} 1분 단위 값', lambda code=code: minute_bars(fetch(MINUTES.format(code=code, day=report_day.replace('-', ''))), report_day, until), [])
+                for key, name, code in (('kospi', '코스피', 'KOSPI'), ('kosdaq', '코스닥', 'KOSDAQ'))}
+
+    stocks = [stock_row(i, market) for market in ('KOSPI', 'KOSDAQ') for i in paged(fetch, f'{M}stocks/marketValue/{market}', 'stocks')]
+    by_code = {s['code']: s for s in stocks}
+    common = [s for s in stocks if is_common(s)]
+    if len(common) < MIN_STOCKS:
+        raise ConnectionError(f'종목 목록이 부족합니다({len(common)}개).')
+    sector_of = {row[23]: row[1] for row in scan['rows']}
 
     def fx():
         info = fetch(FX)['exchangeInfo']
@@ -319,7 +344,7 @@ def build(report_day, getter, scan, themes, now, pause=time.sleep, edition='noon
     movers = mover_rows(stocks, sector_of, edition)
     # 마감 뒤에는 지수 시각이 시간외 거래 시각으로 넘어가므로 정규장 마감 시각으로 적는다.
     snapshot = {**base, 'status': 'ok', 'asof': '15:30' if edition == 'close' else traded[11:16], 'market_status': indices['kospi']['status'],
-                'indices': indices,
+                'indices': indices, 'intraday': intraday,
                 'internals': {key: soft(f'{name} 수급', lambda name=name: internals(fetch(f'{M}index/{name}/integration')), {})
                               for key, name in (('kospi', 'KOSPI'), ('kosdaq', 'KOSDAQ'))},
                 'fx': soft('원/달러', fx, None), 'bonds': soft('국고채', bonds, {}),
@@ -393,6 +418,53 @@ def figures(snap):
             out.append({'id': key, 'name': name, 'value': b['value'], 'digits': 3, 'unit': '%', 'change': b['change_bp'], 'change_unit': 'bp',
                         'note': '전일 대비', 'status': 'verified', 'source': '레피니티브 기준 국고채 금리(네이버 증권)'})
     return out
+
+
+def clock_add(clock, minutes):
+    total = int(clock[:2]) * 60 + int(clock[3:]) + minutes
+    return f'{total // 60:02d}:{total % 60:02d}'
+
+
+def intraday_rows(snap):
+    """장중 흐름 그래프: 개장부터 기준 시각까지 코스피·코스닥의 1분 단위 값.
+    values 는 from 시각부터 1분 간격의 값이다(k번째 값 = from + k분). 첫 값은 시가, 그 뒤는 1분이 끝날 때마다의 값,
+    마지막 값은 기준 시각(to)의 지수 값(핵심 수치와 같은 값)이고, 값이 없는 분은 None 이다.
+    고가·저가는 지수 시세의 값을 쓰고, 그 값이 나온 1분을 분 단위 값에서 찾아 시각으로 적는다(못 찾으면 시각 없이).
+    분 단위 값이 모자라거나 지수의 고가·저가 범위를 벗어나면 그 지수는 뺀다."""
+    close, rows = snap.get('edition') == 'close', []
+    for key in ('kospi', 'kosdaq'):
+        i, bars = snap['indices'][key], (snap.get('intraday') or {}).get(key) or []
+        if not bars or any(i.get(k) is None for k in ('value', 'change', 'pct', 'open', 'high', 'low', 'prev')) or i['prev'] <= 0:
+            continue
+        # 마감: 정규장 마감 뒤 몇 분은 같은 종가가 되풀이되므로 정규장 마감 시각에서 끊는다. 개장이 늦춰진 날은 마지막 값의 시각까지.
+        end = snap['asof'] if not close else REGULAR_CLOSE if bars[-1][0] <= clock_add(REGULAR_CLOSE, 10) else bars[-1][0]
+        bars = [b for b in bars if b[0] <= end]
+        minute = lambda clock: int(clock[:2]) * 60 + int(clock[3:])
+        steps = [minute(b[0]) - minute(a[0]) for a, b in zip(bars, bars[1:])] + [minute(end) - minute(bars[-1][0])] if bars else []
+        if len(bars) < FLOW_MIN_BARS or max(steps) > FLOW_MAX_GAP:   # 중간이나 끝이 비어 있으면 선이 사실과 다르게 이어진다
+            continue
+        start, after = bars[0][0], {clock_add(t, 1): last for t, last, _, _ in bars}   # 09:00 줄의 마지막 값 = 09:01 의 값
+        values = [i['open']] + [after.get(clock_add(start, k)) for k in range(1, minute(end) - minute(start))] + [i['value']]
+        if any(value is not None and not i['low'] - 0.011 <= value <= i['high'] + 0.011 for value in values):
+            continue
+        def mark(value, column):
+            out = {'value': value, 'pct': round((value / i['prev'] - 1) * 100, 2)}
+            when = next((b[0] for b in bars if abs(b[column] - value) <= 0.011), None)
+            if not when and abs(value - i['value']) <= 0.011:   # 방금 찍힌 고가·저가: 1분 단위 값에는 아직 없지만 지금 값이 곧 그 값이다
+                when = end
+            return {**out, 'time': when} if when else out
+        rows.append({'id': key, 'name': i['name'], 'from': start, 'to': end, 'prev': i['prev'], 'value': i['value'], 'change': i['change'], 'pct': i['pct'],
+                     'open': i['open'], 'open_pct': round((i['open'] / i['prev'] - 1) * 100, 2), 'high': mark(i['high'], 2), 'low': mark(i['low'], 3), 'values': values})
+    return rows
+
+
+def flow_hint(row, step=30):
+    """글을 쓸 때 참고할 장중 흐름 요약: 30분마다의 값과 전일 대비 등락률, 고가·저가 시각."""
+    at = lambda clock, value: f'{clock} {value:,.2f}({(value / row["prev"] - 1) * 100:+.2f}%)'
+    points = [(clock_add(row['from'], k), value) for k, value in enumerate(row['values'])]
+    marks = [p for n, p in enumerate(points) if p[1] is not None and (n in (0, len(points) - 1) or int(p[0][3:]) % step == 0)]
+    edge = lambda label, m: f'{label} {m["value"]:,.2f}({m["pct"]:+.2f}%' + (f', {m["time"]}' if m.get('time') else '') + ')'
+    return ' → '.join(at(*p) for p in marks) + f' · {edge("고가", row["high"])} · {edge("저가", row["low"])} · 전일 종가 {row["prev"]:,.2f}'
 
 
 def market_rows(snap):
@@ -613,6 +685,7 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
     hints = snap.get('hints') or {}
     names = {m['code']: m['name'] for side in snap['movers'].values() for m in side}
     market = market_rows({**snap, 'history': hist})
+    flow_chart = intraday_rows(snap)
     basis_price = 'KRX 정규장 종가 기준(스캐너가 16시에 받아 둔 값)' if krx else '수집 시각의 네이버 증권 값'
     min_value, min_cap = int(MOVER_MIN_VALUE[edition] / EOK), int(MOVER_MIN_CAP / EOK)
     draft = {
@@ -622,6 +695,8 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
         'market': {'basis': ('정규장 종가 기준입니다. 투자자별·프로그램 순매수(억 원)는 장 마감 직후 집계이며 최종 확정 전입니다.' if close else
                              f'{asof} 무렵 장중 값입니다. 투자자별·프로그램 순매수는 장중 잠정치(억 원)이며 마감 뒤 값과 다를 수 있습니다.')
                             + ' 상승·하락 종목 수의 괄호는 상한가·하한가입니다.', 'rows': market},
+        'intraday': {'basis': f'개장부터 {"정규장 마감" if close else asof}까지 지수의 1분 단위 값입니다(네이버 증권). 점선은 전일 종가이고, 선은 전일 종가보다 위에 있으면 빨강, 아래에 있으면 파랑입니다. 그래프 아래 줄은 시가·고가·저가의 전일 종가 대비 등락률과 그 값이 나온 시각입니다.',
+                     'rows': flow_chart},
         'news': {'market': []},
         'sectors': {'basis': '맨 위 줄은 스캐너 업종 대분류(10개)의 시가총액 가중 등락률입니다.', 'rows': snap['sectors']},
         'groups': {'basis': (f'세부 업종은 네이버 증권 업종 분류에서 많이 오른 {INDUSTRIES}개와 많이 내린 {INDUSTRIES}개입니다. 등락률은 업종에 속한 보통주의 KRX 종가로 다시 계산한 시가총액 가중 값입니다.' if krx else
@@ -642,7 +717,7 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
         'calendar': list((morning or {}).get('calendar') or []),
         'unverified': [],
         'sources': [
-            {'name': '네이버 증권 국내 시세', 'what': f'지수·종목 {"종가" if close else "장중 시세"}, 등락 종목 수, 투자자별·프로그램 순매수, 업종·테마 분류' + (', 공시 제목' if close else ''), 'url': 'https://m.stock.naver.com/domestic/index/KOSPI'},
+            {'name': '네이버 증권 국내 시세', 'what': f'지수·종목 {"종가" if close else "장중 시세"}' + (', 지수 1분 단위 값(장중 흐름 그래프)' if flow_chart else '') + ', 등락 종목 수, 투자자별·프로그램 순매수, 업종·테마 분류' + (', 공시 제목' if close else ''), 'url': 'https://m.stock.naver.com/domestic/index/KOSPI'},
             {'name': '하나은행 고시 환율(네이버 증권)', 'what': '원/달러', 'url': 'https://m.stock.naver.com/marketindex/exchange/FX_USDKRW'},
             {'name': '국고채 금리(네이버 증권, 레피니티브 기준)', 'what': '국고채 3년·10년', 'url': 'https://m.stock.naver.com/marketindex/bond/KR3YT=RR'},
             {'name': '네이버 증권 리서치', 'what': '오늘 나온 증권사 리포트 제목', 'url': 'https://m.stock.naver.com/research'},
@@ -654,6 +729,13 @@ def build_draft(report_day, snap, morning=None, edition='noon', scan=None, noon=
             '수집 중 실패한 자료': snap.get('errors') or [],
         },
     }
+    if flow_chart:
+        draft['_hints']['지수 장중 흐름(30분 간격, 괄호는 전일 종가 대비)'] = {row['name']: flow_hint(row) for row in flow_chart}
+    else:
+        del draft['intraday']
+    if len(flow_chart) < 2:
+        draft['unverified'].append('지수 장중 흐름 그래프: ' + ('코스피·코스닥 모두' if not flow_chart else '코스닥은' if flow_chart[0]['id'] == 'kospi' else '코스피는')
+                                   + ' 1분 단위 값을 얻지 못해 넣지 않았습니다.')
     if morning and morning.get('title'):
         draft['overnight'] = {'text': morning['title'], 'link': {'tab': 'brief', 'label': '모닝 브리핑 열기'}}
         draft['_hints']['모닝 브리핑 30초 요약'] = [s.get('text') for s in morning.get('summary') or []]
