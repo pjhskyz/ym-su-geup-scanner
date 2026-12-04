@@ -1,0 +1,57 @@
+name: kofia-api-probe (임시)
+on:
+  push:
+    branches: [probe/kofia-api]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: call
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.parse, urllib.request, urllib.error
+          raw = (os.environ.get('DATA_GO_KR_KEY') or '').strip()
+          key = urllib.parse.unquote(raw) if '%' in raw else raw
+          print('key present', bool(key), 'len', len(key))
+          def scrub(text):
+              for k in {raw, key, urllib.parse.quote(key, safe=''), urllib.parse.quote_plus(key)}:
+                  if k: text = text.replace(k, '***')
+              return text
+          BASE = 'https://apis.data.go.kr/1160100/service/GetKofiaStatisticsInfoService/'
+          def call(op, **params):
+              q = urllib.parse.urlencode({'serviceKey': key, 'resultType': 'json', **params})
+              try:
+                  with urllib.request.urlopen(BASE + op + '?' + q, timeout=40) as r:
+                      return r.status, r.read().decode('utf-8', 'replace')
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode('utf-8', 'replace')[:600]
+              except Exception as e:
+                  return 0, type(e).__name__ + ' ' + str(getattr(e, 'reason', ''))[:120]
+          def items(body):
+              try: d = json.loads(body)
+              except Exception: return None, None
+              b = (d.get('response') or {}).get('body') or {}
+              it = ((b.get('items') or {}).get('item')) or []
+              return (it if isinstance(it, list) else [it]), b.get('totalCount')
+          ops = ['getGrantingOfCreditBalanceInfo', 'getSecuritiesMarketTotalCapitalInfo']
+          for op in ops:
+              code, body = call(op, numOfRows=3, pageNo=1)
+              print('OP', op, code, scrub(body)[:900].replace('\n', ' '))
+          for op in ops:
+              code, body = call(op, numOfRows=40, pageNo=1, beginBasDt='20261118', endBasDt='20261205')
+              it, total = items(body)
+              print('RANGE', op, code, 'total', total, 'n', len(it) if it else None)
+              if it:
+                  print('FIELDS', op, json.dumps(sorted(it[0].keys())))
+                  print('ROWS_' + op, json.dumps(it, ensure_ascii=False))
+              code, body = call(op, numOfRows=1, pageNo=1, beginBasDt='20231101', endBasDt='20261205')
+              print('SPAN', op, code, 'total', items(body)[1])
+              code, body = call(op, numOfRows=1, pageNo=1)
+              it, total = items(body)
+              print('ALL', op, code, 'total', total, 'first', json.dumps(it[:1], ensure_ascii=False) if it else scrub(body)[:300])
+          PY
