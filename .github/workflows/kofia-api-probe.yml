@@ -38,20 +38,15 @@ jobs:
               b = (d.get('response') or {}).get('body') or {}
               it = ((b.get('items') or {}).get('item')) or []
               return (it if isinstance(it, list) else [it]), b.get('totalCount')
-          ops = ['getGrantingOfCreditBalanceInfo', 'getSecuritiesMarketTotalCapitalInfo']
-          for op in ops:
-              code, body = call(op, numOfRows=3, pageNo=1)
-              print('OP', op, code, scrub(body)[:900].replace('\n', ' '))
-          for op in ops:
-              code, body = call(op, numOfRows=40, pageNo=1, beginBasDt='20261118', endBasDt='20261205')
-              it, total = items(body)
-              print('RANGE', op, code, 'total', total, 'n', len(it) if it else None)
-              if it:
-                  print('FIELDS', op, json.dumps(sorted(it[0].keys())))
-                  print('ROWS_' + op, json.dumps(it, ensure_ascii=False))
-              code, body = call(op, numOfRows=1, pageNo=1, beginBasDt='20231101', endBasDt='20261205')
-              print('SPAN', op, code, 'total', items(body)[1])
-              code, body = call(op, numOfRows=1, pageNo=1)
-              it, total = items(body)
-              print('ALL', op, code, 'total', total, 'first', json.dumps(it[:1], ensure_ascii=False) if it else scrub(body)[:300])
+          for op, fields in (('getSecuritiesMarketTotalCapitalInfo', ['invrDpsgAmt']), ('getGrantingOfCreditBalanceInfo', ['crdTrFingWhl', 'crdTrFingScrs', 'crdTrFingKosdaq'])):
+              out, page = [], 1
+              while page <= 5:
+                  code, body = call(op, numOfRows=1000, pageNo=page, beginBasDt='20231020', endBasDt='20261205')
+                  it, total = items(body)
+                  print('PAGE', op, page, code, 'total', total, 'n', len(it) if it else None, '' if it else scrub(body)[:200])
+                  if not it: break
+                  out += [[r['basDt']] + [r.get(f) for f in fields] for r in it]
+                  if len(out) >= int(total or 0): break
+                  page += 1
+              print('FULL_' + op, json.dumps(out))
           PY
