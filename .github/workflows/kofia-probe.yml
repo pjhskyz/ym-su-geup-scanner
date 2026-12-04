@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: reach
         run: |
+          mkdir -p probe
           {
             echo "runner ip: $(curl -s -m 10 https://api.ipify.org || echo ?)"
             echo "--- dns"; getent hosts freesis.kofia.or.kr || echo "dns fail"
