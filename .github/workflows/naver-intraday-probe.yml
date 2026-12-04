@@ -1,0 +1,52 @@
+name: naver intraday probe (temp)
+on:
+  push:
+    branches: ['probe/kofia-api']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: probe
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.error
+          from datetime import datetime, timezone, timedelta
+          now = datetime.now(timezone(timedelta(hours=9)))
+          d = now.strftime('%Y%m%d')
+          print('now', now.isoformat())
+          A = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+          urls = [
+            f'https://api.stock.naver.com/chart/domestic/index/KOSPI/minute?startDateTime={d}0900&endDateTime={d}1535',
+            f'https://api.stock.naver.com/chart/domestic/index/KOSDAQ/minute?startDateTime={d}0900&endDateTime={d}1535',
+            f'https://api.stock.naver.com/chart/domestic/index/KOSPI/minute5?startDateTime={d}0900&endDateTime={d}1535',
+            'https://api.stock.naver.com/chart/domestic/index/KOSPI?periodType=day',
+            'https://api.stock.naver.com/chart/domestic/index/KOSPI/day?startDateTime=' + d + '0000&endDateTime=' + d + '2359',
+            'https://m.stock.naver.com/api/index/KOSPI/chart?periodType=day',
+            'https://m.stock.naver.com/front-api/chart/pricesByPeriod?reutersCode=KOSPI&category=index&chartInfoType=item&scriptChartType=day',
+            'https://fchart.stock.naver.com/sise.nhn?symbol=KOSPI&timeframe=minute&count=420&requestType=0',
+            f'https://api.finance.naver.com/siseJson.naver?symbol=KOSPI&requestType=1&startTime={d}&endTime={d}&timeframe=minute',
+            f'https://fchart.stock.naver.com/siseJson.nhn?symbol=KOSPI&requestType=1&startTime={d}&endTime={d}&timeframe=minute',
+            f'https://finance.naver.com/sise/sise_index_time.naver?code=KOSPI&thistime={d}153000&page=1',
+            'https://polling.finance.naver.com/api/realtime/domestic/index/KOSPI',
+          ]
+          for u in urls:
+              print('=' * 100); print(u)
+              try:
+                  r = urllib.request.Request(u, headers={'User-Agent': A, 'Accept': '*/*', 'Referer': 'https://m.stock.naver.com/'})
+                  with urllib.request.urlopen(r, timeout=20) as f:
+                      raw = f.read()
+                      ct = f.headers.get('Content-Type')
+                  try: t = raw.decode('utf-8')
+                  except UnicodeDecodeError: t = raw.decode('euc-kr', 'replace')
+                  print('OK', len(raw), ct)
+                  print(t[:900].replace('\n', ' '))
+                  print('...TAIL...'); print(t[-500:].replace('\n', ' '))
+              except urllib.error.HTTPError as e:
+                  print('HTTP', e.code, e.read()[:300])
+              except Exception as e:
+                  print('ERR', type(e).__name__, str(e)[:200])
+          PY
