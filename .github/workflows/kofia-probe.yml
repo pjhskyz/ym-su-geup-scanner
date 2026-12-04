@@ -1,0 +1,44 @@
+name: kofia-probe (임시)
+on:
+  push:
+    branches: [probe/kofia]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: reach
+        run: |
+          {
+            echo "runner ip: $(curl -s -m 10 https://api.ipify.org || echo ?)"
+            echo "--- dns"; getent hosts freesis.kofia.or.kr || echo "dns fail"
+            for u in https://freesis.kofia.or.kr/ http://freesis.kofia.or.kr/ https://www.kofia.or.kr/ https://finance.naver.com/sise/sise_deposit.naver; do
+              for i in 1 2; do
+                echo "--- $u try $i"
+                curl -sS -m 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" -o /tmp/out.bin -w 'http %{http_code} connect %{time_connect}s total %{time_total}s ip %{remote_ip} bytes %{size_download}\n' "$u" 2>&1 | tail -2
+              done
+            done
+            echo "--- naver deposit rows"
+            curl -sS -m 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" "https://finance.naver.com/sise/sise_deposit.naver" | iconv -f euc-kr -t utf-8 -c | python3 -c "
+          import re,sys
+          h=sys.stdin.read()
+          heads=re.findall(r'<th[^>]*>(.*?)</th>',h,re.S)
+          print('heads',[re.sub(r'<[^>]+>|\s+','',x) for x in heads][:14])
+          rows=re.findall(r'<tr[^>]*>\s*((?:<td[^>]*>.*?</td>\s*)+)</tr>',h,re.S)
+          n=0
+          for r in rows:
+              cells=[re.sub(r'<[^>]+>|\s+','',c) for c in re.findall(r'<td[^>]*>(.*?)</td>',r,re.S)]
+              if cells and re.match(r'\d\d\.\d\d\.\d\d',cells[0]): print(cells); n+=1
+              if n>=6: break
+          print('pages', sorted(set(re.findall(r'sise_deposit\.naver\?page=(\d+)',h)),key=int)[-3:])
+          "
+          } > probe/log.txt 2>&1 || true
+          cat probe/log.txt
+      - name: keep
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -f probe/ && git commit -q -m "probe result" && git push -q origin "HEAD:${GITHUB_REF_NAME}" || true
