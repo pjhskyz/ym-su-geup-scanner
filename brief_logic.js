@@ -85,6 +85,65 @@
     else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => { if (!skip.has(k)) texts(v, out, skip); });
     return out;
   }
+  // ---- 장중 흐름 그래프(한국장 브리핑): 자료 → 그릴 좌표. 가로·세로 모두 0~1000 이고 세로는 위가 0 이다. ----
+  // 전일 종가를 넣으면 선이 그림 높이의 1/3 보다 납작해지는 날은 기준선(전일 종가)을 빼고 선만 그린다.
+  // label·labelHeight: 기준선 이름표가 차지하는 자리(좁은 화면 기준으로 넉넉하게 잡은 값)
+  const FLOW = {pad: 0.16, zoom: 3, tickMargin: 0.12, wide: 240, label: 360, labelHeight: 100};
+  const minuteOf = clock => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+  const clockOf = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const round1 = value => Math.round(value * 10) / 10;
+  function flowChart(row) {
+    const series = row && Array.isArray(row.values) ? row.values : [];
+    if (series.length < 2 || !TIME.test(String(row.from || '')) || !isNumber(row.prev) || row.prev <= 0 || !isNumber(series[0]) || !isNumber(series[series.length - 1])) return null;
+    // values[k] 는 from + k분의 값. 값이 없는 분(null)은 건너뛰고 앞뒤를 잇는다.
+    const t0 = minuteOf(row.from), t1 = t0 + series.length - 1;
+    const points = series.map((value, k) => [t0 + k, value]).filter(p => isNumber(p[1])), last = points[points.length - 1];
+    const markValue = m => m && isNumber(m.value) ? [m.value] : [];
+    const values = points.map(p => p[1]);
+    const high = Math.max(...values, ...markValue(row.high)), low = Math.min(...values, ...markValue(row.low));
+    const span = Math.max(high - low, high * 0.0005);
+    const based = Math.max(high, row.prev) - Math.min(low, row.prev) <= span * FLOW.zoom;
+    const top = based ? Math.max(high, row.prev) : high, range = Math.max(top - (based ? Math.min(low, row.prev) : low), span);
+    const x = minutes => round1(Math.min(1, Math.max(0, (minutes - t0) / (t1 - t0))) * 1000);
+    const y = value => round1((FLOW.pad + (1 - 2 * FLOW.pad) * (top - value) / range) * 1000);
+    const xy = points.map(p => [x(p[0]), y(p[1])]);
+    const line = xy.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
+    const baseY = based ? y(row.prev) : null;
+    // 고가·저가 표시: 시각을 아는 것만. 그 1분의 가운데에 찍는다.
+    const mark = m => m && isNumber(m.value) && TIME.test(String(m.time || '')) && minuteOf(m.time) >= t0 && minuteOf(m.time) <= t1
+      ? (px => ({x: px, y: y(m.value), align: px < 130 ? 'left' : px > 870 ? 'right' : 'center'}))(x(minuteOf(m.time) + 0.5)) : null;
+    // 시간 눈금: 정시마다 세로선. 글자는 양 끝 글자와 겹치지 않는 것만, 하루 전체처럼 길면 두 시간마다.
+    const ticks = [];
+    for (let t = Math.ceil((t0 + 1) / 60) * 60; t < t1; t += 60) {
+      const at = (t - t0) / (t1 - t0);
+      const sparse = t1 - t0 > FLOW.wide && (t - Math.ceil(t0 / 60) * 60) % 120 !== 0;
+      ticks.push({x: x(t), label: clockOf(t), labeled: at >= FLOW.tickMargin && at <= 1 - FLOW.tickMargin && !sparse});
+    }
+    const marks = {high: mark(row.high), low: mark(row.low)};
+    // 기준선 이름표("전일 종가 …"): 기준선 바로 위나 아래에서, 선과 고가·저가 글자를 가장 덜 가리는 자리에 둔다(비슷하면 양 끝이 먼저).
+    let baseLabel = null;
+    if (based) {
+      const W = FLOW.label, H = FLOW.labelHeight, hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+      const tags = [[marks.high, -1], [marks.low, 1]].filter(([m]) => m).map(([m, side]) => {
+        const x0 = m.align === 'left' ? m.x : m.align === 'right' ? m.x - W : m.x - W / 2;
+        return {x0, x1: x0 + W, y0: side < 0 ? m.y - H - 60 : m.y + 40, y1: side < 0 ? m.y - 40 : m.y + H + 60};
+      });
+      const spots = [];
+      for (let x0 = 0; x0 <= 1000 - W; x0 += 40) [true, false].forEach(below => {
+        const box = {x0, x1: x0 + W, y0: below ? baseY : baseY - H, y1: below ? baseY + H : baseY};
+        if (box.y0 < 0 || box.y1 > 1000) return;
+        const covered = xy.filter(p => p[0] >= box.x0 && p[0] <= box.x1 && p[1] >= box.y0 - 15 && p[1] <= box.y1 + 15).length;
+        spots.push({x: x0, below, cost: covered + (tags.some(tag => hit(tag, box)) ? 10000 : 0), edge: Math.min(x0, 1000 - W - x0)});
+      });
+      const best = spots.sort((a, b) => a.cost - b.cost || a.edge - b.edge || a.x - b.x)[0];
+      // 오른쪽 끝에 붙는 자리는 오른쪽 맞춤으로 둔다(글자가 그림 밖으로 나가지 않게).
+      baseLabel = best ? {x: best.x + W >= 1000 ? 1000 : best.x, anchor: best.x + W >= 1000 ? 'right' : 'left', below: best.below} : null;
+    }
+    return {from: row.from, to: clockOf(t1), line, area: based ? `${line}L1000 ${baseY}L0 ${baseY}Z` : '', baseY, baseLabel,
+      prevOut: based ? '' : row.prev < low ? 'below' : 'above', end: {x: 1000, y: xy[xy.length - 1][1]}, dir: direction(last[1] - row.prev),
+      high: marks.high, low: marks.low, ticks};
+  }
+
   // ---- 두 브리핑이 함께 쓰는 검사 조각 ----
   function checkKinded(item, where, add) {
     if (!item || !isText(item.text)) add(`${where}: 문장이 비어 있습니다.`);
@@ -133,6 +192,34 @@
     if (!httpLink(map.link)) add('미국 증시 맵: 원본 링크 주소가 맞지 않습니다.');
     if (map.trade_date !== brief.us_trade_date) add('미국 증시 맵: 지도의 거래일이 미국 거래일과 다릅니다.');
     if (!(isNumber(map.width) && isNumber(map.height) && map.width >= 600 && map.height >= 300)) add('미국 증시 맵: 그림 크기가 없습니다.');
+  }
+
+  // 장중 흐름 그래프(한국장 브리핑): 1분 단위 지수 값을 얻은 날에만 들어 있다. 있으면 시각 순서와 값이 시장 내부의 지수 값과 맞아야 한다.
+  function checkIntraday(brief, market, add, noon) {
+    const block = brief.intraday;
+    if (block == null) return;
+    const rows = rowsOf(block, 'rows');
+    if (typeof block !== 'object' || !rows.length) return add('장중 흐름: 자료 형식이 맞지 않습니다.');
+    rows.forEach(r => {
+      const where = `장중 흐름 ${r && r.name || ''}`, m = market.find(x => r && x.id === r.id);
+      if (!m) return add(`${where}: 시장 내부에 없는 지수입니다.`);
+      if (![r.prev, r.open, r.value, r.pct].every(isNumber) || r.prev <= 0) return add(`${where}: 전일 종가·시가·지수 값이 없습니다.`);
+      if (r.value !== m.value || r.pct !== m.pct || r.prev !== m.prev || r.open !== m.open) add(`${where}: 값이 시장 내부의 지수 값과 다릅니다.`);
+      const series = Array.isArray(r.values) ? r.values : [], values = series.filter(v => v !== null);
+      if (!TIME.test(String(r.from || '')) || !TIME.test(String(r.to || ''))) return add(`${where}: 시작·끝 시각이 없습니다.`);
+      if (!values.every(v => isNumber(v) && v > 0)) return add(`${where}: 숫자가 아닌 값이 있습니다.`);
+      if (values.length < 10 || values.length < series.length * 0.9) return add(`${where}: 1분 단위 값이 너무 적거나 빈 곳이 많습니다.`);
+      if (minuteOf(r.from) + series.length - 1 !== minuteOf(r.to)) add(`${where}: 값의 개수가 시작·끝 시각과 맞지 않습니다.`);
+      if (series[0] !== r.open) add(`${where}: 첫 값이 시가와 다릅니다.`);
+      if (series[series.length - 1] !== r.value) add(`${where}: 마지막 값이 지수 값과 다릅니다.`);
+      if (noon && r.to !== brief.asof) add(`${where}: 끝 시각이 기준 시각과 다릅니다.`);
+      [['high', '고가'], ['low', '저가']].forEach(([key, label]) => {
+        const mark = r[key];
+        if (!mark || !isNumber(mark.value) || mark.value !== m[key]) add(`${where}: ${label}가 시장 내부의 값과 다릅니다.`);
+        else if (mark.time != null && !(TIME.test(String(mark.time)) && mark.time >= r.from && mark.time <= r.to)) add(`${where}: ${label} 시각이 그래프 범위 밖입니다.`);
+      });
+      if (r.high && r.low && (Math.max(...values) > r.high.value + 0.011 || Math.min(...values) < r.low.value - 0.011)) add(`${where}: 선이 고가·저가 범위를 벗어납니다.`);
+    });
   }
 
   // ---- 모닝 브리핑 ----
@@ -220,6 +307,7 @@
     const market = rowsOf(brief.market, 'rows');
     if (!market.length) add('시장 내부(지수별 등락·수급) 자료가 없습니다.');
     market.forEach(m => { if (!isText(m.name) || !isNumber(m.value) || !isNumber(m.pct)) add(`시장 내부 ${m.name || ''}: 지수 값이나 등락률이 없습니다.`); });
+    checkIntraday(brief, market, add, spec === KOREA.noon);
 
     const news = rowsOf(brief.news, 'market');
     if (!news.length) add('핵심 재료가 없습니다(확인한 것이 없으면 그렇게 적은 항목을 하나 둡니다).');
@@ -273,6 +361,6 @@
   return {
     KINDS, STATUSES, BASES, MAX_MOVERS, SUMMARY_LINES,
     isNumber, isDate, signed, direction, number, eok, amount, dateLabel, shortDate,
-    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, validate, validateNoon, validateClose,
+    kindLabel, statusLabel, basisLabel, barWidth, maxAbs, sortIndex, pick, httpLink, flowChart, validate, validateNoon, validateClose,
   };
 });

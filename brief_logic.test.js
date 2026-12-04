@@ -330,3 +330,153 @@ test('미국 증시 맵: 올리기 전 검사는 그림 파일이 실제로 있�
   assert.deepEqual(mapFile(withMap(), root), []);
   fs.rmSync(root, {recursive: true});
 });
+
+// ---- 한국장 브리핑: 지수 장중 흐름 그래프 ----
+// 09:00부터 1분 간격으로 값을 주면 그래프 자료 한 줄을 만든다(시각을 주지 않은 고가·저가는 값만).
+const flowRow = (values, prev, extra = {}) => {
+  const known = values.filter(v => v !== null), last = known[known.length - 1], end = 9 * 60 + values.length - 1;
+  return {id: 'kospi', name: '코스피', from: '09:00', to: `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`, prev,
+    value: last, pct: Math.round((last / prev - 1) * 10000) / 100, open: values[0], high: {value: Math.max(...known)}, low: {value: Math.min(...known)}, values, ...extra};
+};
+const ramp = (count, from, to) => Array.from({length: count}, (_, k) => Math.round((from + (to - from) * k / (count - 1)) * 100) / 100);
+const coords = line => line.slice(1).split('L').map(p => p.split(' ').map(Number));
+
+test('장중 흐름: 선은 왼쪽 끝(개장)에서 오른쪽 끝(기준 시각)까지, 높은 값이 위로 간다', () => {
+  const c = L.flowChart(flowRow([...ramp(91, 101, 104), ...ramp(90, 103.9, 99)], 100));   // 09:00~12:00, 오르다가 전일 종가 아래로
+  assert.equal(c.from, '09:00');
+  assert.equal(c.to, '12:00');
+  const xy = coords(c.line);
+  assert.equal(xy.length, 181);
+  assert.deepEqual([xy[0][0], xy[180][0]], [0, 1000]);
+  assert.ok(xy.every(p => p[1] >= 160 - 0.1 && p[1] <= 840 + 0.1));           // 위아래에 글자 자리를 남긴다
+  assert.equal(Math.min(...xy.map(p => p[1])), 160);                          // 가장 높은 값이 맨 위
+  assert.equal(xy[180][1], 840);                                              // 가장 낮은 값(마지막)이 맨 아래
+  assert.ok(c.baseY > xy[0][1] && c.baseY < xy[180][1]);                      // 전일 종가는 시가보다 아래, 마지막 값보다 위
+  assert.equal(c.baseY, 704);                                                 // 160 + 680 × (104 − 100) ÷ 5
+  assert.equal(c.area, `${c.line}L1000 704L0 704Z`);
+  assert.deepEqual(c.end, {x: 1000, y: 840});
+  assert.equal(c.dir, 'down');
+  assert.equal(c.prevOut, '');
+  assert.equal(L.flowChart(flowRow(ramp(60, 100, 101), 100)).dir, 'up');
+});
+
+test('장중 흐름: 전일 종가가 너무 멀면 기준선을 빼고 어느 쪽 밖인지 알려 준다', () => {
+  const up = L.flowChart(flowRow(ramp(120, 110, 111), 100));                  // 10% 뛰어 시작해 1% 범위에서만 움직인 날
+  assert.equal(up.baseY, null);
+  assert.equal(up.baseLabel, null);
+  assert.equal(up.area, '');
+  assert.equal(up.prevOut, 'below');
+  assert.equal(up.dir, 'up');
+  assert.deepEqual(coords(up.line)[0], [0, 840]);                             // 기준선이 없으면 선이 높이를 다 쓴다
+  assert.equal(L.flowChart(flowRow(ramp(120, 90, 89), 100)).prevOut, 'above');
+  // 범위의 3배까지는 기준선을 그린다
+  assert.notEqual(L.flowChart(flowRow(ramp(120, 102, 103), 100)).baseY, null);
+  assert.equal(L.flowChart(flowRow(ramp(120, 102.1, 103.1), 100)).baseY, null);
+});
+
+test('장중 흐름: 시간 눈금은 정시마다, 글자는 양 끝과 겹치지 않는 것만', () => {
+  const noon = L.flowChart(flowRow(ramp(162, 100, 101), 100));               // 09:00~11:41
+  assert.equal(noon.to, '11:41');
+  assert.deepEqual(noon.ticks, [{x: 372.7, label: '10:00', labeled: true}, {x: 745.3, label: '11:00', labeled: true}]);
+  const day = L.flowChart(flowRow(ramp(391, 100, 101), 100));                // 09:00~15:30
+  assert.equal(day.to, '15:30');
+  assert.deepEqual(day.ticks.map(t => t.label), ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00']);
+  assert.deepEqual(day.ticks.filter(t => t.labeled).map(t => t.label), ['11:00', '13:00']);   // 길면 두 시간마다, 15:00 은 끝 글자와 겹쳐 뺀다
+  const late = L.flowChart(flowRow(ramp(391, 100, 101), 100, {from: '10:00', to: '16:30'}));  // 한 시간 늦게 연 날
+  assert.deepEqual([late.from, late.to], ['10:00', '16:30']);
+  assert.deepEqual(late.ticks.filter(t => t.labeled).map(t => t.label), ['12:00', '14:00']);
+  assert.deepEqual(L.flowChart(flowRow(ramp(50, 100, 101), 100)).ticks, []);                  // 09:49 에 끝나면 정시가 없다
+});
+
+test('장중 흐름: 고가·저가 점은 시각을 아는 것만, 가장자리에서는 글자를 안쪽으로 붙인다', () => {
+  const values = [...ramp(91, 101, 104), ...ramp(90, 103.9, 99)];
+  const c = L.flowChart(flowRow(values, 100, {high: {value: 104.2, time: '10:30'}, low: {value: 98.9, time: '11:59'}}));
+  assert.deepEqual(c.high, {x: 502.8, y: 160, align: 'center'});              // 10:30 의 1분 가운데, 고가가 맨 위
+  assert.deepEqual(c.low, {x: 997.2, y: 840, align: 'right'});
+  const early = L.flowChart(flowRow(values, 100, {high: {value: 104.2, time: '09:03'}, low: {value: 98.9}}));
+  assert.equal(early.high.align, 'left');
+  assert.equal(early.low, null);                                              // 시각이 없으면 점을 찍지 않는다
+  assert.equal(L.flowChart(flowRow(values, 100, {high: {value: 104.2, time: '13:00'}})).high, null);   // 그래프 범위 밖 시각
+});
+
+test('장중 흐름: 전일 종가 이름표는 선과 고가·저가 글자를 피해 놓는다', () => {
+  const above = L.flowChart(flowRow(ramp(181, 100.5, 103), 100));            // 하루 내내 전일 종가 위
+  assert.deepEqual(above.baseLabel, {x: 0, anchor: 'left', below: true});    // 선이 없는 아래쪽, 왼쪽 끝
+  const below = L.flowChart(flowRow(ramp(181, 99.5, 97), 100));              // 하루 내내 아래
+  assert.equal(below.baseLabel.below, false);
+  const fading = L.flowChart(flowRow([...ramp(120, 100.1, 103), ...ramp(61, 103, 101.5)], 100));   // 전일 종가 근처에서 출발해 위에서 끝남
+  assert.equal(fading.baseLabel.below, true);
+  const low = L.flowChart(flowRow(ramp(181, 100.02, 103), 100, {low: {value: 100.01, time: '09:00'}}));   // 저가 글자가 왼쪽 아래를 차지
+  assert.ok(low.baseLabel.x >= 360 || low.baseLabel.anchor === 'right');
+});
+
+test('장중 흐름: 빈 분은 건너뛰어 잇고, 그릴 수 없는 자료는 그리지 않는다', () => {
+  const values = ramp(61, 100, 103);
+  values[10] = null; values[11] = null;
+  const c = L.flowChart(flowRow(values, 100));
+  assert.equal(coords(c.line).length, 59);
+  assert.equal(c.to, '10:00');
+  assert.equal(L.flowChart(null), null);
+  assert.equal(L.flowChart({}), null);
+  assert.equal(L.flowChart(flowRow([100], 100)), null);
+  assert.equal(L.flowChart(flowRow(ramp(61, 100, 103), 0)), null);
+  assert.equal(L.flowChart({...flowRow(ramp(61, 100, 103), 100), from: '9시'}), null);
+  assert.equal(L.flowChart(flowRow([null, 100, 101], 100)), null);            // 시가가 없다
+  const flat = L.flowChart(flowRow(ramp(61, 100, 100), 100));                 // 전혀 움직이지 않은 선도 그려진다
+  assert.ok(coords(flat.line).every(p => Number.isFinite(p[0]) && Number.isFinite(p[1])));
+});
+
+test('장중 흐름: 견본 두 개의 그래프 자료는 시장 내부의 값과 맞는다', () => {
+  [[noonSample(), '15:08', 369], [closeSample(), '15:30', 391]].forEach(([brief, to, count]) => {
+    const rows = brief.intraday.rows;
+    assert.deepEqual(rows.map(r => r.id), ['kospi', 'kosdaq']);
+    rows.forEach((r, i) => {
+      const m = brief.market.rows[i], c = L.flowChart(r);
+      assert.deepEqual([r.from, r.to, r.values.length], ['09:00', to, count]);
+      assert.deepEqual([r.values[0], r.values[count - 1], r.prev, r.high.value, r.low.value], [m.open, m.value, m.prev, m.high, m.low]);
+      assert.ok(Math.max(...r.values) <= m.high && Math.min(...r.values) >= m.low);
+      assert.deepEqual([c.from, c.to, c.dir, c.prevOut], ['09:00', to, 'up', '']);
+      assert.ok(c.high && c.low && c.baseLabel);
+    });
+    assert.deepEqual(rows[0].high, {value: 5548.02, pct: 3.72, time: '13:56'});   // 12/3 코스피 고가는 13:56
+  });
+});
+
+test('장중 흐름: 없어도 되고, 있으면 시각과 값이 서로 맞아야 한다', () => {
+  const without = noonSample();
+  delete without.intraday;
+  assert.deepEqual(L.validateNoon(without), []);
+  assert.deepEqual(checkBrief(without, themesFile()), []);
+  const broken = (change, make = noonSample, validate = L.validateNoon) => { const b = make(); change(b.intraday.rows[0], b); return validate(b).join('\n'); };
+  assert.match(broken((r, b) => { b.intraday = {rows: []}; }), /장중 흐름: 자료 형식/);
+  assert.match(broken(r => { r.id = 'nikkei'; }), /시장 내부에 없는 지수/);
+  assert.match(broken(r => { r.prev = 0; }), /전일 종가·시가·지수 값이 없습니다/);
+  assert.match(broken(r => { r.value += 1; }), /시장 내부의 지수 값과 다릅니다/);
+  assert.match(broken(r => { r.values = r.values.slice(0, 5); }), /너무 적거나 빈 곳이 많습니다/);
+  assert.match(broken(r => { r.values.fill(null, 10, 80); }), /너무 적거나 빈 곳이 많습니다/);
+  assert.match(broken(r => { r.values[7] = '5400'; }), /숫자가 아닌 값/);
+  assert.match(broken(r => { r.values[7] = -1; }), /숫자가 아닌 값/);
+  assert.match(broken(r => { r.from = '9시'; }), /시작·끝 시각이 없습니다/);
+  assert.match(broken(r => { r.values.pop(); }), /값의 개수가 시작·끝 시각과 맞지 않습니다/);
+  assert.match(broken(r => { r.values[0] += 1; }), /첫 값이 시가와 다릅니다/);
+  assert.match(broken(r => { r.values[r.values.length - 1] -= 1; }), /마지막 값이 지수 값과 다릅니다/);
+  assert.match(broken((r, b) => { b.asof = '15:09'; }), /끝 시각이 기준 시각과 다릅니다/);
+  assert.match(broken(r => { r.high.value += 1; }), /고가가 시장 내부의 값과 다릅니다/);
+  assert.match(broken(r => { delete r.low; }), /저가가 시장 내부의 값과 다릅니다/);
+  assert.match(broken(r => { r.high.time = '15:20'; }), /고가 시각이 그래프 범위 밖/);
+  assert.match(broken(r => { r.values[100] = r.high.value + 1; }), /선이 고가·저가 범위를 벗어납니다/);
+  // 마감은 정규장 마감 시각까지라 기준 시각과 견주지 않는다. 그 밖의 검사는 같다.
+  assert.deepEqual(L.validateClose(closeSample()), []);
+  assert.match(broken(r => { r.values[0] += 1; }, closeSample, L.validateClose), /첫 값이 시가와 다릅니다/);
+  // 시각 없이 값만 있는 고가·저가는 괜찮다(그 값이 찍힌 1분을 찾지 못한 날).
+  assert.equal(broken(r => { delete r.high.time; delete r.low.time; }), '');
+});
+
+test('장중 흐름: 괄호에 적는 등락률이 전일 종가와 어긋나면 올리기 전 검사에 걸린다', () => {
+  const broken = change => { const b = noonSample(); change(b.intraday.rows[0]); return checkBrief(b, themesFile()).join('\n'); };
+  assert.equal(broken(() => {}), '');
+  assert.match(broken(r => { r.high.pct += 0.1; }), /장중 흐름 코스피: 고가 등락률이 맞지 않습니다/);
+  assert.match(broken(r => { r.low.pct = -r.low.pct; }), /저가 등락률/);
+  assert.match(broken(r => { r.open_pct += 0.05; }), /시가 등락률/);
+  assert.match(broken(r => { r.change += 0.5; }), /등락이 전일 종가와 맞지 않습니다/);
+});
