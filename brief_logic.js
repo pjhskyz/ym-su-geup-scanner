@@ -88,7 +88,7 @@
   // ---- 장중 흐름 그래프(한국장 브리핑): 자료 → 그릴 좌표. 가로·세로 모두 0~1000 이고 세로는 위가 0 이다. ----
   // 전일 종가를 넣으면 선이 그림 높이의 1/3 보다 납작해지는 날은 기준선(전일 종가)을 빼고 선만 그린다.
   // label·labelHeight: 기준선 이름표가 차지하는 자리(좁은 화면 기준으로 넉넉하게 잡은 값)
-  const FLOW = {pad: 0.16, zoom: 3, tickMargin: 0.12, wide: 240, label: 360, labelHeight: 100};
+  const FLOW = {pad: 0.16, zoom: 3, tickMargin: 0.2, wide: 240, label: 360, labelHeight: 100};
   const minuteOf = clock => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
   const clockOf = minutes => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   const round1 = value => Math.round(value * 10) / 10;

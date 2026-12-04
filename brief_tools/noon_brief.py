@@ -450,6 +450,8 @@ def intraday_rows(snap):
         def mark(value, column):
             out = {'value': value, 'pct': round((value / i['prev'] - 1) * 100, 2)}
             when = next((b[0] for b in bars if abs(b[column] - value) <= 0.011), None)
+            if not when and abs(value - i['value']) <= 0.011:   # 방금 찍힌 고가·저가: 1분 단위 값에는 아직 없지만 지금 값이 곧 그 값이다
+                when = end
             return {**out, 'time': when} if when else out
         rows.append({'id': key, 'name': i['name'], 'from': start, 'to': end, 'prev': i['prev'], 'value': i['value'], 'change': i['change'], 'pct': i['pct'],
                      'open': i['open'], 'open_pct': round((i['open'] / i['prev'] - 1) * 100, 2), 'high': mark(i['high'], 2), 'low': mark(i['low'], 3), 'values': values})

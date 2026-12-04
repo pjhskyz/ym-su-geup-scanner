@@ -976,6 +976,15 @@ class IntradayFlow(unittest.TestCase):
         self.assertEqual(kospi['high'], {'value': 5405.0, 'pct': 1.05})
         self.assertEqual(kospi['low']['time'], '09:05')
 
+    def test_an_extreme_being_set_right_now_is_timed_at_the_collection_time(self):
+        snap = noon_snapshot()                                                               # 수집하는 순간 저가를 새로 쓰는 중: 1분 단위 값에는 아직 없다
+        snap['indices']['kosdaq'].update({'value': 731.2, 'change': -1.0, 'pct': -0.14})    # 지수 저가(731.2)가 곧 지금 값
+        for bar in snap['intraday']['kosdaq']:
+            bar[1], bar[3] = max(bar[1] - 8.0, 731.5), max(bar[3] - 8.0, 731.5)
+        kosdaq = N.intraday_rows(snap)[1]
+        self.assertEqual(kosdaq['low'], {'value': 731.2, 'pct': -0.14, 'time': '11:40'})
+        self.assertEqual(kosdaq['values'][-1], 731.2)
+
     def test_drafts_with_the_chart_pass_the_writing_rules(self):
         for edition, snap, extra in (('noon', noon_snapshot(), {}), ('close', close_snapshot(), {'scan': close_scan(), 'stocks_data': close_stocks_data()})):
             draft = N.build_draft('2026-12-03', snap, edition=edition, **extra)
