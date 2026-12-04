@@ -33,7 +33,9 @@
     --gold:#ffb020;    /* 순위 급상승 강조 */
     --gold-dim:rgba(255,176,32,.14);
     --accent:#1fd1a3;
-    --mono:'IBM Plex Mono',monospace;
+    /* 숫자·날짜용 고정폭 글꼴. 이 글꼴에는 한글이 없으므로 한글은 본문 글꼴(--sans)과 같은 글꼴로 넘긴다.
+       빼면 한글이 운영체제의 고정폭 글꼴(윈도우는 굴림체)로 나와 본문과 달라 보인다. */
+    --mono:'IBM Plex Mono','IBM Plex Sans KR',monospace;
     --sans:'IBM Plex Sans KR',sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -607,6 +609,8 @@
 <script src="brief_logic.js"></script>
 <script src="brief.js"></script>
 <script>
+// 그래프 안의 글자(범례·말풍선)도 본문과 같은 글꼴로. 눈금 숫자는 그래프마다 고정폭 글꼴을 따로 지정한다.
+if(window.Chart)Chart.defaults.font.family="'IBM Plex Sans KR',sans-serif";
 // Source data is loaded before any scanner rows are shown.
 const KEYS=["name","sector","neti","it","id1","id2","netf","ft","fd1","fd2","istk","i30","fstk","f30","i1","i5","i20","f1","f5","f20","r1","r5","r20","code","per","pbr","div","mcap"];
 let favSet;try{favSet=new Set(JSON.parse(localStorage.getItem("ymFavs")||"[]"));}catch(e){favSet=new Set();}
@@ -947,8 +951,8 @@ function renderDispChart(){
         }
       },
       scales:{
-        x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
-        y:{ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.05)"}}
+        x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
+        y:{ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.05)"}}
       }
     }
   });
@@ -978,8 +982,8 @@ function chOpt(dec){return{
       callbacks:{label:c=>` ${c.dataset.label} ${c.parsed.y!=null?c.parsed.y.toFixed(dec):"·"}`}}
   },
   scales:{
-    x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
-    y:{ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.05)"}}
+    x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
+    y:{ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.05)"}}
   }
 };}
 function line(label,data,color,w){return{label,data,borderColor:color,borderWidth:w||1.7,pointRadius:0,tension:.25,fill:false,spanGaps:false};}
@@ -1196,7 +1200,7 @@ async function setStkChart(){
   if(stkPriceObj){stkPriceObj.remove();stkPriceObj=null;}
   const chart=LightweightCharts.createChart(box,{
     autoSize:true,
-    layout:{background:{color:"transparent"},textColor:"#8b93a7",fontSize:10,fontFamily:"'IBM Plex Mono',monospace"},
+    layout:{background:{color:"transparent"},textColor:"#8b93a7",fontSize:10,fontFamily:"'IBM Plex Mono','IBM Plex Sans KR',monospace"},
     grid:{vertLines:{color:"rgba(255,255,255,.04)"},horzLines:{color:"rgba(255,255,255,.05)"}},
     rightPriceScale:{borderColor:"#2c3744"},
     leftPriceScale:{visible:true,borderColor:"#2c3744"},
@@ -1279,9 +1283,9 @@ function renderStockFlow(){
       plugins:{legend:{display:false},tooltip:{backgroundColor:"#161d27",borderColor:"#2c3744",borderWidth:1,titleColor:"#d4dbe5",bodyColor:"#d4dbe5",
         callbacks:{label:c=>` ${c.dataset.label} ${c.parsed.y!=null?c.parsed.y.toFixed(1)+"억":"·"}`}}},
       scales:{
-        x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
-        y:{position:"left",ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{color:"rgba(255,255,255,.05)"}},
-        y2:{position:"right",ticks:{color:"#8b93a7",font:{size:10,family:"'IBM Plex Mono',monospace"}},grid:{display:false}}
+        x:{ticks:{color:"#566273",maxTicksLimit:8,font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.03)"}},
+        y:{position:"left",ticks:{color:"#566273",font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{color:"rgba(255,255,255,.05)"}},
+        y2:{position:"right",ticks:{color:"#8b93a7",font:{size:10,family:"'IBM Plex Mono','IBM Plex Sans KR',monospace"}},grid:{display:false}}
       }
     }
   });

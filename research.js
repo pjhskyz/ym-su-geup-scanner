@@ -81,16 +81,18 @@
     const points = v.map((y, i) => `${(i / (v.length - 1) * 100).toFixed(2)},${(26 - (y - min) / span * 24).toFixed(2)}`).join(' ');
     return `<svg class="rs-spark rs-${dir}" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points}"/></svg>`;
   }
+  const FONT = {mono: "'IBM Plex Mono','IBM Plex Sans KR',monospace", sans: "'IBM Plex Sans KR',sans-serif"};   // index.html 의 --mono, --sans 와 같게
   function destroyCharts() { charts.forEach(c => { try { c.destroy(); } catch (e) { /* 이미 해제됨 */ } }); charts = []; }
   function lineChart(id, labels, datasets, o = {}) {
     const el = document.getElementById(id);
     if (!el || !window.Chart) return;
-    const axis = {ticks: {color: COLORS.dim, font: {size: 10}, maxTicksLimit: 7, maxRotation: 0}, grid: {color: 'rgba(255,255,255,.05)'}, border: {display: false}};
+    // 눈금 숫자는 스캐너 그래프와 같은 고정폭 글꼴, 범례의 한글은 본문 글꼴
+    const axis = {ticks: {color: COLORS.dim, font: {size: 10, family: FONT.mono}, maxTicksLimit: 7, maxRotation: 0}, grid: {color: 'rgba(255,255,255,.05)'}, border: {display: false}};
     const sets = datasets.map(d => ({borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 3, tension: .15, ...d}));
     if (L.isNumber(o.baseline)) sets.push({label: o.baselineLabel || '기준선', data: labels.map(() => o.baseline), borderColor: 'rgba(255,255,255,.28)', borderWidth: 1, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 0});
     charts.push(new Chart(el, {type: 'line', data: {labels, datasets: sets}, options: {
       responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
-      plugins: {legend: {display: datasets.length > 1, labels: {color: '#aebaca', boxWidth: 10, font: {size: 10}, filter: item => item.text !== (o.baselineLabel || '기준선')}},
+      plugins: {legend: {display: datasets.length > 1, labels: {color: '#aebaca', boxWidth: 10, font: {size: 10, family: FONT.sans}, filter: item => item.text !== (o.baselineLabel || '기준선')}},
         tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${c.parsed.y == null ? '—' : c.parsed.y.toFixed(o.decimals ?? 1) + (o.suffix || '')}`}}},
       scales: {x: axis, y: {...axis, ticks: {...axis.ticks, callback: v => v + (o.tick || '')}}},
     }}));
