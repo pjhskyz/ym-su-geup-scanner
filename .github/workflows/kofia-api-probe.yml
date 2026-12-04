@@ -9,19 +9,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: naver
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/fund-data
+      - name: real code path
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
           python3 - <<'PY'
-          import json, urllib.request, time
-          UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-          want = ['20231122','20240108','20240607','20240926','20241104','20241216','20250226','20250307','20250808','20251104','20260828','20261125']
-          got = {}
-          for page in range(9):
-              req = urllib.request.Request(f'https://stock.naver.com/api/domestic/market/trendDeposit?startIdx={page}&pageSize=100', headers={'User-Agent': UA, 'Referer': 'https://stock.naver.com/market/stock/kr/deposit', 'Accept': 'application/json'})
-              with urllib.request.urlopen(req, timeout=25) as r: rows = json.loads(r.read().decode())['content']
-              for row in rows: got[row['bizdate']] = row['customerDeposit']
-              print('page', page, len(rows), rows[-1]['bizdate'] if rows else None)
-              if not rows or min(got) <= min(want): break
-              time.sleep(0.4)
-          print('NAVERDEP', json.dumps({d: got.get(d) for d in want}))
+          import json, os
+          import market_fund as MF
+          key = MF.normalize_key(os.environ.get('DATA_GO_KR_KEY', ''))
+          data = MF.fetch_portal(key, '20231115', '20261205')
+          print('LIVE dep', len(data['dep']), 'mar', len(data['mar']), 'latest', max(data['dep']), max(data['mar']))
+          fund = json.load(open('market_data.json', encoding='utf-8'))['fund']
+          out = MF.merge(fund['dates'], fund, data, None, None)
+          same = all(out[k] == fund[k] for k in ('dep', 'mt', 'mk', 'mq'))
+          print('LIVE merge equals the file in the branch:', same, 'kofia_to', out.get('kofia_to'))
+          print('LIVE tail', [(d, a, b) for d, a, b in zip(fund['dates'][-4:], out['dep'][-4:], out['mt'][-4:])])
+          try:
+              MF.fetch_portal('wrong-key-for-test', '20261201', '20261203')
+          except Exception as e:
+              print('LIVE bad key →', type(e).__name__, str(e)[:120])
           PY
