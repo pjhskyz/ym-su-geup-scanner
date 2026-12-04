@@ -33,6 +33,70 @@ class NaverRows(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+def portal_page(rows, total=None, code='00'):
+    return json.dumps({'response': {'header': {'resultCode': code, 'resultMsg': 'NORMAL SERVICE.' if code == '00' else 'SERVICE ERROR'},
+                                    'body': {'numOfRows': 1000, 'pageNo': 1, 'totalCount': len(rows) if total is None else total, 'items': {'item': rows}}}})
+
+
+class Portal(unittest.TestCase):
+    FUND = [{'basDt': '20261202', 'invrDpsgAmt': '91715279661977', 'brkTrdUcolMny': '838940553712'}, {'basDt': '20261201', 'invrDpsgAmt': '89395651488015'}]
+    CREDIT = [{'basDt': '20261202', 'crdTrFingWhl': '24510704722057', 'crdTrFingScrs': '18783031692713', 'crdTrFingKosdaq': '5727673029344', 'crdTrLndrWhl': '33603670624'},
+              {'basDt': '20261201', 'crdTrFingWhl': '24537574385799', 'crdTrFingScrs': '18919177833494', 'crdTrFingKosdaq': '5618396552305'}]
+
+    def getter(self, calls):
+        def get(url):
+            calls.append(url)
+            return portal_page(self.FUND if MF.OP_FUND in url else self.CREDIT)
+        return get
+
+    def test_won_amounts_become_trillions_in_the_same_shape_as_the_old_source(self):
+        calls = []
+        got = MF.fetch_portal('abc+def==', '20231101', '20261204', get=self.getter(calls))
+        self.assertEqual(got, {'dep': {'20261202': 91.72, '20261201': 89.4}, 'mar': {'20261202': (24.51, 18.78, 5.73), '20261201': (24.54, 18.92, 5.62)}})
+        self.assertEqual(len(calls), 2)
+        for url in calls:                                # 날짜 범위와 한 번만 인코딩된 인증키
+            self.assertIn('beginBasDt=20231101&endBasDt=20261204', url)
+            self.assertIn('serviceKey=abc%2Bdef%3D%3D', url)
+        self.assertEqual(MF.normalize_key(' abc%2Bdef%3D%3D '), 'abc+def==')
+
+    def test_more_rows_than_one_page_are_read_page_by_page(self):
+        pages = {1: self.FUND[:1], 2: self.FUND[1:]}
+        def get(url):
+            if MF.OP_CREDIT in url:
+                return portal_page(self.CREDIT)
+            page = int(url.split('pageNo=')[1].split('&')[0])
+            return portal_page(pages[page], total=2)
+        self.assertEqual(sorted(MF.fetch_portal('k', '20261201', '20261203', get=get, rows=1)['dep']), ['20261201', '20261202'])
+
+    def test_a_single_row_comes_as_an_object_not_a_list(self):
+        text = json.dumps({'response': {'header': {'resultCode': '00'}, 'body': {'totalCount': 1, 'items': {'item': self.FUND[0]}}}})
+        self.assertEqual(MF.portal_items(text), ([self.FUND[0]], 1))
+        empty = json.dumps({'response': {'header': {'resultCode': '00'}, 'body': {'totalCount': 0, 'items': ''}}})
+        self.assertEqual(MF.portal_items(empty), ([], 0))
+
+    def test_errors_are_reported_without_the_key(self):
+        with self.assertRaisesRegex(ValueError, 'API 오류 99'):
+            MF.portal_items(portal_page([], code='99'))
+        xml = '<OpenAPI_ServiceResponse><cmmMsgHeader><errMsg>SERVICE ERROR</errMsg><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></cmmMsgHeader></OpenAPI_ServiceResponse>'
+        with self.assertRaisesRegex(ValueError, '응답을 읽지 못했습니다\\(SERVICE'):
+            MF.portal_items(xml)
+        def boom(url):
+            raise OSError('cannot reach ' + url)
+        with self.assertRaises(ValueError) as caught:
+            MF.fetch_portal('SECRETKEY123', '20261201', '20261203', get=boom)
+        self.assertNotIn('SECRETKEY123', str(caught.exception))
+        self.assertIn('OSError', str(caught.exception))
+
+    def test_official_values_replace_stored_ones_and_fill_the_gap(self):
+        # 협회 사이트가 막혀 있던 동안 비어 있던 날이 포털 값으로 채워지고, 점선(네이버)은 생기지 않는다.
+        kofia = {'dep': {'20261125': 83.51, '20261126': 85.1, '20261127': 86.15}, 'mar': {'20261125': (25.41, 19.68, 5.73), '20261126': (25.04, 19.32, 5.72), '20261127': (24.99, 19.32, 5.67)}}
+        out = MF.merge(DATES, PREV, kofia, None, CAPS)
+        self.assertEqual(out['mt'], [25.94, 25.88, 25.41, 25.04, 24.99])
+        self.assertEqual(out['mk'][-2:], [19.32, 19.32])
+        self.assertNotIn('mn', out)
+        self.assertEqual(out['kofia_to'], '20261127')
+
+
 class Merge(unittest.TestCase):
     def test_when_the_association_answers_its_values_are_used_and_nothing_else_is_added(self):
         kofia = {'dep': {d: 80.0 + i for i, d in enumerate(DATES)}, 'mar': {d: (25.0, 20.0, 5.0) for d in DATES}}

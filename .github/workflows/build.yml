@@ -124,6 +124,7 @@ jobs:
         env:
           KRX_ID: ${{ secrets.KRX_ID }}
           KRX_PW: ${{ secrets.KRX_PW }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}   # 예탁금·신용잔고(금융투자협회 통계, 공공데이터포털). 없으면 freesis로 조회
         run: python build_market.py
 
       # 투자 리서치 화면용 파생 지표. 방금 만든 scanner_data.json·stocks_data.json만 읽으며 네트워크를 쓰지 않는다.

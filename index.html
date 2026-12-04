@@ -487,7 +487,7 @@
   <div class="disp-wrap">
     <div class="disp-head">
       <h1>증시자금추이</h1>
-      <span class="basis">투자자예탁금 · 신용융자잔고: 금융투자협회(2거래일 지연 발표) · 거래대금 · 시가총액: KRX</span>
+      <span class="basis">투자자예탁금 · 신용융자잔고: 금융투자협회(1~2거래일 뒤 발표) · 거래대금 · 시가총액: KRX</span>
       <div class="disp-meta" id="fundMeta"></div>
     </div>
     <div id="fundEmpty" class="ph" style="display:none">
@@ -524,7 +524,7 @@
         <div class="fc-empty" id="feRatio" style="display:none">금융투자협회 데이터 연동 대기 — 다음 갱신 시 자동 표시됩니다</div>
       </div>
       <div class="disp-guide">
-        <div class="gnote">예탁금·신용잔고는 금융투자협회가 2거래일 지연 발표해 최근 이틀은 비어 보일 수 있습니다 · 신용/시총 = 신용융자잔고 ÷ 상장시가총액 · 정보 제공용이며 투자 권유가 아닙니다</div>
+        <div class="gnote">예탁금·신용잔고는 금융투자협회 발표가 1~2거래일 늦어 최근 날짜는 비어 보일 수 있습니다 · 신용/시총 = 신용융자잔고 ÷ 상장시가총액 · 정보 제공용이며 투자 권유가 아닙니다</div>
       </div>
     </div>
   </div>
@@ -1043,7 +1043,7 @@ function renderFund(){
   const mi=F.mt?lastNZ(F.mt):-1;
   // 금융투자협회 값이 끊긴 날이 있으면(mi<di) 예탁금과 신용의 마지막 날짜를 따로 적는다.
   const stale=mi>=0&&di>mi;
-  if(di>=0)meta+=stale?` · 예탁금 ${fmtD8(F.dates[di])}까지 · 신용(금융투자협회) ${fmtD8(F.dates[mi])}까지`:` · 예탁금·신용 ${fmtD8(F.dates[di])}까지(2거래일 지연)`;
+  if(di>=0)meta+=stale?` · 예탁금 ${fmtD8(F.dates[di])}까지 · 신용(금융투자협회) ${fmtD8(F.dates[mi])}까지`:` · 예탁금·신용 ${fmtD8(F.dates[di])}까지(협회 발표 기준)`;
   if(MKT.updated)meta+=` · 갱신 ${MKT.updated} KST`;
   document.getElementById("fundMeta").textContent=meta;
   document.getElementById("fundChips").innerHTML=(mi>=0)

@@ -2,9 +2,14 @@
 # -*- coding: utf-8 -*-
 """증시자금(투자자예탁금·신용융자잔고) 자료 합치기 — build_market.py 가 쓴다.
 
-주 자료는 금융투자협회(freesis)다. 협회 조회가 안 되는 날에도 화면이 비지 않도록:
+주 자료는 금융투자협회 통계다. 받아 오는 길은 둘이다.
+  가) 공공데이터포털 오픈API "금융위원회_금융투자협회종합통계정보"(인증키 DATA_GO_KR_KEY) — fetch_portal
+  나) 협회 통계 사이트 freesis — build_market.py 의 kofia_series (2026-11-27부터 GitHub 서버에서 접속이 안 된다)
+두 길의 값은 같다(예탁금·신용거래융자 전체/유가증권/코스닥, 겹치는 날을 대조해 확인).
+
+둘 다 안 되는 날에도 화면이 비지 않도록:
   1) 이미 저장해 둔 값은 그대로 이어 간다(조회 실패로 과거 값까지 지우지 않는다).
-  2) 투자자예탁금의 빈 날은 네이버 증권 '증시자금동향'으로 메운다. 두 곳의 값은 같다.
+  2) 투자자예탁금의 빈 날은 네이버 증권 '증시자금동향'으로 메운다. 협회 값과 같다.
   3) 신용융자잔고는 네이버 값의 기준이 다르다(전체 합계만 있고 협회 값보다 낮다).
      그래서 협회 값(mt·mk·mq)에 섞지 않고 따로(mn) 실어, 화면에서 점선으로 구분해 그린다.
 외부 라이브러리 없이 돌아가게 해 두었다(시험하기 쉽게).
@@ -12,6 +17,7 @@
 from __future__ import annotations
 import json
 import re
+import urllib.parse
 import urllib.request
 
 NAVER_URL = "https://stock.naver.com/api/domestic/market/trendDeposit?startIdx={page}&pageSize={size}"
@@ -22,11 +28,80 @@ NAVER_HDR = {
 }
 KEEP = ("dep", "mt", "mk", "mq", "rt", "rk", "rq", "mn", "rn")   # 날짜별로 이어 가는 값들
 
+PORTAL_URL = "https://apis.data.go.kr/1160100/service/GetKofiaStatisticsInfoService/"
+OP_FUND = "getSecuritiesMarketTotalCapitalInfo"      # 증시자금 추이: invrDpsgAmt(투자자예탁금, 원)
+OP_CREDIT = "getGrantingOfCreditBalanceInfo"         # 신용공여 잔고 추이: crdTrFingWhl/Scrs/Kosdaq(신용거래융자 전체/유가증권/코스닥, 원)
 
-def _get(url: str) -> str:
-    request = urllib.request.Request(url, headers=NAVER_HDR)
+
+def _get(url: str, headers: dict | None = None) -> str:
+    request = urllib.request.Request(url, headers=NAVER_HDR if headers is None else headers)
     with urllib.request.urlopen(request, timeout=25) as response:
         return response.read().decode("utf-8", "replace")
+
+
+def normalize_key(key: str) -> str:
+    """포털의 Encoding 키(%2B 등 포함)가 들어와도 한 번만 인코딩되도록 원문으로 되돌린다."""
+    key = (key or "").strip()
+    return urllib.parse.unquote(key) if "%" in key else key
+
+
+def _won(text):
+    """원 단위 글자 → 조 원(소수 둘째 자리)."""
+    try:
+        return round(int(str(text).replace(",", "")) / 1e12, 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def portal_items(text: str) -> tuple:
+    """포털 응답(JSON) → (행 목록, 전체 건수). 오류 응답이면 이유를 적어 알린다."""
+    try:
+        body = json.loads(text)["response"]
+    except (ValueError, KeyError, TypeError):
+        reason = re.search(r"<(?:returnAuthMsg|errMsg|returnReasonCode)>([^<]+)<", text or "")
+        raise ValueError("응답을 읽지 못했습니다" + (f"({reason.group(1)})" if reason else ""))
+    header = body.get("header") or {}
+    if str(header.get("resultCode")) != "00":
+        raise ValueError(f"API 오류 {header.get('resultCode')}: {header.get('resultMsg')}")
+    inner = body.get("body") or {}
+    items = (inner.get("items") or {}).get("item") or []
+    return (items if isinstance(items, list) else [items]), int(inner.get("totalCount") or 0)
+
+
+def fetch_portal(key: str, begin: str, end_before: str, get=None, rows: int = 1000, pages: int = 6) -> dict:
+    """공공데이터포털에서 협회 통계를 받는다. begin 이상 end_before 미만(YYYYMMDD).
+
+    돌려주는 값: {"dep": {날짜: 예탁금 조}, "mar": {날짜: (전체, 코스피, 코스닥) 조}} — kofia_series 와 같은 모양.
+    """
+    get = get or (lambda url: _get(url, {"Accept": "application/json"}))
+
+    def all_rows(op):
+        out, page = [], 1
+        while page <= pages:
+            query = urllib.parse.urlencode({"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": page,
+                                            "beginBasDt": begin, "endBasDt": end_before})
+            try:
+                items, total = portal_items(get(PORTAL_URL + op + "?" + query))
+            except ValueError:
+                raise
+            except Exception as error:                   # 주소(인증키 포함)가 오류 글에 섞이지 않게 종류만 적는다
+                raise ValueError(f"요청 실패({type(error).__name__})") from None
+            out += items
+            if not items or len(out) >= total:
+                break
+            page += 1
+        return out
+
+    dep, mar = {}, {}
+    for row in all_rows(OP_FUND):
+        day, value = str(row.get("basDt") or ""), _won(row.get("invrDpsgAmt"))
+        if re.fullmatch(r"\d{8}", day) and value is not None:
+            dep[day] = value
+    for row in all_rows(OP_CREDIT):
+        day, total = str(row.get("basDt") or ""), _won(row.get("crdTrFingWhl"))
+        if re.fullmatch(r"\d{8}", day) and total is not None:
+            mar[day] = (total, _won(row.get("crdTrFingScrs")), _won(row.get("crdTrFingKosdaq")))
+    return {"dep": dep, "mar": mar}
 
 
 def _jo(text):

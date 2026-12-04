@@ -11,13 +11,13 @@
 
 [증시자금]
   - 거래대금·상장시가총액 : KRX 지수시세(코스피 1001 / 코스닥 2001, 3년)
-  - 투자자예탁금·신용융자잔고 : 금융투자협회 freesis (3년 · 2거래일 지연 발표)
-    협회 조회가 안 되면 저장해 둔 값을 이어 가고, 예탁금은 네이버 증권으로 메운다(market_fund.py)
+  - 투자자예탁금·신용융자잔고 : 금융투자협회 통계 (3년). 공공데이터포털 오픈API(DATA_GO_KR_KEY) → 안 되면 freesis
+    둘 다 안 되면 저장해 둔 값을 이어 가고, 예탁금은 네이버 증권으로 메운다(market_fund.py)
   - 신용/시총 비율 : 신용융자잔고 ÷ 상장시가총액 × 100
 
 설계 원칙: 어느 항목이 실패해도 나머지는 저장한다(부분 성공 허용).
 KRX 로그인 자체가 실패하면 기존 파일을 유지하고 조용히 종료한다(exit 0).
-필요 환경변수: KRX_ID, KRX_PW
+필요 환경변수: KRX_ID, KRX_PW · 선택: DATA_GO_KR_KEY(공공데이터포털 인증키)
 """
 from __future__ import annotations
 import json
@@ -233,6 +233,24 @@ def _num(v):
         return None
 
 
+def portal_series(D: str):
+    """공공데이터포털 오픈API로 받은 협회 통계(값은 freesis와 같다). 인증키가 없거나 실패하면 None."""
+    key = market_fund.normalize_key(os.environ.get("DATA_GO_KR_KEY", ""))
+    if not key:
+        log("· 공공데이터포털 인증키(DATA_GO_KR_KEY) 없음 → freesis로 조회")
+        return None
+    try:
+        data = market_fund.fetch_portal(key, shift(D, FUND_YEARS * 365 + 20), shift(D, -1))
+    except Exception as e:
+        log(f"[!] 공공데이터포털(협회 통계) 조회 실패: {e} → freesis로 조회")
+        return None
+    if not data["dep"] and not data["mar"]:
+        log("[!] 공공데이터포털(협회 통계) 응답이 비었습니다 → freesis로 조회")
+        return None
+    log(f"· 협회 통계(공공데이터포털): 예탁금 {len(data['dep'])}일 · 신용잔고 {len(data['mar'])}일 · 최근 {max(list(data['dep']) + list(data['mar']))}")
+    return data
+
+
 def kofia_series(D: str):
     """투자자예탁금(조) + 신용융자잔고 전체/유가/코스닥(조). 실패 시 None."""
     frm = shift(D, FUND_YEARS * 365 + 20)
@@ -398,7 +416,7 @@ def main():
     adr = adr_series(adr_raw)
 
     log("· 금투협(예탁금·신용잔고)…")
-    kofia = kofia_series(D)
+    kofia = portal_series(D) or kofia_series(D)
 
     fn = FUND_YEARS * 252                       # 자금 차트는 최근 3년만
     dates = idx["dates"][-fn:]
