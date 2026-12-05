@@ -1124,3 +1124,114 @@ class MarketMap(unittest.TestCase):
         self.assertIn("kind: 'finviz-map'", source)
         for forbidden in ('fetch(', 'XMLHttpRequest', 'document.cookie', 'localStorage', '.click('):
             self.assertNotIn(forbidden, source)
+
+    def test_repl_capture_script_copies_only_the_canvas_into_a_top_layer(self):
+        source = (ROOT / 'brief_tools' / 'map_capture_repl.js').read_text(encoding='utf-8')
+        self.assertEqual(source.count('// ===='), 4)                      # 열기 · 준비 · 찍기 · 정리
+        for needed in ("kind: 'finviz-map'", "toDataURL('image/png')", 'showModal()', 'background:#ff00ff', 'MAP_META', 'mapTab.zoom(', 'setViewportSize(null)', 'mapTab.close()'):
+            self.assertIn(needed, source)
+        for forbidden in ('fetch(', 'XMLHttpRequest', 'document.cookie', 'localStorage', '.click('):
+            self.assertNotIn(forbidden, source)
+
+
+try:
+    from PIL import Image as _Image
+except ImportError:   # 그림 시험은 Pillow 가 있을 때만 돈다
+    _Image = None
+
+
+def map_picture(folder, size=(1378, 648), box=(8, 8, 1368, 636), name='shot.png'):
+    """브라우저 도구가 찍어 준 그림 흉내: 자홍색 바탕 위에 지도(얼룩덜룩한 사각형)를 올린다."""
+    import random
+    rng = random.Random(7)
+    width, height = box[2] - box[0], box[3] - box[1]
+    small = _Image.new('RGB', (width // 4 + 1, height // 4 + 1))
+    small.putdata([(rng.randrange(30, 250), rng.randrange(30, 250), rng.randrange(20, 90)) for _ in range(small.width * small.height)])   # 파랑이 낮아 바탕색과 겹치지 않는다
+    picture = _Image.new('RGB', size, (255, 0, 255))
+    picture.paste(small.resize((small.width * 4, small.height * 4), _Image.NEAREST).crop((0, 0, width, height)), box[:2])
+    path = Path(folder) / name
+    picture.save(path)
+    return path
+
+
+def map_meta(**changes):
+    meta = {'schema': 1, 'kind': 'finviz-map', 'url': 'https://finviz.com/map?t=sec', 'title': 'S&P 500 Map', 'captured_at': '2026-12-01T21:58Z',
+            'width': 1360, 'height': 628, 'view': 1600, 'margin': 8}
+    meta.update(changes)
+    return meta
+
+
+@unittest.skipUnless(_Image, 'Pillow 가 없어 그림 시험을 건너뜁니다')
+class MarketMapPicture(unittest.TestCase):
+    """browser_repl 이 찍어 준 그림(자홍색 바탕 위의 지도)을 받아 붙이는 길."""
+
+    def brief(self):
+        return {'report_date': '2026-12-02', 'us_trade_date': '2026-12-01', 'sources': []}
+
+    def test_picture_is_cut_to_the_map_and_attached_like_any_capture(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = M.picture_result(map_picture(folder), map_meta())
+            self.assertEqual((result['width'], result['height']), (1358, 626))       # 바탕색과 섞일 수 있는 테두리 한 줄씩은 버린다
+            self.assertTrue(result['data'].startswith('data:image/webp;base64,'))
+            brief = self.brief()
+            added = M.attach(result, brief, root=folder)
+            self.assertEqual((added['width'], added['height'], added['captured']), (1358, 626, '2026-12-02 06:58'))
+            written = _Image.open(Path(folder) / added['image'])
+            self.assertEqual(written.size, (1358, 626))
+            corner = written.convert('RGB').getpixel((0, 0))
+            self.assertFalse(corner[0] > 180 and corner[1] < 80 and corner[2] > 180, corner)   # 바탕색이 남지 않는다
+
+    def test_a_larger_picture_is_shrunk_to_the_page_width(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = map_picture(folder, size=(2756, 1296), box=(16, 16, 2736, 1272))           # 화면 배율이 2배인 컴퓨터
+            result = M.picture_result(path, map_meta())
+            self.assertEqual(result['width'], 1600)
+            self.assertAlmostEqual(result['height'] / result['width'], 628 / 1360, places=2)
+
+    def test_doubtful_pictures_are_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cases = [
+                (map_picture(folder, name='a.png'), {'kind': 'something-else'}, '지도 정보'),
+                (map_picture(folder, name='b.png'), map_meta(width=None), '가로세로가 없습니다'),
+                (map_picture(folder, size=(1360, 640), box=(0, 6, 1360, 634), name='c.png'), map_meta(), '가장자리에서 잘렸습니다'),
+                (map_picture(folder, box=(8, 8, 1368, 400), name='d.png'), map_meta(), '비율이 지도와 다릅니다'),          # 아래가 다른 것에 가려진 그림
+                (map_picture(folder, box=(8, 8, 9, 9), name='e.png'), map_meta(), '비율이 지도와 다릅니다'),
+            ]
+            for path, meta, word in cases:
+                with self.assertRaisesRegex(ValueError, word):
+                    M.picture_result(path, meta)
+            blank = Path(folder) / 'blank.png'
+            _Image.new('RGB', (800, 400), (255, 0, 255)).save(blank)
+            with self.assertRaisesRegex(ValueError, '지도가 없습니다'):
+                M.picture_result(blank, map_meta())
+            # 화면에서 캡처하지 못했다고 알려 온 경우는 그대로 넘겨 attach 가 이유를 알린다
+            failed = M.picture_result(blank, map_meta(error='no map canvas'))
+            with self.assertRaisesRegex(ValueError, '그림을 읽지 못했습니다'):
+                M.attach(failed, self.brief(), root=folder)
+
+    def test_meta_is_read_from_the_printed_line_or_a_file(self):
+        line = 'MAP_META ' + json.dumps(map_meta())
+        self.assertEqual(M.read_meta(line)['width'], 1360)
+        self.assertEqual(M.read_meta(json.dumps(map_meta()))['kind'], 'finviz-map')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'meta.txt'
+            path.write_text(line, encoding='utf-8')
+            self.assertEqual(M.read_meta(str(path))['height'], 628)
+        with self.assertRaisesRegex(ValueError, '읽지 못했습니다'):
+            M.read_meta('MAP_META nothing here')
+
+    def test_command_line_takes_either_a_result_file_or_a_picture_with_meta(self):
+        with tempfile.TemporaryDirectory() as folder:
+            brief = Path(folder) / 'brief.json'
+            brief.write_text(json.dumps(self.brief()), encoding='utf-8')
+            picture = map_picture(folder)
+            for argv in (['attach', '--brief', str(brief)], ['attach', '--picture', str(picture), '--brief', str(brief)],
+                         ['attach', '--result', 'x.json', '--picture', str(picture), '--meta', '{}', '--brief', str(brief)]):
+                with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+                    M.main(argv)
+            with mock.patch.object(M, 'ROOT', Path(folder)), mock.patch('builtins.print') as shown:
+                self.assertEqual(M.main(['attach', '--picture', str(picture), '--meta', json.dumps(map_meta()), '--brief', str(brief)]), 0)
+            self.assertIn('1358x626', shown.call_args[0][0])
+            saved = json.loads(brief.read_text(encoding='utf-8'))
+            self.assertEqual(saved['map']['image'], 'briefs/maps/2026-12-02.webp')
+            self.assertTrue((Path(folder) / saved['map']['image']).is_file())
