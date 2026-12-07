@@ -135,3 +135,10 @@
 #rsPrelim .rs-chart,#rsNationDetail .rs-chart{height:200px}
 #rsTradeDetail .rs-sub{margin-top:16px}
 .rs-grid>*{min-width:0}
+
+/* 수출입: 왼쪽 품목 목록 + 오른쪽 상세 */
+.rs-split{display:grid;grid-template-columns:minmax(300px,410px) minmax(0,1fr);gap:14px;align-items:start}.rs-split.wide{grid-template-columns:minmax(0,1fr)}
+.rs-split:not(.wide)>.rs-panel:first-child{position:sticky;top:64px}.rs-itemlist{max-height:calc(100vh - 230px)}
+.rs-itemlist td:first-child{white-space:normal}.rs-itemlist td b{display:block;font-weight:600;color:var(--txt)}.rs-itemlist td small{display:block;font-size:11px;margin-top:2px}
+.rs-split:not(.wide) .rs-g3,.rs-split:not(.wide) .rs-g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+@media(max-width:1000px){.rs-split{grid-template-columns:minmax(0,1fr)}.rs-split:not(.wide)>.rs-panel:first-child{position:static}.rs-itemlist{max-height:360px}}

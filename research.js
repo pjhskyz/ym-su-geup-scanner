@@ -28,7 +28,7 @@
     sizeDays: 63, flowDays: 60, tileKey: 'r1', dispDays: 120, fundDays: 63,
     heat: {market: 'all', minCap: 3000, key: 'r1', grouped: false, query: ''},
     sectorKey: 'r1', trendDays: 60, etfSort: {key: 'rs_price_21', dir: -1},
-    trade: {flow: 'exp', sort: 'yoy', dir: -1, query: '', selected: null, view: 'item',
+    trade: {flow: 'exp', sort: 'yoy', dir: -1, query: '', selected: null, view: 'item', wide: false,
       nation: {sort: 'amount', dir: -1, query: '', selected: null}, prelim: {span: 'auto', kind: 'item', index: 0}},
     cons: {filter: 'all', sort: 'week_pct', dir: -1, query: '', selected: null},
   };
@@ -386,6 +386,10 @@
     const t = state.trade, rows = tradeRows(trade);
     if (!rows.some(r => r.item.id === t.selected)) t.selected = rows.length ? rows[0].item.id : null;
     const th = sortTh('tsort', t);
+    if (!t.wide) {
+      table.innerHTML = rows.length ? `<div class="rs-tablebox rs-itemlist"><table class="rs-table"><thead><tr>${TRADE_COLS.slice(0, 3).map(th).join('')}</tr></thead><tbody>${rows.map(({item, m}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td><b>${esc(item.label)}</b><small class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || 'HS ' + esc(item.hs)}</small></td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td></tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
+      return paintTradeDetail(trade);
+    }
     table.innerHTML = rows.length ? `<div class="rs-tablebox"><table class="rs-table"><thead><tr>${th(TRADE_COLS[0])}<th>관련 종목</th><th>기준월</th>${TRADE_COLS.slice(1).map(th).join('')}</tr></thead><tbody>${rows.map(({item, m}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td>${esc(item.label)} <small class="rs-dim">HS ${esc(item.hs)}</small></td><td class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || '—'}</td>
       <td class="n">${m ? L.formatMonth(m.month) : '—'}</td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td><td class="n">${pct(m && m.mom, 1)}</td><td class="n">${L.usdLabel(m && m.sum12)}</td><td class="n">${pct(m && m.sum12Yoy, 1)}</td><td class="n">${pct(m && m.unitYoy, 1)}</td></tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
     paintTradeDetail(trade);
@@ -457,7 +461,7 @@
     const flow = seg('tradeFlow', t.flow, [['exp', '수출'], ['imp', '수입']]);
     const body = t.view === 'nation'
       ? panel('국가·지역별 수출입', nations ? `전체와 지역 합산, 최근 12개월 수출입 합계 상위 ${(nations.rows || []).filter(r => r.kind === 'country').length}개국 · 헤더를 누르면 정렬 · 행을 누르면 아래에 추이 표시` : '', '<div id="rsNationTable"></div>', flow + `<input class="search" id="rsNationSearch" placeholder="국가명·코드 검색" value="${esc(t.nation.query)}">`) + '<section class="rs-panel" id="rsNationDetail"></section>'
-      : panel('품목별 수출입 추이', '헤더를 누르면 정렬 · 행을 누르면 아래에 추이와 국가별 실적 표시', '<div id="rsTradeTable"></div>', flow + `<input class="search" id="rsTradeSearch" placeholder="품목·HS·관련 종목 검색" value="${esc(t.query)}">`) + '<section class="rs-panel" id="rsTradeDetail"></section>';
+      : `<div class="rs-split${t.wide ? ' wide' : ''}">` + panel('품목', t.wide ? '헤더를 누르면 정렬 · 행을 누르면 아래에 추이와 국가별 실적 표시' : '헤더를 누르면 정렬 · 품목을 누르면 오른쪽에 추이와 국가별 실적 표시', '<div id="rsTradeTable"></div>', flow + `<input class="search" id="rsTradeSearch" placeholder="품목·HS·관련 종목 검색" value="${esc(t.query)}"><button class="btn" data-rs-wide="1">${t.wide ? '목록으로 보기' : '전체 열 보기'}</button>`) + '<section class="rs-panel" id="rsTradeDetail"></section></div>';
     root.innerHTML = header(`<span class="basis">확정 ${L.formatMonth(trade.latest_month)} · 통관 기준</span>` + seg('tradeView', t.view, [['item', '품목별'], ['nation', '국가·지역']])) + `<div class="rs-wrap">
       ${statusLine([`수집 ${esc(String(trade.generated_at || '').slice(0, 16).replace('T', ' '))}`, `품목 ${trade.items.length}개`, nations ? `국가별 확정 ${L.formatMonth(nations.latest_month)}` : '', failed ? `<span class="rs-warn">이번 수집 실패 ${failed}개 품목 · 직전 값 유지</span>` : '', sectionFailed ? `<span class="rs-warn">국가별·잠정치 수집 실패 ${sectionFailed}건 · 직전 값 유지</span>` : ''])}
       <section class="rs-panel" id="rsPrelim"></section>
@@ -555,6 +559,7 @@
   function onClick(event) {
     const t = event.target.closest('button,th,tr[data-row]');
     if (!t || !root.contains(t)) return;
+    if (t.dataset.rsWide) { state.trade.wide = !state.trade.wide; return renderTrade(); }
     if (t.dataset.row === 'trade') { state.trade.selected = t.dataset.id; return paintTrade(); }
     if (t.dataset.row === 'nation') { state.trade.nation.selected = t.dataset.id; return paintTrade(); }
     if (t.dataset.row === 'prelim') { state.trade.prelim.kind = t.dataset.kind; state.trade.prelim.index = Number(t.dataset.id); return paintTrade(); }
