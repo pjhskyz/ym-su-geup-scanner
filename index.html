@@ -98,6 +98,7 @@
 
   /* ---- Chips ---- */
   #topSection[hidden],#allSection[hidden]{display:none}
+  .table-wrap table{min-width:860px}
   .su-mode{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px 0}.su-mode>span{color:var(--txt-dim);font-size:12px}
   .chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
   .chip{background:var(--panel);border:1px solid var(--line);color:var(--txt-dim);font-size:11.5px;padding:4px 11px;border-radius:20px;cursor:pointer;transition:.15s}
@@ -273,11 +274,12 @@
   .modal-h .meta{color:var(--txt-dim);font-size:11.5px;margin-top:3px}
   /* 넓은 화면: 가운데 창 대신 오른쪽에 붙는 요약 패널(표를 가리지 않게 배경을 덮지 않는다) */
   @media(min-width:1200px){
-    .ov{inset:0 0 0 auto;width:420px;padding:0;background:none;backdrop-filter:none;align-items:stretch}
+    .ov{inset:0 0 0 auto;width:380px;padding:0;background:none;backdrop-filter:none;align-items:stretch}
     .modal{max-width:none;max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;box-shadow:-18px 0 40px rgba(0,0,0,.35)}
     .mgrid .mcard:nth-child(3),.mgrid .mcard:nth-child(4){grid-column:1/-1}
     /* 패널이 표의 오른쪽 열을 가리지 않게 본문을 그만큼 줄인다(표는 제자리에서 옆으로 밀어 볼 수 있다) */
-    body:has(.ov.open){padding-right:420px}
+    body:has(.ov.open){padding-right:380px}
+    body:has(.ov.open) .table-wrap td,body:has(.ov.open) .table-wrap th{padding-left:6px;padding-right:6px}
     body:has(.ov.open) .top-chips .chip:nth-child(3),body:has(.ov.open) .top-chips .basis{display:none}
   }
   .clock,.user{white-space:nowrap;flex-shrink:0}
@@ -386,7 +388,7 @@
 
   <div class="data-status" id="dataStatus" role="status" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <div class="su-mode"><div class="seg" id="suMode" aria-label="보기 선택"><button type="button" data-su="all" class="on">전체 수급</button><button type="button" data-su="top">기관 · 외국인 Top 30</button></div><span>Top 30의 신규 진입·유지·이탈은 오른쪽 단추에서 봅니다</span></div>
+  <div class="su-mode"><div class="seg" id="suMode" aria-label="보기 선택"><button type="button" data-su="all" class="on">전체 수급</button><button type="button" data-su="top">기관 · 외국인 Top 30</button></div><span>Top 30에서는 신규 진입·유지·이탈 종목을 함께 봅니다</span></div>
   <section class="top-section" id="topSection" aria-labelledby="topTitle" hidden>
     <div class="top-toolbar">
       <div><h2 id="topTitle">기관 · 외국인 Top 30</h2><p>수록 종목 중 각 주체의 당일 순매수 상위 30개</p></div>
@@ -797,7 +799,7 @@ function render(){
   }).join("")+(all.length>d.length?`<tr><td colspan="14" class="empty">전체 ${all.length}개 중 상위 ${d.length} 표시 — 검색·업종 필터로 좁혀보세요</td></tr>`:"");
   tb.querySelectorAll(".star-cell").forEach(el=>el.onclick=e=>{e.stopPropagation();const nm=DATA[+el.dataset.star].name;if(favSet.has(nm))favSet.delete(nm);else favSet.add(nm);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();});
   tb.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>openModal(DATA[+tr.dataset.i]));
-  markSelected();
+  markSelected();autoOpenPanel(d);
 }
 function stk2(x){
   if(x.istk==null&&x.fstk==null)return '<span class="stk">·</span>';
@@ -825,7 +827,8 @@ function renderStats(resultCount=0){
     <div class="stat"><div class="k">전체 기관 최대 순매수 · 억원</div><div class="v up">${ready?L.number(L.amount(mx)):'—'}</div></div>`;
 }
 
-function openModal(d,priorDate=null){
+function openModal(d,priorDate=null,auto=false){
+  if(!auto&&!priorDate)setPanelAuto(true);
   const vv=x=>x!=null?x.toFixed(2):"—";
   const fmtCap=v=>v==null?"—":v>=10000?(v/10000).toFixed(2)+"조":fmt(v)+"억";
   const stkTxt=(s,c)=>(s==null)?'<span class="pend">—</span>':`${s}일 연속 · 30일 중 ${c}일`;
@@ -874,18 +877,32 @@ function openModal(d,priorDate=null){
     <div class="note">제공자료 기준입니다. 비어 있는 값은 미제공이며, 순위·집계 범위는 메인 화면 데이터 정의를 참고하세요${d.code?` · 종목코드 ${d.code}`:""}.</div>`;
   document.getElementById("ov").classList.add("open");
   selName=priorDate?null:d.name;markSelected();
-  document.getElementById("x").onclick=closeModal;
+  document.getElementById("x").onclick=()=>closeModal(true);
   const fb=document.getElementById("favBtn");
   if(fb)fb.onclick=()=>{if(favSet.has(d.name))favSet.delete(d.name);else favSet.add(d.name);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();openModal(d);};
   const ts=document.getElementById("toStock");
   if(ts)ts.onclick=()=>{closeModal();openStockByCode(d.code);};
 }
-function closeModal(){document.getElementById("ov").classList.remove("open");selName=null;markSelected();}
+// byUser: 사용자가 직접 닫았는지. 직접 닫으면 다시 종목을 누를 때까지 자동으로 열지 않는다.
+function closeModal(byUser=false){
+  document.getElementById("ov").classList.remove("open");selName=null;markSelected();
+  if(byUser===true)setPanelAuto(false);
+}
+let panelAuto=true;
+try{if(localStorage.getItem("ym.su.panel")==="off")panelAuto=false;}catch(e){}
+function setPanelAuto(on){panelAuto=on;try{localStorage.setItem("ym.su.panel",on?"on":"off");}catch(e){}}
+const panelDocked=()=>window.matchMedia("(min-width:1200px)").matches;
+// 넓은 화면의 전체 수급 표에서는 맨 위 종목의 요약을 미리 열어 둔다.
+function autoOpenPanel(rows){
+  if(!panelAuto||!panelDocked()||selName!=null||!rows.length||loadState!=="ready")return;
+  if(!(tab==="su"||tab==="fav")||suMode!=="all"||document.getElementById("view-su").style.display==="none")return;
+  openModal(rows[0],null,true);
+}
 // 요약 패널에 열려 있는 종목의 줄을 표에서 표시한다.
 let selName=null;
 function markSelected(){document.querySelectorAll("#tbody tr[data-i]").forEach(tr=>tr.classList.toggle("sel",selName!=null&&DATA[+tr.dataset.i]?.name===selName));}
-document.getElementById("ov").onclick=e=>{if(e.target.id==="ov")closeModal();};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+document.getElementById("ov").onclick=e=>{if(e.target.id==="ov")closeModal(true);};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("ov").classList.contains("open"))closeModal(true);});
 
 // sort headers
 document.querySelectorAll("th[data-sort]").forEach(th=>th.onclick=()=>{
