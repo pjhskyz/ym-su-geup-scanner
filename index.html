@@ -397,7 +397,7 @@
     <div class="top-grid" id="topGrid"></div>
   </section>
   <div id="allSection">
-  <div class="all-heading"><h2>전체 수급</h2><span>헤더를 누르면 정렬 · 종목을 누르면 요약이 열립니다 · I/F는 시총 대비 순매수 비율(%)</span></div>
+  <div class="all-heading"><h2>전체 수급</h2><span>헤더를 누르면 정렬 · 종목을 누르면 요약(금액 순위 변화 포함)이 열립니다 · I/F는 시총 대비 순매수 비율(%)</span></div>
 
   <div class="stats" id="stats"></div>
 
@@ -408,9 +408,7 @@
           <th class="c" style="cursor:default"></th>
           <th class="l" data-sort="name">종목 <span class="sub">종목명 / 업종</span></th>
           <th data-sort="neti">기관 순매수 <span class="sub">당일·억원</span></th>
-          <th class="c" data-sort="instRank"><span id="instRankLabel">기관 금액 순위</span> <span class="sub">D-2 → D-1 → 기준일</span></th>
           <th data-sort="netf">외인 순매수 <span class="sub">당일·억원</span></th>
-          <th class="c" data-sort="frgnRank"><span id="frgnRankLabel">외인 금액 순위</span> <span class="sub">D-2 → D-1 → 기준일</span></th>
           <th class="c hm-h" data-sort="i1">I1 <span class="sub">기관1일 %</span></th>
           <th class="c hm-h" data-sort="i5">I5 <span class="sub">기관5일 %</span></th>
           <th class="c hm-h" data-sort="i20">I20 <span class="sub">기관20일 %</span></th>
@@ -759,6 +757,11 @@ function tl(d2,d1,now){
   const ar=(f,t)=>f==null||t==null?'<span class="pt">·</span>':t<f?'<span class="ar u">▲</span>':t>f?'<span class="ar d">▼</span>':'<span class="pt">·</span>';
   return `<span class="tl"><span class="pt">${d2??"—"}</span>${ar(d2,d1)}<span class="pt">${d1??"—"}</span>${ar(d1,now)}<span class="pt now">${now}</span></span>`;
 }
+// 표에서는 금액 순위 변화 열을 빼고(요약 패널에서 본다), 급상승만 업종 옆에 작게 남긴다.
+function jumpTag(j,who){
+  if(j==null||j<150)return "";
+  return `<span class="badge ${j>=200?"hot":"up"}" title="${who} 순매수 금액 0.4% 백분위 구간이 D-2보다 ${j}구간 개선">${who} ${j>=200?"🔥":"▲"}+${j}</span>`;
+}
 function badge(j){
   if(j==null)return"";
   if(j>=200)return `<span class="badge hot" title="0.4% 백분위 구간 개선">🔥${j>0?'+':''}${j}구간</span>`;
@@ -775,25 +778,23 @@ function render(){
   const all=filtered();
   renderStats(all.length);renderTop();renderToggleCounts();
   const tb=document.getElementById("tbody");
-  if(loadState!=="ready"){tb.innerHTML=`<tr><td colspan="16" class="empty">${loadState==="loading"?"데이터 불러오는 중…":"데이터를 불러오지 못했습니다. 위의 다시 불러오기를 눌러 주세요."}</td></tr>`;return;}
-  if(!all.length){tb.innerHTML=`<tr><td colspan="16" class="empty">조건에 맞는 종목이 없습니다</td></tr>`;return;}
+  if(loadState!=="ready"){tb.innerHTML=`<tr><td colspan="14" class="empty">${loadState==="loading"?"데이터 불러오는 중…":"데이터를 불러오지 못했습니다. 위의 다시 불러오기를 눌러 주세요."}</td></tr>`;return;}
+  if(!all.length){tb.innerHTML=`<tr><td colspan="14" class="empty">조건에 맞는 종목이 없습니다</td></tr>`;return;}
   const d=all.slice(0,RENDER_LIMIT);
   tb.innerHTML=d.map((x,i)=>{
     const isJump=(x.iJump!=null&&x.iJump>=150)||(x.fJump!=null&&x.fJump>=150);
     return `<tr class="${isJump?'jump':''}" data-i="${DATA.indexOf(x)}" style="animation-delay:${Math.min(i*12,400)}ms">
       <td class="star-cell ${x.fav?'on':''}" data-star="${DATA.indexOf(x)}">${x.fav?'★':'☆'}</td>
-      <td class="l"><div class="nm">${escapeHtml(x.name)}</div><div class="sec ${isSemi(x.sector)?'semi':''}">${escapeHtml(x.sector)}</div></td>
+      <td class="l"><div class="nm">${escapeHtml(x.name)}</div><div class="sec ${isSemi(x.sector)?'semi':''}">${escapeHtml(x.sector)}${jumpTag(x.iJump,"기관")}${jumpTag(x.fJump,"외인")}</div></td>
       <td class="net-cell">${netTxt(x.neti)}</td>
-      <td class="c">${rankTimeline(x,"inst")}${badge(x.iJump)}</td>
       <td class="net-cell">${netTxt(x.netf)}</td>
-      <td class="c">${rankTimeline(x,"frgn")}${badge(x.fJump)}</td>
       ${heat(L.metric(x,"inst","ratio"))}${heat(x.i5)}${heat(x.i20)}${heat(L.metric(x,"frgn","ratio"))}${heat(x.f5)}${heat(x.f20)}
       <td class="c">${stk2(x)}</td>
       <td class="ret ${retClass(x.r1)}">${L.number(x.r1,2,true)}</td>
       <td class="ret ${retClass(x.r5)}">${L.number(x.r5,2,true)}</td>
       <td class="ret ${retClass(x.r20)}">${L.number(x.r20,2,true)}</td>
     </tr>`;
-  }).join("")+(all.length>d.length?`<tr><td colspan="16" class="empty">전체 ${all.length}개 중 상위 ${d.length} 표시 — 검색·업종 필터로 좁혀보세요</td></tr>`:"");
+  }).join("")+(all.length>d.length?`<tr><td colspan="14" class="empty">전체 ${all.length}개 중 상위 ${d.length} 표시 — 검색·업종 필터로 좁혀보세요</td></tr>`:"");
   tb.querySelectorAll(".star-cell").forEach(el=>el.onclick=e=>{e.stopPropagation();const nm=DATA[+el.dataset.star].name;if(favSet.has(nm))favSet.delete(nm);else favSet.add(nm);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();});
   tb.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>openModal(DATA[+tr.dataset.i]));
   markSelected();
@@ -1647,8 +1648,6 @@ function renderDataStatus(){
   panel.innerHTML=`<b>${failed?'최근 수집 실패 · 마지막 정상 자료 표시':overdue?'수집 예정 시각 경과 · 오늘 실행 결과 미확인':older?'이전 거래일 자료 표시':'기준일 자료 로딩 완료'}</b><span>기준일 <b>${fmtAsof(SCANNER.asof)}</b></span><span>${updatedLabel} ${escapeHtml(fmtKst(updated))}</span><span>예정: ${escapeHtml(scheduleText)} (완료 시각 아님)</span><button class="btn" id="retryScanner">다시 불러오기</button><a class="btn" href="https://github.com/pjhskyz/ym-su-geup-scanner/actions/workflows/build.yml" target="_blank" rel="noopener noreferrer">수집 실행 기록</a><div class="status-detail">${escapeHtml(coverage)}${escapeHtml(sectorNote)}${failed?' · '+escapeHtml(SOURCE_STATUS.error||'수급 수집에 실패했습니다.'):''}${lastAttempt?' · 최근 수집 시도 '+escapeHtml(fmtKst(lastAttempt)):''}${meta.comparison?.collection_time_note?' · '+escapeHtml(meta.comparison.collection_time_note):''}</div>`;
   document.getElementById('retryScanner').onclick=loadLive;
   const exact=DATA.some(row=>row._raw?.inst&&typeof row._raw.inst==='object');
-  document.getElementById('instRankLabel').textContent=exact?'기관 금액 순위':'기관 0.4% 구간';
-  document.getElementById('frgnRankLabel').textContent=exact?'외인 금액 순위':'외인 0.4% 구간';
   document.getElementById('strongLabel').title=DATA.every(row=>L.isNumber(row._raw?.ratio_pct?.inst)&&L.isNumber(row._raw?.ratio_pct?.frgn))?'반올림 전 실제 I1과 F1이 각각 0.30% 이상':'정밀 원값이 없는 과거 파일은 해당일 순매수(백만원) ÷ 해당일 시총(억원)으로 비율을 근사 복원합니다. 복원한 I1·F1이 각각 0.30% 이상이어야 하며, 표시 반올림과 판정은 다를 수 있습니다.';
   const sourceRank=meta.source_rank||'원자료의 순매수 금액 순위 백분위를 0.4% 단위로 나눈 구간입니다. 같은 1은 같은 상위 0.4% 구간이며 단독 1위라는 뜻이 아닙니다.';
   document.querySelectorAll('[data-sort="instRank"],[data-sort="frgnRank"]').forEach(el=>el.title=sourceRank+' · 클릭하면 기준일 순매수 금액으로 정렬합니다. 150구간↑ 배지는 원래 구간값 기준입니다.');
