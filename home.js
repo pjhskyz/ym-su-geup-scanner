@@ -128,5 +128,8 @@
     if (nav) nav.click();
   });
 
+  // 홈이 아닌 화면으로 바로 들어와도 상단 요약은 채운다.
+  Promise.all([latest('briefs/close/'), latest('briefs/noon/')]).then(([close, noon]) => { if (!token) chips(pickKorea(close, noon)); });
+
   window.HomeView = {mount};
 })();

@@ -210,3 +210,17 @@ test('baseline ETFs display undated AUM only as a qualified size reference, with
   assert.match(root.innerHTML, /300억원/); assert.match(root.innerHTML, /기준일 미제공 · 조회 2026-10-11 22:00 KST/); assert.match(root.innerHTML, /참고 규모/);
   assert.match(root.innerHTML, /첫 기준점/); assert.doesNotMatch(root.innerHTML, /시작 AUM 300억원/);
 });
+
+test('overview counts events per ETF and lists stocks moved together, within the same comparable set', () => {
+  const up = code => change({code, name: code, event: 'increased', delta_weight_pp: 0.2}), down = code => change({code, name: code, event: 'decreased', delta_weight_pp: -0.2});
+  const a = fund('KR:1', {daily: {status: 'ready', from_date: dates.previous_date, to_date: dates.expected_date, changes: [up('000001'), down('000002'), change({code: '000003', name: 'N', event: 'new', previous_weight_pct: 0, current_weight_pct: 0.4, delta_weight_pp: 0.4}), change({code: '000004', name: 'U', event: 'unchanged', delta_weight_pp: 0.01})]}});
+  const b = fund('KR:2', {daily: {status: 'ready', from_date: dates.previous_date, to_date: dates.expected_date, changes: [up('000001'), down('000002'), change({code: '000005', name: 'R', event: 'removed', previous_weight_pct: 0.3, current_weight_pct: 0, delta_weight_pp: -0.3})]}});
+  const stale = fund('KR:3', {status: 'stale', daily: {status: 'ready', from_date: dates.previous_date, to_date: dates.expected_date, changes: [up('000001')]}});
+  const d = dataset([a, b, stale]), result = L.aggregate(d, {minimum: 1}), o = L.overview(d, result, {});
+  assert.deepEqual(o.totals, {new_count: 1, removed_count: 1, increased: 2, decreased: 2});
+  assert.deepEqual(o.funds.map(f => [f.id, f.new_count, f.removed_count, f.increased, f.decreased]), [['KR:1', 1, 0, 1, 1], ['KR:2', 0, 1, 1, 1]]);
+  assert.deepEqual(o.up.map(r => [r.code, r.count, r.etfs.map(e => e.id)]), [['000001', 2, ['KR:1', 'KR:2']]]);
+  assert.deepEqual(o.down.map(r => [r.code, r.count]), [['000002', 2]]);
+  assert.equal(L.overview(d, result, {query: '없는종목'}).up.length, 0);
+  assert.equal(L.overview(d, L.aggregate(d, {period: 'weekly'}), {period: 'weekly'}).funds.length, 0);
+});

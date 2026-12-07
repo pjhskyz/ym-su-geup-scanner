@@ -90,6 +90,32 @@
       .sort(options.sort === 'amount' ? amountOrder : averageOrder);
     return {rows, all, selected_count: selected.length, comparable_count: comparable.length, comparable_ids: comparable.map(f => f.id), pair: chosen, pairs, history_pending: comparable.length === 0, minimum};
   }
+  // 종합 현황: aggregate() 결과를 ETF별·종목별로 다시 묶는다. 새 숫자를 만들지 않고 같은 비교 집합의 구성 변화(event)만 센다.
+  function overview(data, result, options = {}) {
+    const ids = list(result && result.comparable_ids), period = periodKey(options.period), byFund = new Map();
+    for (const fund of list(data && data.funds)) {
+      if (!fund || !ids.includes(fund.id) || byFund.has(fund.id)) continue;
+      const comp = fund[period] || {};
+      byFund.set(fund.id, {id: fund.id, name: fund.name, symbol: fund.symbol, issuer: fund.issuer, group: fund.group, kind: fund.kind, representative: fund.representative,
+        from_date: comp.from_date, to_date: comp.to_date, new_count: 0, removed_count: 0, increased: 0, decreased: 0});
+    }
+    const key = {new: 'new_count', removed: 'removed_count', increased: 'increased', decreased: 'decreased'};
+    const totals = {new_count: 0, removed_count: 0, increased: 0, decreased: 0};
+    for (const row of list(result && result.all)) for (const detail of row.details) {
+      const fund = byFund.get(detail.etf_id), field = key[detail.event];
+      if (!fund || !field) continue;
+      fund[field] += 1; totals[field] += 1;
+    }
+    const query = normalize(options.query);
+    const matches = row => !query || normalize([row.name, row.code, ...row.details.flatMap(d => [d.etf_name, d.etf_symbol, d.issuer, d.group])].join(' ')).includes(query);
+    const together = (events, count, order) => list(result && result.all).filter(row => row[count] >= 2 && matches(row)).sort(order).map(row => ({code: row.code, name: row.name, count: row[count], average_delta_pp: row.average_delta_pp,
+      etfs: row.details.filter(d => events.includes(d.event)).sort((a, b) => Math.abs(b.delta_weight_pp) - Math.abs(a.delta_weight_pp) || String(a.etf_id).localeCompare(String(b.etf_id)))
+        .map(d => ({id: d.etf_id, name: d.etf_name, symbol: d.etf_symbol, event: d.event, delta_weight_pp: d.delta_weight_pp}))}));
+    return {totals,
+      funds: [...byFund.values()].sort((a, b) => (b.new_count + b.increased) - (a.new_count + a.increased) || (b.removed_count + b.decreased) - (a.removed_count + a.decreased) || String(a.name).localeCompare(String(b.name), 'ko')),
+      up: together(['new', 'increased'], 'increased', (a, b) => b.increased - a.increased || b.average_delta_pp - a.average_delta_pp || String(a.code).localeCompare(String(b.code))),
+      down: together(['removed', 'decreased'], 'decreased', (a, b) => b.decreased - a.decreased || a.average_delta_pp - b.average_delta_pp || String(a.code).localeCompare(String(b.code)))};
+  }
   function matchesFund(fund, query) {
     const q = normalize(query);
     return !q || normalize([fund.name, fund.symbol, fund.id, fund.issuer, fund.group, ...list(fund.latest_holdings).flatMap(h => [h.code, h.name])].join(' ')).includes(q);
@@ -99,5 +125,5 @@
   }
   const eventLabel = value => ({new: '신규 편입', removed: '편출', increased: '비중 확대', decreased: '비중 축소', unchanged: '기준 미만 변동'})[value] || '확인 불가';
   const quantityLabel = value => ({increased: '기준 수량 증가', decreased: '기준 수량 감소', unchanged: '기준 수량 동일', unavailable: '수량 확인 불가'})[value] || '수량 확인 불가';
-  return {number, list, netAssets, startAum, amountDelta, periodKey, pairKey, representative, expectedPair, selectedFunds, isCurrent, eligible, cohorts, aggregate, matchesFund, statusLabel, eventLabel, quantityLabel};
+  return {number, list, netAssets, startAum, amountDelta, periodKey, pairKey, representative, expectedPair, selectedFunds, isCurrent, eligible, cohorts, aggregate, overview, matchesFund, statusLabel, eventLabel, quantityLabel};
 });
