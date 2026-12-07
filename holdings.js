@@ -146,6 +146,7 @@
     const sorted = changes.slice().sort((a, b) => (L.number(b.delta_weight_pp) ? b.delta_weight_pp : -Infinity) - (L.number(a.delta_weight_pp) ? a.delta_weight_pp : -Infinity));
     const changed = sorted.filter(c => c.event !== 'unchanged');
     let html = '<div class="hold-section-title"><h3>' + (state.period === 'daily' ? '1거래일' : '5거래일') + ' 구성 변동</h3><span>' + esc(compareDates(comp)) + '</span><button type="button" class="hold-refresh" data-hold-detail aria-pressed="' + state.detail + '">' + (state.detail ? '환산액 · 수량 열 숨기기' : '환산액 · 수량 열 보기') + '</button></div>';
+    if (comp.fallback_from) html += '<p class="hold-caption hold-warning">이 비교는 <b>' + esc(comp.source) + '</b> 자료의 두 날짜로 계산했습니다. ' + esc(comp.fallback_from) + ' 이력에 ' + esc(comp.from_date) + ' 구성이 없기 때문입니다. 아래 전체 구성은 ' + esc(fund.source) + ' 기준이라 비중이 조금 다를 수 있습니다.</p>';
     if (state.detail) html += '<p class="hold-caption">환산 기준: 비교 시작일 순자산총액 ' + (startAum ? '<span title="' + esc(aumPrecision(startAum)) + '">' + money(startAum.value_krw) + ' (' + esc(startAum.asof) + ')</span> · ' + source(startAum) : '미확보 · 비중 변화만 표시') + '. 실제 순매수액이 아닌 참고값입니다.</p>';
     if (!changed.length) return html + empty('기준 이상 구성 변동 없음', '두 날짜의 전체 구성 자료에서 신규 편입·편출 또는 설정한 비중 변화 기준을 확인했습니다.');
     const top = Math.max(...changed.map(c => L.number(c.current_weight_pct) ? c.current_weight_pct : 0), 0.01), wide = state.detail;

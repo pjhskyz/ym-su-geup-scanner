@@ -72,7 +72,7 @@
         if (fund.group) row.groups.add(fund.group);
         const quantity = ['increased', 'decreased', 'unchanged'].includes(change.quantity_status) ? change.quantity_status : 'unavailable';
         row['quantity_' + quantity] += 1;
-        row.details.push({...change, aum: fund.aum, start_aum: startAum(fund[period]), amount_delta_krw: amountDelta(change, fund[period]), etf_id: fund.id, etf_symbol: fund.symbol, etf_name: fund.name, issuer: fund.issuer, group: fund.group, kind: fund.kind, representative: representative(fund), source: fund.source, source_url: fund.source_url, observed_at: fund.observed_at, collection_mode: fund.collection_mode, from_date: fund[period].from_date, to_date: fund[period].to_date});
+        row.details.push({...change, aum: fund.aum, start_aum: startAum(fund[period]), amount_delta_krw: amountDelta(change, fund[period]), etf_id: fund.id, etf_symbol: fund.symbol, etf_name: fund.name, issuer: fund.issuer, group: fund.group, kind: fund.kind, representative: representative(fund), source: fund[period].fallback_from ? fund[period].source : fund.source, source_url: fund[period].fallback_from ? fund[period].source_url : fund.source_url, fallback_from: fund[period].fallback_from || null, observed_at: fund.observed_at, collection_mode: fund.collection_mode, from_date: fund[period].from_date, to_date: fund[period].to_date});
       }
     }
     const query = normalize(options.query), minimum = options.minimum === 1 || options.minimum === '1' ? 1 : 2;

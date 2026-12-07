@@ -163,6 +163,22 @@ def select_aum(records, etf_id, date, *, exact=False):
     return chosen
 
 
+def fallback_pair(sources, selected, prior, expected, failed_sources=()):
+    """Another single provider holding BOTH complete, provider-dated snapshots.
+
+    Used only when the selected provider lacks the start date. Official sources
+    are tried before the vendor feed; a provider that failed this run is skipped.
+    """
+    for source in sorted(sources, key=lambda name: (name == 'NAVER', name)):
+        if source == selected or source in failed_sources:
+            continue
+        old, new = sources[source].get(prior), sources[source].get(expected)
+        if (old and new and old.get('complete') is True and new.get('complete') is True and
+                old.get('date_kind') == new.get('date_kind') == 'provider_date'):
+            return old, new
+    return None
+
+
 def export(config, expected, sessions, source_status, *, history=HISTORY,
            aum_history=AUM_HISTORY, aum_source_status=None, saved=False):
     from holdings_pipeline.aum import load_aum_history
@@ -205,12 +221,25 @@ def export(config, expected, sessions, source_status, *, history=HISTORY,
                 fund['reason'] = '이번 조회 실패. 보존 자료를 현재 변동 계산에 사용하지 않습니다.'
             selected_days = sources[s['source']]
             if fund['status'] == 'current' and s.get('date_kind') == 'provider_date':
+                failed = {source for fid, source in failed_current if fid == aid}
                 for key, prior in [('daily', previous), ('weekly', weekly)]:
                     old = selected_days.get(prior)
                     if old:
                         comp = compare_snapshots(old, s, threshold_pp=0.05)
                         comp.update(from_date=prior, to_date=expected)
                         fund[key] = comp
+                        continue
+                    # 고른 출처에 시작일 구성이 없으면(예: 당일 구성만 공개하는 운용사 사이트를 그날 받지 못함),
+                    # 두 날짜가 모두 있는 다른 출처 하나로 비교한다. 한 비교 안에서 출처를 섞지 않는다.
+                    pair = fallback_pair(sources, s['source'], prior, expected, failed)
+                    if pair:
+                        comp = compare_snapshots(pair[0], pair[1], threshold_pp=0.05)
+                        if comp['status'] == 'ready':
+                            comp.update(from_date=prior, to_date=expected, source=pair[1]['source'],
+                                        source_url=pair[1].get('source_url'), fallback_from=s['source'],
+                                        fallback_reason=f"{s['source']} 이력에 {prior} 구성이 없어 "
+                                                        f"{pair[1]['source']} 이력의 두 날짜로 비교")
+                            fund[key] = comp
             future = sorted(d for days in sources.values() for d in days if d > expected)
             if future:
                 fund['next_published_date'] = future[0]
