@@ -232,3 +232,9 @@ test('kind filter narrows the selected ETF set', () => {
   assert.deepEqual(L.selectedFunds(d, {kind: 'market_active'}).map(f => f.id), ['KR:2']);
   assert.equal(L.selectedFunds(d, {kind: 'all'}).length, 2); assert.equal(L.aggregate(d, {kind: 'industry', minimum: 1}).comparable_count, 1);
 });
+
+test('a comparison made from a fallback provider is labelled with that provider, not the current source of the fund', () => {
+  const f = fund('KR:1', {source: 'HANARO', source_url: 'https://example.com/hanaro', daily: {status: 'ready', from_date: dates.previous_date, to_date: dates.expected_date, source: 'NAVER', source_url: 'https://example.com/naver', fallback_from: 'HANARO', changes: [change()]}});
+  const detail = L.aggregate(dataset([f, fund('KR:2')]), {minimum: 1}).rows[0].details;
+  assert.deepEqual(detail.map(d => [d.etf_id, d.source, d.fallback_from]), [['KR:1', 'NAVER', 'HANARO'], ['KR:2', 'KODEX', null]]);
+});

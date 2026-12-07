@@ -167,6 +167,30 @@ class HoldingsIntegrationTests(unittest.TestCase):
         self.assertEqual(previous_status["status"], "success")
         self.assertEqual(weekly_status["status"], "stored_history")
 
+    def test_missing_start_date_falls_back_to_one_other_provider_with_both_dates(self):
+        prior = SESSIONS["KR"][-2]
+        self.save(EXPECTED, weight=10.3)                       # 운용사: 기준일만 있음(전날 구성을 받지 못함)
+        self.save(EXPECTED, "NAVER", weight=10.4)
+        self.save(prior, "NAVER", weight=10.1)
+        fund = self.export()["funds"][0]
+        self.assertEqual(fund["source"], "SOL")                # 현재 구성은 여전히 운용사 자료
+        self.assertEqual(fund["latest_holdings"][0]["weight_pct"], 10.3)
+        daily = fund["daily"]
+        self.assertEqual((daily["status"], daily["source"], daily["fallback_from"]), ("ready", "NAVER", "SOL"))
+        self.assertEqual((daily["from_date"], daily["to_date"]), (prior, EXPECTED))
+        self.assertAlmostEqual(daily["changes"][0]["delta_weight_pp"], 0.3)   # 네이버 두 날짜끼리의 차이
+        self.assertEqual(fund["weekly"]["status"], "waiting")  # 5거래일 전은 어느 출처에도 없음
+        result = self.export()
+        self.assertEqual(result["coverage"]["daily_comparable"], 1)
+        # 다른 출처도 시작일이 없거나, 이번 조회에 실패했거나, 전체 구성이 아니면 비교하지 않는다
+        (self.history / "NAVER" / ASSET["symbol"] / f"{prior}.json").unlink()
+        self.assertEqual(self.export()["funds"][0]["daily"]["status"], "waiting")
+        self.save(prior, "NAVER", weight=10.1, complete=False)
+        self.assertEqual(self.export()["funds"][0]["daily"]["status"], "waiting")
+        self.save(prior, "NAVER", weight=10.1)
+        failure = {"etf_id": ASSET["id"], "source": "NAVER", "status": "failed", "date": EXPECTED}
+        self.assertEqual(self.export([failure])["funds"][0]["daily"]["status"], "waiting")
+
     def test_daily_and_weekly_use_exact_session_dates_without_nearest_substitution(self):
         self.save(EXPECTED, weight=10.3)
         self.save(SESSIONS["KR"][-2], weight=10.2)
