@@ -817,9 +817,9 @@ function render(){
       <td class="net-cell">${netTxt(x.netf)}</td>
       ${heat(L.metric(x,"inst","ratio"))}${heat(x.i5)}${heat(x.i20)}${heat(L.metric(x,"frgn","ratio"))}${heat(x.f5)}${heat(x.f20)}
       <td class="c">${stk2(x)}</td>
-      <td class="ret ${retClass(x.r1)}">${L.number(x.r1,2,true)}</td>
-      <td class="ret ${retClass(x.r5)}">${L.number(x.r5,2,true)}</td>
-      <td class="ret ${retClass(x.r20)}">${L.number(x.r20,2,true)}</td>
+      <td class="ret ${retClass(x.r1)}">${L.number(x.r1,1,true)}</td>
+      <td class="ret ${retClass(x.r5)}">${L.number(x.r5,1,true)}</td>
+      <td class="ret ${retClass(x.r20)}">${L.number(x.r20,1,true)}</td>
     </tr>`;
   }).join("")+(all.length>d.length?`<tr><td colspan="14" class="empty">전체 ${all.length}개 중 상위 ${d.length} 표시 — 검색·업종 필터로 좁혀보세요</td></tr>`:"");
   tb.querySelectorAll(".star-cell").forEach(el=>el.onclick=e=>{e.stopPropagation();const nm=DATA[+el.dataset.star].name;if(favSet.has(nm))favSet.delete(nm);else favSet.add(nm);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();});
@@ -857,7 +857,7 @@ function openModal(d,priorDate=null,auto=false){
   const vv=x=>x!=null?x.toFixed(2):"—";
   const fmtCap=v=>v==null?"—":v>=10000?(v/10000).toFixed(2)+"조":fmt(v)+"억";
   const stkTxt=(s,c)=>(s==null)?'<span class="pend">—</span>':`${s}일 연속 · 30일 중 ${c}일`;
-  const rt=(v)=>`<span class="ret ${retClass(v)}">${L.number(v,2,true)}%</span>`;
+  const rt=(v)=>`<span class="ret ${retClass(v)}">${L.number(v,1,true)}%</span>`;
   const ratios=[["기관 1일",L.metric(d,"inst","ratio")],["기관 5일",d.i5],["기관 20일",d.i20],["외국인 1일",L.metric(d,"frgn","ratio")],["외국인 5일",d.f5],["외국인 20일",d.f20]];
   const rmax=Math.max(1,...ratios.map(r=>Math.abs(r[1]??0)));
   const bar=([k,v])=>`<div class="mbar"><span class="lbl">${k}</span><div><i class="${v>0?"u":v<0?"d":""}" style="width:${v==null?0:(Math.abs(v)/rmax*100).toFixed(1)}%"></i></div><b class="ret ${retClass(v)}">${L.number(v,2,true)}</b></div>`;
@@ -1223,7 +1223,7 @@ function openStockByCode(code){
 function renderStockFavs(){
   const box=document.getElementById("stkFavs");if(!box)return;
   const rows=[...favSet].map(name=>DATA.find(d=>d.name===name)||{name}).sort((a,b)=>a.name.localeCompare(b.name,"ko"));
-  const item=r=>`<button type="button" class="stk-fav${r.code&&r.code===stkSel?" on":""}" ${r.code?`data-code="${r.code}"`:`disabled title="오늘 수급 자료에 없는 종목"`}><span>${escapeHtml(r.name)}</span><b class="ret ${r.r1==null?"flat":retClass(r.r1)}">${r.r1==null?"":L.number(r.r1,2,true)+"%"}</b></button>`;
+  const item=r=>`<button type="button" class="stk-fav${r.code&&r.code===stkSel?" on":""}" ${r.code?`data-code="${r.code}"`:`disabled title="오늘 수급 자료에 없는 종목"`}><span>${escapeHtml(r.name)}</span><b class="ret ${r.r1==null?"flat":retClass(r.r1)}">${r.r1==null?"":L.number(r.r1,1,true)+"%"}</b></button>`;
   box.innerHTML=`<div class="stk-favs-h">즐겨찾기 <b>${rows.length}</b></div>`+(rows.length?rows.map(item).join("")+`<button type="button" class="stk-fav-all" id="stkFavAll">즐겨찾기만 수급 표로 보기 →</button>`:`<p class="stk-favs-empty">수급 스캐너 표의 ☆를 누르거나 종목 요약에서 "즐겨찾기에 추가"를 누르면 여기에 모입니다.</p>`);
   box.querySelectorAll(".stk-fav[data-code]").forEach(b=>b.onclick=()=>selectStock(b.dataset.code));
   const all=document.getElementById("stkFavAll");if(all)all.onclick=()=>document.querySelector('#nav button[data-tab="fav"]').click();
