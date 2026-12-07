@@ -315,3 +315,7 @@
   .mb-datelist small{font-family:var(--mono);font-size:11.5px;color:var(--txt-dim)}.mb-datelist b{font-size:12.5px;font-weight:500;line-height:1.5}.mb-datelist button.on b{font-weight:600}
   .mb-controls .mb-date{display:none}
 }
+
+/* 일정: 근거 글은 항상 일정 아래 줄에 둔다(옆에 두면 근거가 길 때 일정 글자가 한 자씩 세로로 꺾인다) */
+.mb-cal li{grid-template-columns:118px minmax(0,1fr)}
+.mb-cal small{grid-column:2;font-size:11.5px;line-height:1.6}
