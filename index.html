@@ -97,6 +97,21 @@
   .btn:hover{border-color:var(--line2);color:var(--txt)}
 
   /* ---- Chips ---- */
+  /* 시안 수준의 글자 크기(이격도·ADR·증시자금·글로벌·개별종목) */
+  .disp-wrap .basis,.disp-wrap .dz,.fc-h .sub{font-size:12px}.disp-meta,.fchips{font-size:12.5px}.disp-legend,.disp-note,.disp-guide .gnote{font-size:12px}.disp-table th{font-size:12px}
+  .disp-wrap table{min-width:0}   /* 왼쪽 메뉴가 생긴 뒤 이격도 표가 화면 밖으로 밀리던 문제 */
+  .side .nav button.nav-sub{display:none}
+  .subtabs{margin:2px 0 14px}.subtabs button{font-size:13px;padding:8px 16px}
+  #view-stock .disp-wrap{max-width:1320px}
+  .stk-layout{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.stk-main{flex:1 1 520px;min-width:0}
+  .stk-favs{flex:0 0 220px;position:sticky;top:64px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 84px);overflow:auto;margin-top:14px}
+  .stk-favs-h{font-size:12px;color:var(--txt-dim);padding:0 4px 4px}.stk-favs-h b{font-family:var(--mono);color:var(--txt)}
+  .stk-fav{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-family:var(--sans);font-size:13px;cursor:pointer;text-align:left}
+  .stk-fav:hover{border-color:var(--line2)}.stk-fav.on{border-color:var(--accent);background:#18222d;font-weight:600}.stk-fav:disabled{color:var(--txt-faint);cursor:default}
+  .stk-fav b{font-family:var(--mono);font-size:12px;font-weight:500}
+  .stk-fav-all{margin-top:6px;background:none;border:0;color:var(--accent);font-family:var(--sans);font-size:12.5px;text-align:left;padding:8px 4px;cursor:pointer}
+  .stk-favs-empty{font-size:12px;line-height:1.7;color:var(--txt-dim);padding:10px 4px}
+  @media(max-width:900px){.stk-favs{position:static;flex:1 1 100%;max-height:none;flex-direction:row;flex-wrap:wrap}.stk-favs-h{flex:1 1 100%}}
   #topSection[hidden],#allSection[hidden]{display:none}
   .table-wrap table{min-width:860px}
   .su-mode{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px 0}.su-mode>span{color:var(--txt-dim);font-size:12px}
@@ -344,15 +359,15 @@
     <button data-tab="r-overview" data-group="research">시장 종합 현황</button>
     <button data-tab="r-heatmap" data-group="research">시장 히트맵</button>
     <button data-tab="r-breadth" data-group="research">시장 수급 변화</button>
-    <button data-tab="fund" data-group="scanner">증시자금</button>
-    <button data-tab="adr" data-group="scanner">ADR</button>
-    <button data-tab="global" data-group="scanner">글로벌</button>
+    <button data-tab="fund" data-group="scanner">증시자금 · ADR · 글로벌</button>
+    <button data-tab="adr" data-group="scanner" class="nav-sub" data-parent="fund">ADR</button>
+    <button data-tab="global" data-group="scanner" class="nav-sub" data-parent="fund">글로벌</button>
     <div class="nav-h">종목</div>
     <button data-tab="su" data-group="scanner" class="active">수급 스캐너</button>
     <button data-tab="etf" data-group="scanner">ETF 주도섹터</button>
     <button data-tab="disp" data-group="scanner">이격도</button>
-    <button data-tab="stock" data-group="scanner">개별종목</button>
-    <button data-tab="fav" data-group="scanner">즐겨찾기</button>
+    <button data-tab="stock" data-group="scanner">개별종목 · 즐겨찾기</button>
+    <button data-tab="fav" data-group="scanner" class="nav-sub" data-parent="su">즐겨찾기</button>
     <div class="nav-h">리서치</div>
     <button data-tab="holdings" data-group="research">자산운용사 ETF 비중</button>
     <button data-tab="r-consensus" data-group="research">컨센서스 누적 분석</button>
@@ -483,6 +498,7 @@
 
 <div id="view-adr" style="display:none">
   <div class="disp-wrap">
+    <div class="seg subtabs" aria-label="증시자금 · ADR · 글로벌"><button type="button" data-go="fund">증시자금</button><button type="button" data-go="adr" class="on">ADR</button><button type="button" data-go="global">글로벌</button></div>
     <div class="disp-head">
       <h1>ADR — 코스피 · 코스닥 등락비율</h1>
       <span class="basis">최근 20거래일 상승 종목수 ÷ 하락 종목수 × 100 · 120% 이상 과열 · 80% 이하 바닥권</span>
@@ -521,6 +537,7 @@
 
 <div id="view-fund" style="display:none">
   <div class="disp-wrap">
+    <div class="seg subtabs" aria-label="증시자금 · ADR · 글로벌"><button type="button" data-go="fund" class="on">증시자금</button><button type="button" data-go="adr">ADR</button><button type="button" data-go="global">글로벌</button></div>
     <div class="disp-head">
       <h1>증시자금추이</h1>
       <span class="basis">투자자예탁금 · 신용융자잔고: 금융투자협회(1~2거래일 뒤 발표) · 거래대금 · 시가총액: KRX</span>
@@ -568,6 +585,7 @@
 
 <div id="view-global" style="display:none">
   <div class="disp-wrap">
+    <div class="seg subtabs" aria-label="증시자금 · ADR · 글로벌"><button type="button" data-go="fund">증시자금</button><button type="button" data-go="adr">ADR</button><button type="button" data-go="global" class="on">글로벌</button></div>
     <div class="disp-head">
       <h1>글로벌 프록시</h1>
       <span class="basis">글로벌 선물 · 매크로 — 출처: Yahoo Finance (선물 약 10분 지연) · 탭이 열려 있는 동안 30초마다 갱신 · 코스피200 퍼프는 웹소켓 실시간</span>
@@ -589,6 +607,9 @@
       <h1>개별종목 수급 상세</h1>
       <span class="basis">기관·외국인 일별 순매수와 누적 추이 · 주가 차트: KRX 데이터 + TradingView 차트 엔진 · ※ 거래원(창구)별 데이터는 공개 API 미제공이라 투자자별로 구성</span>
     </div>
+    <div class="stk-layout">
+    <aside class="stk-favs" id="stkFavs" aria-label="즐겨찾기"></aside>
+    <div class="stk-main">
     <div class="stk-search">
       <input id="stkSearch" placeholder="종목명 · 코드 검색 (예: 삼성전자, 005930)" autocomplete="off">
       <div id="stkSug"></div>
@@ -621,6 +642,8 @@
       </div>
     </div>
   </div>
+    </div>
+  </div>
 </div>
 
 <!-- Modal -->
@@ -649,7 +672,7 @@ if(window.Chart)Chart.defaults.font.family="'IBM Plex Sans KR',sans-serif";
 // Source data is loaded before any scanner rows are shown.
 const KEYS=["name","sector","neti","it","id1","id2","netf","ft","fd1","fd2","istk","i30","fstk","f30","i1","i5","i20","f1","f5","f20","r1","r5","r20","code","per","pbr","div","mcap"];
 let favSet;try{favSet=new Set(JSON.parse(localStorage.getItem("ymFavs")||"[]"));}catch(e){favSet=new Set();}
-function saveFavs(){try{localStorage.setItem("ymFavs",JSON.stringify([...favSet]));}catch(e){}}
+function saveFavs(){try{localStorage.setItem("ymFavs",JSON.stringify([...favSet]));}catch(e){}renderStockFavs();}
 const L=ScannerLogic;
 let SCANNER=null, STORE=[], DATA=[], PREVIOUS=[], loadState="loading", loadError="";
 function mapRows(arr,details={}){return arr.map(r=>{const o={};KEYS.forEach((k,i)=>o[k]=r[i]);o.iJump=(o.id2!=null&&o.it!=null)?o.id2-o.it:null;o.fJump=(o.fd2!=null&&o.ft!=null)?o.fd2-o.ft:null;o._raw=details[o.code]||{};o.fav=favSet.has(o.name);return o;});}
@@ -1194,8 +1217,17 @@ function openStockByCode(code){
   document.querySelector('#nav button[data-tab="stock"]').click();
   if(code)selectStock(code);
 }
+// 개별종목 화면 왼쪽의 즐겨찾기 목록. 누르면 그 종목의 상세가 열린다.
+function renderStockFavs(){
+  const box=document.getElementById("stkFavs");if(!box)return;
+  const rows=[...favSet].map(name=>DATA.find(d=>d.name===name)||{name}).sort((a,b)=>a.name.localeCompare(b.name,"ko"));
+  const item=r=>`<button type="button" class="stk-fav${r.code&&r.code===stkSel?" on":""}" ${r.code?`data-code="${r.code}"`:`disabled title="오늘 수급 자료에 없는 종목"`}><span>${escapeHtml(r.name)}</span><b class="ret ${r.r1==null?"flat":retClass(r.r1)}">${r.r1==null?"":L.number(r.r1,2,true)+"%"}</b></button>`;
+  box.innerHTML=`<div class="stk-favs-h">즐겨찾기 <b>${rows.length}</b></div>`+(rows.length?rows.map(item).join("")+`<button type="button" class="stk-fav-all" id="stkFavAll">즐겨찾기만 수급 표로 보기 →</button>`:`<p class="stk-favs-empty">수급 스캐너 표의 ☆를 누르거나 종목 요약에서 "즐겨찾기에 추가"를 누르면 여기에 모입니다.</p>`);
+  box.querySelectorAll(".stk-fav[data-code]").forEach(b=>b.onclick=()=>selectStock(b.dataset.code));
+  const all=document.getElementById("stkFavAll");if(all)all.onclick=()=>document.querySelector('#nav button[data-tab="fav"]').click();
+}
 function selectStock(code){
-  stkSel=code;
+  stkSel=code;renderStockFavs();
   const row=findRow(code);
   const nm=row?row.name:((STK&&STK.names&&STK.names[code])||code);
   document.getElementById("stkEmpty").style.display="none";
@@ -1551,7 +1583,10 @@ function setNavGroup(){}
 const NAV_BUTTONS=[...document.querySelectorAll("#nav button"),document.getElementById("navSet")];
 NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   NAV_BUTTONS.forEach(x=>x.classList.remove("active"));
-  document.getElementById("pageTitle").textContent=b.textContent;document.body.classList.remove("side-open");closeModal();
+  // 묶인 화면(ADR·글로벌, 즐겨찾기)은 왼쪽 메뉴에서 대표 메뉴 하나로 표시한다.
+  const parent=b.dataset.parent?document.querySelector('#nav button[data-tab="'+b.dataset.parent+'"]'):null;
+  document.getElementById("pageTitle").textContent=(parent||b).textContent;document.body.classList.remove("side-open");closeModal();
+  if(parent)parent.classList.add("active");
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
   ["view-home","view-su","view-etf","view-holdings","view-research","view-brief","view-noon","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
@@ -1583,13 +1618,14 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   }else if(tab==="global"){
     V("view-global").style.display="";gStart();
   }else if(tab==="stock"){
-    V("view-stock").style.display="";loadStocks();if(stkSel){renderStockFlow();renderStockSummary();setStkChart();}
+    V("view-stock").style.display="";renderStockFavs();loadStocks();if(stkSel){renderStockFlow();renderStockSummary();setStkChart();}
   }else{
     const ph=V("view-ph");ph.style.display="";
     const names={set:"설정"};
     ph.innerHTML=`<div class="ph"><h2>${names[tab]}</h2><p>이 탭은 화면 구조만 잡아둔 자리입니다. 데이터 레이어 연결 후 활성화됩니다.</p></div>`;
   }
 });
+document.querySelectorAll(".subtabs button").forEach(b=>b.onclick=()=>document.querySelector('#nav button[data-tab="'+b.dataset.go+'"]').click());
 function openScannerHash(){const dest=HASH_TAB[location.hash];if(dest&&dest!==tab)document.querySelector('#nav button[data-tab="'+dest+'"]').click();}
 openScannerHash();
 // 주소에 화면 표시가 없으면 홈 화면으로 연다.
@@ -1612,7 +1648,7 @@ window.addEventListener('hashchange',openScannerHash);
 function tick(){const d=new Date();document.getElementById("clock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false,timeZone:"Asia/Seoul"})+" KST";}
 setInterval(tick,1000);tick();
 
-function rebuild(){buildChips();render();}
+function rebuild(){buildChips();render();renderStockFavs();}
 rebuild();
 
 // Scanner source state: never fall back to embedded historical rows.

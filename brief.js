@@ -335,6 +335,12 @@
         ${items.length ? `<select class="mb-date" id="${config.select}" aria-label="브리핑 날짜">${options}</select>` : ''}${note || ''}
         <span class="spacer"></span><button class="btn" data-mb="reload">새로 확인</button></div>`;
     }
+    // 넓은 화면에서는 왼쪽에 날짜별 목록을 둔다(좁은 화면에서는 위의 날짜 선택 상자를 쓴다).
+    function dateList(items, current) {
+      if (!items.length) return '';
+      return `<aside class="mb-datelist" aria-label="날짜별 브리핑"><div class="mb-datelist-h">날짜별 · ${items.length}건</div>${items.map(i =>
+        `<button type="button" data-mb-id="${esc(i.id)}" class="${i.id === current ? 'on' : ''}" aria-pressed="${i.id === current}"><small>${esc(L.dateLabel(i.date))}${i.asof ? ' · ' + esc(i.asof) : ''}${i.sample ? ' · 견본' : ''}</small><b>${esc(i.title || '')}</b></button>`).join('')}</aside>`;
+    }
     function syncHash(edition) {
       if (!edition.hash || root.style.display === 'none' || location.hash === edition.hash) return;
       history.replaceState(null, '', location.pathname + location.search + edition.hash);
@@ -342,7 +348,9 @@
     function paint(edition, items, brief, note) {
       const problems = edition.validate(brief);
       const warn = problems.length ? `<span class="basis mb-problem" title="${esc(problems.join('\n'))}">작성 규칙 점검 ${problems.length}건</span>` : '';
-      root.innerHTML = controls(edition, items, brief.id, (note || '') + warn) + `<div class="rs-wrap mb">${edition.body(brief)}</div>`;
+      const keep = root.querySelector('.mb-datelist'), top = keep ? keep.scrollTop : 0;
+      root.innerHTML = controls(edition, items, brief.id, (note || '') + warn) + `<div class="mb-split">${dateList(items, brief.id)}<div class="rs-wrap mb">${edition.body(brief)}</div></div>`;
+      const list = root.querySelector('.mb-datelist'); if (list) list.scrollTop = top;
       syncHash(edition);
     }
     function fail(edition, items, message) {
@@ -390,6 +398,7 @@
       if (!t || !root.contains(t)) return;
       if (t.dataset.mb === 'reload') return render(true);
       if (t.dataset.mbEdition) { state.edition = t.dataset.mbEdition; return render(false); }
+      if (t.dataset.mbId) { state.ids[state.edition] = t.dataset.mbId; window.scrollTo(0, 0); return render(false); }
       if (t.dataset.mbTab) { const nav = document.querySelector(`#nav button[data-tab="${t.dataset.mbTab}"]`); if (nav) nav.click(); return; }
       if (t.dataset.code && typeof window.openStockByCode === 'function') window.openStockByCode(t.dataset.code);
     }

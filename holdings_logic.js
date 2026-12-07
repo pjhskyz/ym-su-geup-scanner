@@ -33,7 +33,7 @@
       if (!f || !f.id || seen.has(f.id)) return false;
       seen.add(f.id);
       return (options.supplements || representative(f)) && (!options.group || options.group === 'all' || f.group === options.group) &&
-        (!options.issuer || options.issuer === 'all' || f.issuer === options.issuer);
+        (!options.issuer || options.issuer === 'all' || f.issuer === options.issuer) && (!options.kind || options.kind === 'all' || f.kind === options.kind);
     });
   }
   function eligible(fund, comparison, data) {
