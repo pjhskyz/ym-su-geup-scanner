@@ -241,7 +241,8 @@
   function heatTile(rect, key, limit, query) {
     const r = rect.item, value = r[key], w = rect.w, h = rect.h;
     const size = Math.max(9, Math.min(20, Math.sqrt(w * h) / 5.2));
-    const showName = w > 42 && h > 22, showPct = w > 42 && h > 36;
+    // 작은 칸도 이름이 세 글자쯤 들어가면 보여 준다(넘치는 글자는 말줄임). 등락률은 두 줄이 들어갈 때만.
+    const showName = w >= 30 && h >= 14, showPct = w >= 34 && h >= 28;
     const dim = query && !(r.name.toLowerCase().includes(query) || r.code.includes(query));
     return `<button class="rs-heat${dim ? ' dim' : ''}" data-code="${esc(r.code)}" title="${esc(r.name)} (${esc(r.code)}) · ${r.market ? L.marketLabel(r.market) + ' · ' : ''}${esc(r.sector)} · ${L.signed(value, 1)} · 시총 ${L.capLabel(r.mcap)}원"
       style="left:${rect.x.toFixed(1)}px;top:${rect.y.toFixed(1)}px;width:${Math.max(0, w - 1).toFixed(1)}px;height:${Math.max(0, h - 1).toFixed(1)}px;background:${L.heatColor(value, limit)};font-size:${size.toFixed(1)}px">${showName ? `<b>${esc(r.name)}</b>` : ''}${showPct ? `<span>${L.signed(value, 1)}</span>` : ''}</button>`;
