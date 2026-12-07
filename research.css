@@ -142,3 +142,14 @@
 .rs-itemlist td:first-child{white-space:normal}.rs-itemlist td b{display:block;font-weight:600;color:var(--txt)}.rs-itemlist td small{display:block;font-size:11px;margin-top:2px}
 .rs-split:not(.wide) .rs-g3,.rs-split:not(.wide) .rs-g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 @media(max-width:1000px){.rs-split{grid-template-columns:minmax(0,1fr)}.rs-split:not(.wide)>.rs-panel:first-child{position:static}.rs-itemlist{max-height:360px}}
+
+/* 시안 수준의 글자 크기·여백(시장 종합 현황·히트맵·수급 변화·컨센서스·수출입) */
+#view-research .rs-wrap{gap:16px;padding:18px 22px 40px}
+#view-research .rs-panel{border-radius:14px;padding:18px 20px}
+#view-research .rs-panel-head h2{font-size:16px}#view-research .rs-panel-head p,#view-research .rs-sub{font-size:12.5px}
+#view-research .rs-basis span,#view-research .rs-note,#view-research .rs-foot,#view-research .rs-stats span,#view-research .rs-heat-label{font-size:12px}
+#view-research .rs-link,#view-research .rs-c,#view-research .rs-reading ul,#view-research .rs-tile span,#view-research .rs-heat-summary span{font-size:12.5px}
+#view-research .rs-k small,#view-research .rs-stats small,#view-research .rs-rank small,#view-research .rs-barrow small,#view-research .rs-table td small,#view-research .rs-legend i{font-size:11.5px}
+#view-research .rs-t,#view-research .rs-tile small{font-size:11px}
+#view-research .rs-stats b,#view-research .rs-tile b{font-size:18px}
+#view-research .rs-table th{font-size:12px;padding:10px 12px}#view-research .rs-table td{padding:9px 12px;font-size:13px}

@@ -122,7 +122,7 @@
   const fold = (key, label, body) => '<details class="hold-more"' + (state[key] ? ' open' : '') + '><summary data-hold-toggle="' + key + '">' + label + '</summary>' + body + '</details>';
   function stocks(result) {
     const table = stockTable(result);
-    return overviewHtml(result) + (result.history_pending ? table : fold('tableOpen', '종목별 전체 표 보기 · 정렬 · 비중 변화 환산액', tableTools() + table)) +
+    return overviewHtml(result) + (result.history_pending ? tableTools() + table : fold('tableOpen', '종목별 전체 표 보기 · 정렬 · 비중 변화 환산액', tableTools() + table)) +
       '<div class="hold-section-title hold-anchor" id="hold-fund-anchor"><h2>ETF별 구성 변화</h2><span>왼쪽에서 ETF를 고르면 오른쪽이 바뀝니다</span></div>' + funds();
   }
   function stockTable(result) {
