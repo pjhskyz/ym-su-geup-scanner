@@ -176,7 +176,7 @@ test('UI loads once, navigates all tabs, exposes related ETF details, and escape
   context.window.ETFHoldings.mount(); await new Promise(resolve => setImmediate(resolve));
   assert.equal(fetchOptions.cache, 'no-store'); assert.match(root.innerHTML, /종목별 비중 확대/); assert.match(root.innerHTML, /삼성전자/);
   assert.match(root.innerHTML, /aria-sort="descending">평균 비중 변화/); assert.match(root.innerHTML, /평균 비중 변화가 높은 순/);
-  assert.match(root.innerHTML, /순자산 규모 확인/); assert.match(root.innerHTML, /점검 대상일 AUM 1개 · 기준일 미제공 1개/);
+  assert.match(root.innerHTML, /자산운용사 ETF 비중 변화/); assert.doesNotMatch(root.innerHTML, /순자산 규모 확인/); assert.match(root.innerHTML, /ETF별 구성 변화/);
   assert.match(root.innerHTML, /id="hold-sort"/); assert.match(root.innerHTML, /환산 1\/2 ETF · 부분/); assert.match(root.innerHTML, /\+50억원/);
   handlers.change({target: {id: 'hold-sort', value: 'amount'}}); assert.match(root.innerHTML, /aria-sort="descending"[^>]*>비중 변화 환산액/); assert.match(root.innerHTML, /환산액이 높은 순/);
   assert.match(root.innerHTML, /id="hold-issuer"/); assert.match(root.innerHTML, /운용사 전체/);
@@ -184,9 +184,11 @@ test('UI loads once, navigates all tabs, exposes related ETF details, and escape
   click('[data-hold-stock]', {holdStock: '005930'});
   assert.match(root.innerHTML, /삼성전자 · 관련 ETF/); assert.match(root.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/); assert.doesNotMatch(root.innerHTML, /href="javascript:/); assert.doesNotMatch(root.innerHTML, /<img/); assert.match(root.innerHTML, /신규 조회 아님/);
   assert.match(root.innerHTML, /시장 액티브<\/span>/); assert.match(root.innerHTML, /순자산총액 · 기준일/); assert.match(root.innerHTML, /1조원/); assert.match(root.innerHTML, /시작 AUM 1조원 · 2026-10-07/); assert.match(root.innerHTML, /title="운용사 공시 순자산총액·억원 단위 반올림값 · 원천 금액 단위: 100,000,000원"/);
-  click('[data-hold-tab]', {holdTab: 'funds'});
+  click('[data-hold-fund]', {holdFund: 'KR:1'});   // ETF 이름을 누르면 같은 화면 아래의 ETF 상세가 그 ETF로 바뀐다
+  assert.match(root.innerHTML, /aria-pressed="true"><b>&lt;img src=x onerror=alert\(1\)&gt;<\/b>/); assert.doesNotMatch(root.innerHTML, /비중 변화 환산액 ⓘ<\/th><th scope="col">구성 수량 확인<\/th><\/tr><\/thead><tbody><tr><td class="hold-name-cell"><b class="hold-name">삼성전자<\/b>/);
+  click('[data-hold-detail]', {}); assert.match(root.innerHTML, /환산액 · 수량 열 숨기기/);
   assert.match(root.innerHTML, /확보된 전체 구성종목/); assert.match(root.innerHTML, /구성 기준일/); assert.match(root.innerHTML, /자료 조회일/); assert.match(root.innerHTML, /10\.30%/); assert.doesNotMatch(root.innerHTML, /1030\.00%/);
-  click('[data-hold-tab]', {holdTab: 'coverage'}); assert.match(root.innerHTML, /ETF별 구성 자료 수집 현황/); assert.match(root.innerHTML, /순자산총액 · 기준일/);
+  click('[data-hold-tab]', {holdTab: 'coverage'}); assert.match(root.innerHTML, /ETF별 구성 자료 수집 현황/); assert.match(root.innerHTML, /순자산 규모 확인/); assert.match(root.innerHTML, /점검 대상일 AUM 1개 · 기준일 미제공 1개/); assert.match(root.innerHTML, /순자산총액 · 기준일/);
   handlers.keydown({target: {closest: () => ({})}, key: 'Home', preventDefault: () => {}}); assert.match(root.innerHTML, /여러 ETF에서 관측된 비중 확대/);
   context.window.ETFHoldings.mount(); assert.equal(fetchCount, 1);
 });
@@ -223,4 +225,10 @@ test('overview counts events per ETF and lists stocks moved together, within the
   assert.deepEqual(o.down.map(r => [r.code, r.count]), [['000002', 2]]);
   assert.equal(L.overview(d, result, {query: '없는종목'}).up.length, 0);
   assert.equal(L.overview(d, L.aggregate(d, {period: 'weekly'}), {period: 'weekly'}).funds.length, 0);
+});
+
+test('kind filter narrows the selected ETF set', () => {
+  const d = dataset([fund('KR:1', {kind: 'industry'}), fund('KR:2', {kind: 'market_active'})]);
+  assert.deepEqual(L.selectedFunds(d, {kind: 'market_active'}).map(f => f.id), ['KR:2']);
+  assert.equal(L.selectedFunds(d, {kind: 'all'}).length, 2); assert.equal(L.aggregate(d, {kind: 'industry', minimum: 1}).comparable_count, 1);
 });

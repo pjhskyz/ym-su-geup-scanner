@@ -1,8 +1,8 @@
 (function () {
   'use strict';
   const L = window.HoldingsLogic;
-  const state = {tab: 'stocks', period: 'daily', group: 'all', issuer: 'all', supplements: false, minimum: 2, sort: 'average', query: '', cohort: '', expanded: '', fund: ''};
-  const tabs = [['stocks', '종합 현황'], ['funds', 'ETF별 구성변동'], ['coverage', '수집 현황']];
+  const state = {tab: 'stocks', period: 'daily', group: 'all', issuer: 'all', kind: 'all', tableOpen: false, holdingsOpen: false, detail: false, supplements: false, minimum: 2, sort: 'average', query: '', cohort: '', expanded: '', fund: ''};
+  const tabs = [['stocks', '종합 현황'], ['coverage', '수집 현황']];
   let root = null, data = null, loading = false;
   const refreshInterval = 5 * 60 * 1000;
   let lastAttemptAt = null, lastCheckedAt = null, refreshError = '';
@@ -61,10 +61,10 @@
     const c = data.coverage || {};
     const aumCoverage = [[c.aum_current, '점검 대상일 AUM'], [c.aum_undated, '기준일 미제공'], [c.aum_stale, '미갱신']].filter(([count]) => L.number(count)).map(([count, label]) => label + ' ' + num(count) + '개').join(' · ');
     const cards = [['등록 ETF', c.registered == null ? L.list(data.funds).length : c.registered, '한국 국내주식 ETF · 선정 목록'], ['기준일 구성 확보', c.current, '가격 수집과 별도 · 저장 참고 ' + num(c.archived_reference || 0) + '개'], ['1거래일 비교 가능', c.daily_comparable, '정확히 직전 거래일과 비교'], ['5거래일 비교 가능', c.weekly_comparable, '정확히 5거래일 전과 비교']];
-    return '<header class="hold-head"><div class="hold-eyebrow">YM RESEARCH · ETF HOLDINGS</div><h1>ETF 구성종목 변동</h1><p>여러 ETF에서 비중이 함께 늘어난 종목을 찾습니다.<br>가격 변동만으로도 비중이 달라질 수 있어, <b>구성 수량 변화와 함께 확인</b>합니다.</p></header>' +
-      '<div class="hold-freshness"><span><b>점검 대상 거래일</b> <code>' + esc(data.expected_date || '미확인') + '</code></span><span><b>자료 생성</b> ' + esc(kst(data.generated_at)) + '</span><span>' + (L.number(c.current) && L.number(c.registered) && c.current < c.registered ? '부분 점검 · ' : '') + '구성 기준일·조회일은 ETF별 표시</span><button type="button" class="hold-refresh" data-hold-retry>새로 확인 ↻</button><span><b>화면 확인</b> ' + esc(kst(lastCheckedAt)) + ' · 발행 자료를 5분마다 재확인 · 원자료 수집과 별도</span></div>' +
+    return '<header class="hold-head hold-head-slim"><h1>자산운용사 ETF 비중 변화</h1><span>점검 대상 거래일 <code>' + esc(data.expected_date || '미확인') + '</code> · 등록 ETF ' + num(c.registered == null ? L.list(data.funds).length : c.registered) + '개 · 자료 생성 ' + esc(kst(data.generated_at)) + '</span><button type="button" class="hold-refresh" data-hold-retry>새로 확인 ↻</button></header>' +
+      (withCoverage ? '<div class="hold-freshness"><span><b>점검 대상 거래일</b> <code>' + esc(data.expected_date || '미확인') + '</code></span><span><b>자료 생성</b> ' + esc(kst(data.generated_at)) + '</span><span>' + (L.number(c.current) && L.number(c.registered) && c.current < c.registered ? '부분 점검 · ' : '') + '구성 기준일·조회일은 ETF별 표시</span><button type="button" class="hold-refresh" data-hold-retry>새로 확인 ↻</button><span><b>화면 확인</b> ' + esc(kst(lastCheckedAt)) + ' · 발행 자료를 5분마다 재확인 · 원자료 수집과 별도</span></div>' : '') +
       (refreshError ? '<div class="hold-notice" role="status"><b>최신 자료 재확인 실패 · 마지막 표시 자료 유지</b><span>' + esc(refreshError) + ' · 위 기준일의 자료입니다. 새로 확인을 눌러 다시 시도할 수 있습니다.</span></div>' : '') +
-      (withCoverage ? '<div class="hold-stats">' + cards.map(([label, value, detail]) => '<div class="hold-stat"><span>' + label + '</span><strong>' + num(value) + '<small>개</small></strong><p>' + detail + '</p></div>').join('') + '</div>' : '') + (aumCoverage ? '<p class="hold-caption hold-aum-coverage"><b>순자산 규모 확인</b> · ' + aumCoverage + '. 환산액은 비교 시작일 AUM이 확보된 ETF만 계산합니다.</p>' : '');
+      (withCoverage ? '<div class="hold-stats">' + cards.map(([label, value, detail]) => '<div class="hold-stat"><span>' + label + '</span><strong>' + num(value) + '<small>개</small></strong><p>' + detail + '</p></div>').join('') + '</div>' : '') + (withCoverage && aumCoverage ? '<p class="hold-caption hold-aum-coverage"><b>순자산 규모 확인</b> · ' + aumCoverage + '. 환산액은 비교 시작일 AUM이 확보된 ETF만 계산합니다.</p>' : '');
   }
   function navigation() {
     return '<div class="hold-tabs" role="tablist" aria-label="ETF 구성종목 분석 보기">' + tabs.map(([key, title]) => '<button type="button" role="tab" id="hold-tab-' + key + '" aria-controls="hold-panel" aria-selected="' + (state.tab === key) + '" tabindex="' + (state.tab === key ? '0' : '-1') + '" data-hold-tab="' + key + '">' + title + '</button>').join('') + '</div>';
@@ -76,11 +76,13 @@
     if (state.tab !== 'coverage') html += '<div class="hold-seg" aria-label="비교 기간"><button type="button" data-hold-period="daily" aria-pressed="' + (state.period === 'daily') + '">1거래일</button><button type="button" data-hold-period="weekly" aria-pressed="' + (state.period === 'weekly') + '">5거래일</button></div>';
     html += '<select class="hold-select" id="hold-group" aria-label="ETF 업종·시장 필터"><option value="all">업종·테마·시장 전체</option>' + groups.map(g => '<option value="' + esc(g) + '" ' + (state.group === g ? 'selected' : '') + '>' + esc(g) + '</option>').join('') + '</select>';
     html += '<select class="hold-select" id="hold-issuer" aria-label="ETF 운용사 필터"><option value="all">운용사 전체</option>' + issuers.map(issuer => '<option value="' + esc(issuer) + '" ' + (state.issuer === issuer ? 'selected' : '') + '>' + esc(issuer) + '</option>').join('') + '</select>';
-    if (state.tab === 'stocks') html += '<select class="hold-select" id="hold-minimum" aria-label="비중 확대 ETF 최소 수"><option value="2" ' + (state.minimum === 2 ? 'selected' : '') + '>2개 이상 ETF에서 확대</option><option value="1" ' + (state.minimum === 1 ? 'selected' : '') + '>1개 이상 ETF에서 확대</option></select>';
-    if (state.tab === 'stocks') html += '<select class="hold-select" id="hold-sort" aria-label="종목 정렬 기준"><option value="average" ' + (state.sort === 'average' ? 'selected' : '') + '>평균 비중 변화순</option><option value="amount" ' + (state.sort === 'amount' ? 'selected' : '') + '>비중 변화 환산액순</option></select>';
+    html += '<select class="hold-select" id="hold-kind" aria-label="ETF 유형 필터">' + [['all', '유형 전체'], ['industry', '업종'], ['theme', '테마'], ['market_active', '시장 액티브']].map(([value, label]) => '<option value="' + value + '" ' + (state.kind === value ? 'selected' : '') + '>' + label + '</option>').join('') + '</select>';
     html += '</div><div class="hold-tool-group"><label class="hold-check"><input type="checkbox" id="hold-supplements" ' + (state.supplements ? 'checked' : '') + '>보조 ETF 포함</label><input class="hold-search" type="search" id="hold-search" placeholder="종목 · ETF · 코드 검색" aria-label="종목 ETF 코드 검색" value="' + esc(state.query) + '"></div></div>';
     if (state.tab === 'stocks' && result.pairs.length > 1) html += '<label class="hold-cohort-label">비교 날짜쌍 <select class="hold-select" id="hold-cohort" aria-label="동일 기준일 비교 집합">' + result.pairs.map(p => '<option value="' + esc(L.pairKey(p)) + '" ' + (L.pairKey(result.pair) === L.pairKey(p) ? 'selected' : '') + '>' + esc(compareDates(p)) + (p.expected ? ' · 점검 대상' : ' · 과거 자료') + ' · ' + p.fund_ids.length + '개 ETF</option>').join('') + '</select></label>';
     return html;
+  }
+  function tableTools() {
+    return '<div class="hold-toolbar hold-table-tools"><div class="hold-tool-group">' + '<select class="hold-select" id="hold-minimum" aria-label="비중 확대 ETF 최소 수"><option value="2" ' + (state.minimum === 2 ? 'selected' : '') + '>2개 이상 ETF에서 확대</option><option value="1" ' + (state.minimum === 1 ? 'selected' : '') + '>1개 이상 ETF에서 확대</option></select>' + '<select class="hold-select" id="hold-sort" aria-label="종목 정렬 기준"><option value="average" ' + (state.sort === 'average' ? 'selected' : '') + '>평균 비중 변화순</option><option value="amount" ' + (state.sort === 'amount' ? 'selected' : '') + '>비중 변화 환산액순</option></select>' + '</div></div>';
   }
   function quantity(item) {
     const extra = L.number(item.quantity_change_pct) && item.quantity_status !== 'unavailable' ? ' (' + (item.quantity_change_pct > 0 ? '+' : '') + item.quantity_change_pct.toFixed(2) + '%)' : '';
@@ -117,7 +119,12 @@
       return '<button type="button" class="hold-fund-item" data-hold-fund="' + esc(f.id) + '" aria-pressed="' + (f.id === fund.id) + '"><b>' + esc(f.name) + '</b><span>' + esc([f.issuer, f.symbol, count ? count + '종목' : ''].filter(Boolean).join(' · ')) + '</span>' + note + '</button>';
     }).join('') + '</div>';
   }
-  function stocks(result) { return overviewHtml(result) + stockTable(result); }
+  const fold = (key, label, body) => '<details class="hold-more"' + (state[key] ? ' open' : '') + '><summary data-hold-toggle="' + key + '">' + label + '</summary>' + body + '</details>';
+  function stocks(result) {
+    const table = stockTable(result);
+    return overviewHtml(result) + (result.history_pending ? table : fold('tableOpen', '종목별 전체 표 보기 · 정렬 · 비중 변화 환산액', tableTools() + table)) +
+      '<div class="hold-section-title hold-anchor" id="hold-fund-anchor"><h2>ETF별 구성 변화</h2><span>왼쪽에서 ETF를 고르면 오른쪽이 바뀝니다</span></div>' + funds();
+  }
   function stockTable(result) {
     const dateNote = compareDates(result.pair), scope = state.supplements ? '대표·보조·시장 액티브 ETF' : '대표·시장 액티브 ETF';
     let html = '<div class="hold-section-title"><h2>여러 ETF에서 관측된 비중 확대</h2><span>' + esc(scope) + ' · 비교 가능 ' + result.comparable_count + ' / 선택 ' + result.selected_count + '개</span></div><p class="hold-caption"><b>' + esc(dateNote) + '</b> · 신규 편입 또는 비중 +' + num(data.threshold_pp == null ? 0.05 : data.threshold_pp) + '%p 이상을 확대 ETF로 셉니다. 같은 노출의 보조 ETF는 기본 집계에서 제외하며, 시장 액티브 ETF는 운용사별로 각각 집계합니다.</p>';
@@ -138,10 +145,12 @@
     const startAum = L.startAum(comp);
     const sorted = changes.slice().sort((a, b) => (L.number(b.delta_weight_pp) ? b.delta_weight_pp : -Infinity) - (L.number(a.delta_weight_pp) ? a.delta_weight_pp : -Infinity));
     const changed = sorted.filter(c => c.event !== 'unchanged');
-    let html = '<div class="hold-section-title"><h3>' + (state.period === 'daily' ? '1거래일' : '5거래일') + ' 구성 변동</h3><span>' + esc(compareDates(comp)) + '</span></div>';
-    html += '<p class="hold-caption">환산 기준: 비교 시작일 순자산총액 ' + (startAum ? '<span title="' + esc(aumPrecision(startAum)) + '">' + money(startAum.value_krw) + ' (' + esc(startAum.asof) + ')</span> · ' + source(startAum) : '미확보 · 비중 변화만 표시') + '. 실제 순매수액이 아닌 참고값입니다.</p>';
+    let html = '<div class="hold-section-title"><h3>' + (state.period === 'daily' ? '1거래일' : '5거래일') + ' 구성 변동</h3><span>' + esc(compareDates(comp)) + '</span><button type="button" class="hold-refresh" data-hold-detail aria-pressed="' + state.detail + '">' + (state.detail ? '환산액 · 수량 열 숨기기' : '환산액 · 수량 열 보기') + '</button></div>';
+    if (state.detail) html += '<p class="hold-caption">환산 기준: 비교 시작일 순자산총액 ' + (startAum ? '<span title="' + esc(aumPrecision(startAum)) + '">' + money(startAum.value_krw) + ' (' + esc(startAum.asof) + ')</span> · ' + source(startAum) : '미확보 · 비중 변화만 표시') + '. 실제 순매수액이 아닌 참고값입니다.</p>';
     if (!changed.length) return html + empty('기준 이상 구성 변동 없음', '두 날짜의 전체 구성 자료에서 신규 편입·편출 또는 설정한 비중 변화 기준을 확인했습니다.');
-    return html + '<div class="hold-scroll"><table class="hold-table" aria-label="선택 ETF 구성종목 변화"><thead><tr><th scope="col" class="hold-name-cell">종목</th><th scope="col">구성 변화</th><th scope="col">이전 비중</th><th scope="col">현재 비중</th><th scope="col">변화</th><th scope="col" title="' + esc(amountExplanation) + '">비중 변화 환산액 ⓘ</th><th scope="col">구성 수량 확인</th></tr></thead><tbody>' + changed.map(c => '<tr><td class="hold-name-cell"><b class="hold-name">' + esc(c.name || c.code) + '</b><span class="hold-sub"><code>' + esc(c.code) + '</code></span></td><td>' + pill(L.eventLabel(c.event), ['new', 'increased'].includes(c.event) ? 'positive' : '') + '</td><td>' + pct(c.previous_weight_pct) + '</td><td>' + pct(c.current_weight_pct) + '</td><td class="' + sign(c.delta_weight_pp) + '">' + delta(c.delta_weight_pp) + '</td><td class="hold-small hold-amount-cell">' + amountValue(L.amountDelta(c, comp), startAum) + '</td><td class="hold-small">' + quantity(c) + '</td></tr>').join('') + '</tbody></table></div>';
+    const top = Math.max(...changed.map(c => L.number(c.current_weight_pct) ? c.current_weight_pct : 0), 0.01), wide = state.detail;
+    const tone = event => ['new', 'increased'].includes(event) ? 'up' : ['removed', 'decreased'].includes(event) ? 'down' : '';
+    return html + '<div class="hold-scroll"><table class="hold-table' + (wide ? '' : ' hold-compact') + '" aria-label="선택 ETF 구성종목 변화"><thead><tr><th scope="col" class="hold-name-cell">종목</th><th scope="col">변화 구분</th><th scope="col">이전 비중</th><th scope="col">현재 비중</th><th scope="col">비중 변화</th>' + (wide ? '<th scope="col" title="' + esc(amountExplanation) + '">비중 변화 환산액 ⓘ</th><th scope="col">구성 수량 확인</th>' : '') + '</tr></thead><tbody>' + changed.map(c => '<tr><td class="hold-name-cell"><b class="hold-name">' + esc(c.name || c.code) + '</b><span class="hold-sub"><code>' + esc(c.code) + '</code></span></td><td>' + pill(L.eventLabel(c.event), tone(c.event)) + '</td><td>' + pct(c.previous_weight_pct) + '</td><td class="hold-weight"><span>' + pct(c.current_weight_pct) + '</span><i><b style="width:' + ((L.number(c.current_weight_pct) ? c.current_weight_pct : 0) / top * 100).toFixed(0) + '%"></b></i></td><td class="' + sign(c.delta_weight_pp) + '">' + delta(c.delta_weight_pp) + '</td>' + (wide ? '<td class="hold-small hold-amount-cell">' + amountValue(L.amountDelta(c, comp), startAum) + '</td><td class="hold-small">' + quantity(c) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>';
   }
   function funds() {
     const funds = L.selectedFunds(data, state).filter(f => L.matchesFund(f, state.query)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
@@ -150,10 +159,10 @@
     const fund = funds.find(f => f.id === state.fund), holdingsTitle = fund.complete === true ? '확보된 전체 구성종목' : fund.complete === false ? '확보된 구성 일부' : '확보된 구성종목', holdings = L.list(fund.latest_holdings).slice().sort((a, b) => (L.number(b.weight_pct) ? b.weight_pct : -Infinity) - (L.number(a.weight_pct) ? a.weight_pct : -Infinity));
     let html = '<div class="hold-fund-layout">' + fundList(funds, fund) + '<div class="hold-fund-main"><label class="hold-fund-select">구성종목을 볼 ETF<select class="hold-select" id="hold-fund-select">' + funds.map(f => '<option value="' + esc(f.id) + '" ' + (f.id === fund.id ? 'selected' : '') + '>' + esc(f.name + ' (' + f.symbol + ')') + '</option>').join('') + '</select></label>' +
       '<section class="hold-fund-card"><div class="hold-section-title"><h2>' + esc(fund.name) + '</h2>' + pill(L.isCurrent(fund, data) ? '점검 대상일 자료' : L.statusLabel(fund.status), L.isCurrent(fund, data) ? 'positive' : '') + '</div><p class="hold-caption"><code>' + esc(fund.symbol) + '</code> · ' + esc(fund.group || '분류 미제공') + ' · ' + (fund.kind === 'market_active' ? '시장 액티브 ETF' : L.representative(fund) ? '대표 ETF' : '보조 ETF') + '</p><div class="hold-fund-meta"><span class="hold-aum-meta"><b>순자산총액 (AUM)</b> ' + aumValue(fund.aum, fund.asof) + '</span><span><b>구성 기준일</b> ' + esc(fund.asof || '미확인') + '</span><span><b>자료 조회일</b> ' + esc(kst(fund.observed_at)) + '</span><span>' + source(fund) + esc(sourceMode(fund)) + '</span><span>' + esc(quantityBasis(fund)) + '</span></div>' + fundComparison(fund) +
-      '<div class="hold-section-title hold-holdings-title"><h3>' + holdingsTitle + '</h3><span>' + holdings.length + '개 · 구성 기준일 ' + esc(fund.asof || '미확인') + '</span></div>';
+      '<details class="hold-more"' + (state.holdingsOpen ? ' open' : '') + '><summary data-hold-toggle="holdingsOpen">' + holdingsTitle + ' ' + holdings.length + '개 보기</summary>' + '<div class="hold-section-title hold-holdings-title"><h3>' + holdingsTitle + '</h3><span>' + holdings.length + '개 · 구성 기준일 ' + esc(fund.asof || '미확인') + '</span></div>';
     if (!holdings.length) html += empty('구성 자료 미확보', fund.reason || '수집 현황에서 원천별 상태를 확인할 수 있습니다.');
     else html += '<div class="hold-scroll"><table class="hold-table hold-latest-table" aria-label="선택 ETF 확보된 전체 구성"><thead><tr><th scope="col">번호</th><th scope="col" class="hold-name-cell">구성 종목</th><th scope="col">유형</th><th scope="col">비중</th><th scope="col">공시 구성 수량</th></tr></thead><tbody>' + holdings.map((h, i) => '<tr><td class="hold-rank">' + (i + 1) + '</td><td class="hold-name-cell"><b class="hold-name">' + esc(h.name || h.code) + '</b><span class="hold-sub"><code>' + esc(h.code) + '</code></span></td><td>' + esc(({equity: '주식', fund: '펀드·ETF', cash: '현금', derivative: '파생상품', other: '기타'})[h.asset_type] || '미분류') + '</td><td>' + pct(h.weight_pct) + '</td><td>' + num(h.quantity) + '</td></tr>').join('') + '</tbody></table></div>';
-    return html + '<p class="hold-caption">현금·ETF·파생상품 등은 전체 구성에 표시해도 종목별 비중 확대 집계에서 제외합니다. 공시 수량의 단위는 원천별로 다를 수 있으며, 서로 합산하지 않습니다.</p></section></div></div>';
+    return html + '<p class="hold-caption">현금·ETF·파생상품 등은 전체 구성에 표시해도 종목별 비중 확대 집계에서 제외합니다. 공시 수량의 단위는 원천별로 다를 수 있으며, 서로 합산하지 않습니다.</p></details></section></div></div>';
   }
   function coverage() {
     const funds = L.selectedFunds(data, state).filter(f => L.matchesFund(f, state.query)), counts = data.coverage || {};
@@ -169,13 +178,13 @@
     if (!root || !data) return;
     const active = document.activeElement, focus = active && active.id === 'hold-search' ? {start: active.selectionStart, end: active.selectionEnd} : null;
     const result = L.aggregate(data, state);
-    const html = header(state.tab === 'coverage') + navigation() + '<div id="hold-panel" role="tabpanel" aria-labelledby="hold-tab-' + state.tab + '">' + toolbar(result) + (state.tab === 'stocks' ? stocks(result) : state.tab === 'funds' ? funds() : coverage()) + '</div>' + methodology();
+    const html = header(state.tab === 'coverage') + navigation() + '<div id="hold-panel" role="tabpanel" aria-labelledby="hold-tab-' + state.tab + '">' + toolbar(result) + (state.tab === 'coverage' ? coverage() : stocks(result)) + '</div>' + methodology();
     // 검색창에 입력 중이면 입력창은 그대로 두고 나머지만 바꾼다(한글 조합 유지).
     const kept = !!(window.patchKeepingInput && window.patchKeepingInput(root, html, 'hold-search'));
     if (!kept) root.innerHTML = html;
     if (focus && !kept) { const input = root.querySelector('#hold-search'); if (input) { input.focus(); try { input.setSelectionRange(focus.start, focus.end); } catch (_) {} } }
   }
-  function setTab(tab) { state.tab = tab; state.query = ''; state.expanded = ''; render(); }
+  function setTab(tab) { state.tab = tab === 'coverage' ? 'coverage' : 'stocks'; state.query = ''; state.expanded = ''; render(); }
   function bind() {
     root.addEventListener('click', event => {
       const tab = event.target.closest('[data-hold-tab]'), period = event.target.closest('[data-hold-period]'), stock = event.target.closest('[data-hold-stock]'), fund = event.target.closest('[data-hold-fund]');
@@ -183,10 +192,14 @@
       else if (period) { state.period = period.dataset.holdPeriod; state.cohort = ''; state.expanded = ''; render(); }
       else if (stock) { const code = stock.dataset.holdStock; state.expanded = state.expanded === code ? '' : code; render(); const button = root.querySelector('[data-hold-stock="' + code.replace(/[^a-zA-Z0-9_-]/g, '') + '"]'); if (button) button.focus(); }
       else if (fund) {
-        state.fund = fund.dataset.holdFund;
-        if (state.tab !== 'funds') { setTab('funds'); if (window.scrollTo) window.scrollTo(0, 0); }
-        else { const box = root.querySelector('.hold-fund-list'), top = box ? box.scrollTop : 0; render(); const next = root.querySelector('.hold-fund-list'); if (next) next.scrollTop = top; }
+        // ETF 이름을 누르면 같은 화면 아래의 ETF 상세로 내려간다. 목록 안에서 고를 때는 자리를 지킨다.
+        const inList = !!event.target.closest('.hold-fund-list'), box = root.querySelector('.hold-fund-list'), top = box ? box.scrollTop : 0;
+        state.fund = fund.dataset.holdFund; state.tab = 'stocks'; render();
+        const next = root.querySelector('.hold-fund-list'); if (next) next.scrollTop = top;
+        const anchor = root.querySelector('#hold-fund-anchor'); if (!inList && anchor && anchor.scrollIntoView) anchor.scrollIntoView({block: 'start'});
       }
+      else if (event.target.closest('[data-hold-toggle]')) { const key = event.target.closest('[data-hold-toggle]').dataset.holdToggle; state[key] = !state[key]; }
+      else if (event.target.closest('[data-hold-detail]')) { state.detail = !state.detail; render(); }
       else if (event.target.closest('[data-hold-retry]')) load();
     });
     root.addEventListener('input', event => { if (event.target.id === 'hold-search') { state.query = event.target.value; render(); } });
@@ -194,6 +207,7 @@
       const el = event.target;
       if (el.id === 'hold-group') { state.group = el.value; state.expanded = ''; }
       else if (el.id === 'hold-issuer') { state.issuer = el.value; state.cohort = ''; state.expanded = ''; }
+      else if (el.id === 'hold-kind') { state.kind = el.value; state.cohort = ''; state.expanded = ''; }
       else if (el.id === 'hold-supplements') { state.supplements = el.checked; state.expanded = ''; }
       else if (el.id === 'hold-sort') state.sort = el.value === 'amount' ? 'amount' : 'average';
       else if (el.id === 'hold-minimum') state.minimum = Number(el.value);
