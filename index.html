@@ -267,6 +267,23 @@
   .modal-h{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
   .modal-h .nm2{font-size:19px;font-weight:700;color:#fff}
   .modal-h .meta{color:var(--txt-dim);font-size:11.5px;margin-top:3px}
+  /* 넓은 화면: 가운데 창 대신 오른쪽에 붙는 요약 패널(표를 가리지 않게 배경을 덮지 않는다) */
+  @media(min-width:1200px){
+    .ov{inset:0 0 0 auto;width:420px;padding:0;background:none;backdrop-filter:none;align-items:stretch}
+    .modal{max-width:none;max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;box-shadow:-18px 0 40px rgba(0,0,0,.35)}
+    .mgrid .mcard:nth-child(3),.mgrid .mcard:nth-child(4){grid-column:1/-1}
+    /* 패널이 표의 오른쪽 열을 가리지 않게 본문을 그만큼 줄인다(표는 제자리에서 옆으로 밀어 볼 수 있다) */
+    body:has(.ov.open){padding-right:420px}
+    body:has(.ov.open) .top-chips .chip:nth-child(3),body:has(.ov.open) .top-chips .basis{display:none}
+  }
+  .clock,.user{white-space:nowrap;flex-shrink:0}
+  .table-wrap tbody tr.sel,.table-wrap tbody tr.sel td:nth-child(2){background:#18222d}
+  .table-wrap tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+  .mbar{display:grid;grid-template-columns:76px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:5px 0}
+  .mbar .lbl{color:var(--txt-dim);font-size:11.5px}
+  .mbar>div{height:6px;border-radius:3px;background:var(--line)}
+  .mbar i{display:block;height:6px;border-radius:3px}.mbar i.u{background:var(--up)}.mbar i.d{background:var(--down)}
+  .mbar b{font-family:var(--mono);font-size:12.5px;font-weight:500;text-align:right}
   .x{background:none;border:1px solid var(--line);color:var(--txt-dim);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:16px;line-height:1}
   .x:hover{color:#fff;border-color:var(--line2)}
   .mgrid{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -374,7 +391,7 @@
     <div class="top-note" id="topNote"></div>
     <div class="top-grid" id="topGrid"></div>
   </section>
-  <div class="all-heading"><h2>전체 수급</h2><span>헤더를 누르면 정렬 · I/F는 시총 대비 순매수 비율(%)</span></div>
+  <div class="all-heading"><h2>전체 수급</h2><span>헤더를 누르면 정렬 · 종목을 누르면 요약이 열립니다 · I/F는 시총 대비 순매수 비율(%)</span></div>
 
   <div class="stats" id="stats"></div>
 
@@ -764,6 +781,7 @@ function render(){
   }).join("")+(all.length>d.length?`<tr><td colspan="16" class="empty">전체 ${all.length}개 중 상위 ${d.length} 표시 — 검색·업종 필터로 좁혀보세요</td></tr>`:"");
   tb.querySelectorAll(".star-cell").forEach(el=>el.onclick=e=>{e.stopPropagation();const nm=DATA[+el.dataset.star].name;if(favSet.has(nm))favSet.delete(nm);else favSet.add(nm);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();});
   tb.querySelectorAll("tr[data-i]").forEach(tr=>tr.onclick=()=>openModal(DATA[+tr.dataset.i]));
+  markSelected();
 }
 function stk2(x){
   if(x.istk==null&&x.fstk==null)return '<span class="stk">·</span>';
@@ -796,7 +814,9 @@ function openModal(d,priorDate=null){
   const fmtCap=v=>v==null?"—":v>=10000?(v/10000).toFixed(2)+"조":fmt(v)+"억";
   const stkTxt=(s,c)=>(s==null)?'<span class="pend">—</span>':`${s}일 연속 · 30일 중 ${c}일`;
   const rt=(v)=>`<span class="ret ${retClass(v)}">${L.number(v,2,true)}%</span>`;
-  const if3=(a,b,c)=>`${L.number(a)} / ${L.number(b)} / ${L.number(c)} (%)`;
+  const ratios=[["기관 1일",L.metric(d,"inst","ratio")],["기관 5일",d.i5],["기관 20일",d.i20],["외국인 1일",L.metric(d,"frgn","ratio")],["외국인 5일",d.f5],["외국인 20일",d.f20]];
+  const rmax=Math.max(1,...ratios.map(r=>Math.abs(r[1]??0)));
+  const bar=([k,v])=>`<div class="mbar"><span class="lbl">${k}</span><div><i class="${v>0?"u":v<0?"d":""}" style="width:${v==null?0:(Math.abs(v)/rmax*100).toFixed(1)}%"></i></div><b class="ret ${retClass(v)}">${L.number(v,2,true)}</b></div>`;
   document.getElementById("modal").innerHTML=`
     <div class="modal-h">
       <div><div class="nm2">${escapeHtml(d.name)}</div><div class="meta">${escapeHtml(d.sector)} · 기준일 ${fmtAsof(priorDate||SCANNER?.asof)}${priorDate?" · 이탈 당시 전일 값":""}</div></div>
@@ -815,13 +835,9 @@ function openModal(d,priorDate=null){
         <div class="mrow"><span class="lbl">기관</span>${stkTxt(d.istk,d.i30)}</div>
         <div class="mrow"><span class="lbl">외국인</span>${stkTxt(d.fstk,d.f30)}</div>
       </div>
-      <div class="mcard">
-        <div class="ck">시총대비 순매수 · 기관</div>
-        <div class="mrow"><span class="lbl">I1 / I5 / I20</span><span>${if3(L.metric(d,"inst","ratio"),d.i5,d.i20)}</span></div>
-      </div>
-      <div class="mcard">
-        <div class="ck">시총대비 순매수 · 외인</div>
-        <div class="mrow"><span class="lbl">F1 / F5 / F20</span><span>${if3(L.metric(d,"frgn","ratio"),d.f5,d.f20)}</span></div>
+      <div class="mcard full">
+        <div class="ck">시가총액 대비 순매수 비율 (%)</div>
+        ${ratios.map(bar).join("")}
       </div>
       <div class="mcard full">
         <div class="ck">수익률</div>
@@ -833,6 +849,7 @@ function openModal(d,priorDate=null){
         <div class="mrow"><span class="lbl">시가총액</span><span>${fmtCap(d.mcap)}</span></div>
       </div>
     </div>
+    ${priorDate?"":`<div class="mlinks"><button class="btn" id="favBtn" aria-pressed="${favSet.has(d.name)}">${favSet.has(d.name)?"★ 즐겨찾기 해제":"☆ 즐겨찾기에 추가"}</button></div>`}
     ${d.code?`<div class="mlinks">
       <a class="btn" href="https://finance.naver.com/item/main.naver?code=${d.code}" target="_blank" rel="noopener">네이버금융 ↗</a>
       <a class="btn" href="https://dart.fss.or.kr/dsab001/main.do?autoSearch=true&option=corp&textCrpNm=${encodeURIComponent(d.name)}" target="_blank" rel="noopener">DART 공시 ↗</a>
@@ -840,11 +857,17 @@ function openModal(d,priorDate=null){
     </div>`:""}
     <div class="note">제공자료 기준입니다. 비어 있는 값은 미제공이며, 순위·집계 범위는 메인 화면 데이터 정의를 참고하세요${d.code?` · 종목코드 ${d.code}`:""}.</div>`;
   document.getElementById("ov").classList.add("open");
+  selName=priorDate?null:d.name;markSelected();
   document.getElementById("x").onclick=closeModal;
+  const fb=document.getElementById("favBtn");
+  if(fb)fb.onclick=()=>{if(favSet.has(d.name))favSet.delete(d.name);else favSet.add(d.name);saveFavs();DATA.forEach(z=>z.fav=favSet.has(z.name));buildChips();render();openModal(d);};
   const ts=document.getElementById("toStock");
   if(ts)ts.onclick=()=>{closeModal();openStockByCode(d.code);};
 }
-function closeModal(){document.getElementById("ov").classList.remove("open");}
+function closeModal(){document.getElementById("ov").classList.remove("open");selName=null;markSelected();}
+// 요약 패널에 열려 있는 종목의 줄을 표에서 표시한다.
+let selName=null;
+function markSelected(){document.querySelectorAll("#tbody tr[data-i]").forEach(tr=>tr.classList.toggle("sel",selName!=null&&DATA[+tr.dataset.i]?.name===selName));}
 document.getElementById("ov").onclick=e=>{if(e.target.id==="ov")closeModal();};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 
@@ -1482,7 +1505,7 @@ function setNavGroup(){}
 const NAV_BUTTONS=[...document.querySelectorAll("#nav button"),document.getElementById("navSet")];
 NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   NAV_BUTTONS.forEach(x=>x.classList.remove("active"));
-  document.getElementById("pageTitle").textContent=b.textContent;document.body.classList.remove("side-open");
+  document.getElementById("pageTitle").textContent=b.textContent;document.body.classList.remove("side-open");closeModal();
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
   ["view-home","view-su","view-etf","view-holdings","view-research","view-brief","view-noon","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
