@@ -388,8 +388,8 @@
 
   <div class="data-status" id="dataStatus" role="status" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <div class="su-mode"><div class="seg" id="suMode" aria-label="보기 선택"><button type="button" data-su="all" class="on">전체 수급</button><button type="button" data-su="top">기관 · 외국인 Top 30</button></div><span>Top 30에서는 신규 진입·유지·이탈 종목을 함께 봅니다</span></div>
-  <section class="top-section" id="topSection" aria-labelledby="topTitle" hidden>
+  <div class="su-mode"><div class="seg" id="suMode" aria-label="보기 선택"><button type="button" data-su="top" class="on">기관 · 외국인 Top 30</button><button type="button" data-su="all">전체 수급</button></div><span>전체 수급에서는 수록 종목 전체를 표로 보고, 종목 요약이 옆에 열립니다</span></div>
+  <section class="top-section" id="topSection" aria-labelledby="topTitle">
     <div class="top-toolbar">
       <div><h2 id="topTitle">기관 · 외국인 Top 30</h2><p>수록 종목 중 각 주체의 당일 순매수 상위 30개</p></div>
       <div class="seg" id="topMode" aria-label="Top 30 선정 기준"><button class="on" data-mode="ratio">비율 I1 / F1</button><button data-mode="amount">순매수 대금</button></div>
@@ -398,7 +398,7 @@
     <div class="top-note" id="topNote"></div>
     <div class="top-grid" id="topGrid"></div>
   </section>
-  <div id="allSection">
+  <div id="allSection" hidden>
   <div class="all-heading"><h2>전체 수급</h2><span>헤더를 누르면 정렬 · 종목을 누르면 요약(금액 순위 변화 포함)이 열립니다 · I/F는 시총 대비 순매수 비율(%)</span></div>
 
   <div class="stats" id="stats"></div>
@@ -914,9 +914,9 @@ document.querySelectorAll("th[data-sort]").forEach(th=>th.onclick=()=>{
 });
 
 document.getElementById("search").oninput=e=>{q=e.target.value.trim();render();};
-// 전체 수급 표와 Top 30을 나눠 본다. 고른 보기는 기억한다.
-let suMode="all";
-try{if(localStorage.getItem("ym.su.mode")==="top")suMode="top";}catch(e){}
+// Top 30과 전체 수급 표를 나눠 본다. 고른 보기는 기억한다.
+let suMode="top";   // 들어오면 Top 30이 먼저 나온다
+try{if(localStorage.getItem("ym.su.mode")==="all")suMode="all";}catch(e){}
 function setSuMode(mode,keep=true){
   suMode=mode==="top"?"top":"all";
   document.querySelectorAll("#suMode button").forEach(b=>b.classList.toggle("on",b.dataset.su===suMode));
