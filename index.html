@@ -85,7 +85,9 @@
   .search{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;color:var(--txt);font-family:var(--sans);font-size:12px;width:170px;outline:none}
   .search:focus{border-color:var(--line2)}
   .search::placeholder{color:var(--txt-faint)}
-  .toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--txt-dim);cursor:pointer;user-select:none}
+  .toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--txt-dim);cursor:pointer;user-select:none;min-height:34px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+  .toggle:has(input:checked){border-color:var(--gold);color:#fff}
+  .toggle .tg-n{font-family:var(--mono);font-weight:600;color:var(--txt)}
   .toggle input{display:none}
   .toggle .sw{width:34px;height:18px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;position:relative;transition:.2s}
   .toggle .sw::after{content:"";position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:var(--txt-faint);transition:.2s}
@@ -374,9 +376,9 @@
     </div>
     <span class="spacer"></span>
     <input class="search" id="search" aria-label="종목·업종·코드 검색" placeholder="종목·업종·코드 검색">
-    <label class="toggle" title="당일 순매수 금액 백분위 구간이 D-2보다 150구간 이상 개선. 1구간은 0.4%p이며 정확한 순위 변화와 다릅니다."><input type="checkbox" id="jumpOnly"><span class="sw"></span>150구간↑</label>
-    <label class="toggle" title="기관과 외국인 당일 순매수 금액이 모두 양수"><input type="checkbox" id="bothOnly"><span class="sw"></span>쌍끌이</label>
-    <label class="toggle" id="strongLabel" title="I1과 F1이 각각 0.30% 이상. 제공된 원자료의 정밀도를 따릅니다."><input type="checkbox" id="strongOnly"><span class="sw"></span>강한 쌍끌이 ≥0.30%</label>
+    <label class="toggle" title="당일 순매수 금액 백분위 구간이 D-2보다 150구간 이상 개선. 1구간은 0.4%p이며 정확한 순위 변화와 다릅니다."><input type="checkbox" id="jumpOnly"><span class="sw"></span>150구간↑ <b class="tg-n" id="nJump"></b></label>
+    <label class="toggle" title="기관과 외국인 당일 순매수 금액이 모두 양수"><input type="checkbox" id="bothOnly"><span class="sw"></span>쌍끌이 <b class="tg-n" id="nBoth"></b></label>
+    <label class="toggle" id="strongLabel" title="I1과 F1이 각각 0.30% 이상. 제공된 원자료의 정밀도를 따릅니다."><input type="checkbox" id="strongOnly"><span class="sw"></span>강한 쌍끌이 ≥0.30% <b class="tg-n" id="nStrong"></b></label>
     <button class="btn" id="csv">⬇ CSV</button>
   </div>
 
@@ -675,16 +677,24 @@ function buildChips(){
   });
 }
 
-function applyFilters(rows){
+function applyFilters(rows,withToggles=true){
   let d=rows.slice();
   if(q){const lq=q.toLowerCase();d=d.filter(x=>[x.name,x.sector,x.code].some(v=>String(v||"").toLowerCase().includes(lq)));}
   if(sectorFilter==='__semi')d=d.filter(x=>isSemi(x.sector));
   else if(sectorFilter)d=d.filter(x=>x.sector===sectorFilter);
-  if(jumpOnly)d=d.filter(x=>(x.iJump!=null&&x.iJump>=150)||(x.fJump!=null&&x.fJump>=150));
-  if(bothOnly)d=d.filter(x=>L.metric(x,'inst','amount')>0&&L.metric(x,'frgn','amount')>0);
-  if(strongOnly)d=d.filter(L.strongBoth);
   if(favOnly)d=d.filter(x=>favSet.has(x.name));
+  if(!withToggles)return d;
+  if(jumpOnly)d=d.filter(isJumpRow);
+  if(bothOnly)d=d.filter(isBothRow);
+  if(strongOnly)d=d.filter(L.strongBoth);
   return d;
+}
+const isJumpRow=x=>(x.iJump!=null&&x.iJump>=150)||(x.fJump!=null&&x.fJump>=150);
+const isBothRow=x=>L.metric(x,'inst','amount')>0&&L.metric(x,'frgn','amount')>0;
+// 조건 버튼 옆 숫자: 검색·업종·즐겨찾기까지 적용한 목록에서 그 조건 하나만 켰을 때의 종목 수
+function renderToggleCounts(){
+  const base=loadState==="ready"?applyFilters(DATA,false):null;
+  [["nJump",isJumpRow],["nBoth",isBothRow],["nStrong",L.strongBoth]].forEach(([id,test])=>{document.getElementById(id).textContent=base?base.filter(test).length.toLocaleString("ko-KR"):"";});
 }
 function filtered(){
   const {key,dir}=sort;
@@ -758,7 +768,7 @@ function netTxt(v){
 const RENDER_LIMIT=400;
 function render(){
   const all=filtered();
-  renderStats(all.length);renderTop();
+  renderStats(all.length);renderTop();renderToggleCounts();
   const tb=document.getElementById("tbody");
   if(loadState!=="ready"){tb.innerHTML=`<tr><td colspan="16" class="empty">${loadState==="loading"?"데이터 불러오는 중…":"데이터를 불러오지 못했습니다. 위의 다시 불러오기를 눌러 주세요."}</td></tr>`;return;}
   if(!all.length){tb.innerHTML=`<tr><td colspan="16" class="empty">조건에 맞는 종목이 없습니다</td></tr>`;return;}
