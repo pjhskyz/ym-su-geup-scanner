@@ -1,0 +1,33 @@
+name: Report brief feed
+
+# 리포트 브리핑용 자료(네이버 증권 리서치의 기업·산업 리포트 목록, 요약 본문, 투자의견, 목표주가)를 서버에서 모은다.
+# 예약 실행은 없다. 브리핑 작성자가 직접 실행한다(gh workflow run report-feed.yml --ref main).
+# 모은 파일은 저장소에 올리지 않는다. 실행 기록의 첨부 파일로만 남기고 하루 뒤 지워진다
+# (작성자는 gh run download <실행 번호> -n report-feed 로 받는다). 게시되는 것은 작성자가 다시 쓴 요약뿐이다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-feed
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collect research reports
+        run: python -u brief_tools/report_brief.py collect --out report_feed.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-feed
+          path: report_feed.json
+          retention-days: 1
+          if-no-files-found: error
