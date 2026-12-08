@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="holdings.css">
 <link rel="stylesheet" href="research.css">
 <link rel="stylesheet" href="brief.css">
+<link rel="stylesheet" href="reports.css">
 <link rel="stylesheet" href="auth/session.css">
 <link rel="stylesheet" href="home.css">
 <style>
@@ -355,6 +356,7 @@
     <div class="nav-h">브리핑</div>
     <button data-tab="brief" data-group="research">모닝 브리핑</button>
     <button data-tab="noon" data-group="research">한국장 브리핑</button>
+    <button data-tab="reports" data-group="research">리포트 브리핑</button>
     <div class="nav-h">시장</div>
     <button data-tab="r-overview" data-group="research">시장 종합 현황</button>
     <button data-tab="r-heatmap" data-group="research">시장 히트맵</button>
@@ -452,6 +454,7 @@
 <div id="view-research" style="display:none"></div>
 <div id="view-brief" style="display:none"></div>
 <div id="view-noon" style="display:none"></div>
+<div id="view-reports" style="display:none"></div>
 <div id="view-ph" style="display:none"></div>
 
 <div id="view-disp" style="display:none">
@@ -665,6 +668,8 @@
 <script src="research.js"></script>
 <script src="brief_logic.js"></script>
 <script src="brief.js"></script>
+<script src="reports_logic.js"></script>
+<script src="reports.js"></script>
 <script src="home.js"></script>
 <script>
 // 그래프 안의 글자(범례·말풍선)도 본문과 같은 글꼴로. 눈금 숫자는 그래프마다 고정폭 글꼴을 따로 지정한다.
@@ -1576,7 +1581,7 @@ function gWsStop(){
 
 // tabs
 // 탭 ↔ 주소 해시. 투자 리서치 화면과 ETF 화면은 주소로 바로 열 수 있다.
-const TAB_HASH={brief:"#brief",noon:"#noon",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
+const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
 HASH_TAB["#close"]="noon";   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
@@ -1591,7 +1596,7 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   if(parent)parent.classList.add("active");
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
-  ["view-home","view-su","view-etf","view-holdings","view-research","view-brief","view-noon","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
+  ["view-home","view-su","view-etf","view-holdings","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
   if(TAB_HASH[tab])history.replaceState(null,"",location.pathname+location.search+TAB_HASH[tab]);
   else if(HASH_TAB[location.hash])history.replaceState(null,"",location.pathname+location.search);
   if(tab!=="global")gStop();
@@ -1611,6 +1616,8 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
     V("view-brief").style.display="";window.MorningBrief.mount();
   }else if(tab==="noon"){
     V("view-noon").style.display="";window.NoonBrief.mount();
+  }else if(tab==="reports"){
+    V("view-reports").style.display="";window.ReportBrief.mount();
   }else if(tab==="disp"){
     V("view-disp").style.display="";renderDisp();
   }else if(tab==="adr"){

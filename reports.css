@@ -1,0 +1,55 @@
+/* 리포트 브리핑 화면(#reports). 틀(.rs-wrap·.rs-panel)과 날짜 목록(.mb-split·.mb-datelist)은 브리핑 화면과 같은 것을 쓴다. */
+.rb{font-size:13.5px}
+.rb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.rb-head h1{font-size:21px;font-weight:700;letter-spacing:-.4px}
+.rb-head h1 span{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--txt-dim);margin-left:8px;letter-spacing:0}
+.rb-titleline{margin-top:7px;font-size:15px;line-height:1.6;color:var(--txt)}
+.rb-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.rb-stats>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.rb-stats b{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.5px}.rb-stats span{font-size:12px;color:var(--txt-dim)}
+.rb-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:56px;z-index:5;background:var(--bg);padding:8px 0}
+.rb-seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.rb-seg button{background:var(--panel);color:var(--txt-dim);border:0;border-right:1px solid var(--line2);padding:8px 14px;font-family:var(--sans);font-size:13px;cursor:pointer}
+.rb-seg button:last-child{border-right:0}.rb-seg button.on{background:#18222d;color:var(--accent);font-weight:600}
+.rb-tools input{flex:1;min-width:200px;max-width:340px;background:var(--panel);border:1px solid var(--line2);border-radius:9px;color:var(--txt);padding:8px 12px;font-family:var(--sans);font-size:13px}
+.rb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.rb-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.rb-card header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rb-label{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--txt-dim);white-space:nowrap}
+.rb-label.rb-company{color:var(--accent);border-color:rgba(31,209,163,.35)}.rb-label.rb-industry{color:#e0b450;border-color:rgba(224,180,80,.35)}
+.rb-name{display:inline-flex;align-items:baseline;gap:6px;font-size:16px;font-weight:700;letter-spacing:-.3px}
+.rb-name .mb-stock{font-size:16px;font-weight:700}.rb-name small{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--txt-faint)}
+.rb-sector{font-size:11.5px;color:var(--txt-dim);margin-left:auto}
+.rb-card h3{font-size:14.5px;font-weight:600;line-height:1.5;letter-spacing:-.2px}
+.rb-facts{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.rb-facts div{display:flex;flex-direction:column;gap:2px;min-width:62px}.rb-facts dt{font-size:10.5px;color:var(--txt-faint)}.rb-facts dd{font-family:var(--mono);font-size:12.5px}
+.rb-one{font-size:13.5px;line-height:1.7;color:var(--txt)}
+.rb-sec h4,.rb-basis h4{font-size:11.5px;font-weight:600;color:var(--txt-dim);margin-bottom:5px}
+.rb-sec ol,.rb-sec ul,.rb-basis ul{padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.65}
+.rb-unread{font-size:12.5px;color:var(--txt-dim);line-height:1.6}
+.rb-card footer{display:flex;gap:14px;font-size:12px;margin-top:auto;padding-top:2px}
+.rb-dim{opacity:.72}
+.rb-tablewrap{padding:0;overflow:auto}
+.rb-table{width:100%;min-width:860px;border-collapse:collapse;font-size:12.5px}
+.rb-table th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--txt-dim);font-size:11.5px;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rb-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5;text-align:left;font-family:var(--sans)}
+.rb-table th{text-transform:none;letter-spacing:0}
+.rb-table th.r,.rb-table td.r{text-align:right;font-family:var(--mono);white-space:nowrap}.rb-table td:nth-child(3){white-space:nowrap}
+.rb-table .rb-name,.rb-table .rb-name .mb-stock{font-size:13px}.rb-table .rb-title small{color:var(--txt-faint)}
+.rb-basis{font-size:12.5px;line-height:1.7;color:var(--txt-dim)}.rb-basis summary{cursor:pointer;color:var(--txt);font-weight:600}
+.rb-basis p{margin:10px 0}.rb-basis h4{margin-top:10px}
+.rb .mb-date{display:block}
+@media(min-width:1360px){.rb .mb-date{display:none}}
+@media(max-width:1100px){.rb-cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.rb-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rb-head h1{font-size:18px}}
+/* 목표주가 방향 · 나중에 더해진 리포트 · 작성자 */
+.rb-change{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--txt-dim);vertical-align:1px;white-space:nowrap}
+.rb-ch-up{color:var(--up);border-color:var(--up)}.rb-ch-down{color:var(--down);border-color:var(--down)}.rb-ch-new{color:var(--accent);border-color:var(--accent)}
+.rb-later{font-size:11px;color:var(--accent);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.rb-author{display:block;font-size:11px;color:var(--txt-dim);margin-top:2px}
+.rb-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:900px){.rb-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 전체목록의 넓은 표가 화면 전체를 밀어내지 않게: 칸 너비에 맞추고 표만 옆으로 민다 */
+.mb-split>.rb{width:100%;min-width:0}.rb>*{min-width:0}.rb-tablewrap{max-width:100%}
+.rb-stats b span{font-size:inherit;color:inherit}.rb-stats b .rs-up{color:var(--up)}.rb-stats b .rs-down{color:var(--down)}
+.rb-table td.rb-title{white-space:normal;min-width:220px}
