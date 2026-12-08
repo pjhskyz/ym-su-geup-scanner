@@ -163,6 +163,9 @@ class ReportBriefTest(unittest.TestCase):
         self.assertEqual((by_name['가나다']['one_line'], by_name['가나다'].get('_kept'), by_name['가나다']['added']), ('해외 고객이 늘어 성장이 이어진다고 봤습니다.', True, '13:30'))
         self.assertEqual((by_name['화학']['one_line'], by_name['화학']['added']), ('', '18:10'))
         self.assertEqual([e['asof'] for e in draft['editions']], ['13:30', '18:10'])
+        again = R.build_draft(later, '2026-12-08', self.root, restart=True)      # 공개 전 고쳐 만들기: 글은 가져오고 회차는 하나
+        self.assertEqual(([e['asof'] for e in again['editions']], {i['added'] for i in again['items']}), (['18:10'], {'18:10'}))
+        self.assertTrue({i['name']: i for i in again['items']}['가나다'].get('_kept'))
         draft['title'] = '저녁판'
         for line in draft['summary']:
             line['text'] = '저녁에 두 건이 더해졌습니다.'

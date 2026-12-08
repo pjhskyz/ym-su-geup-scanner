@@ -49,3 +49,7 @@
 .rb-author{display:block;font-size:11px;color:var(--txt-dim);margin-top:2px}
 .rb-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:900px){.rb-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 전체목록의 넓은 표가 화면 전체를 밀어내지 않게: 칸 너비에 맞추고 표만 옆으로 민다 */
+.mb-split>.rb{width:100%;min-width:0}.rb>*{min-width:0}.rb-tablewrap{max-width:100%}
+.rb-stats b span{font-size:inherit;color:inherit}.rb-stats b .rs-up{color:var(--up)}.rb-stats b .rs-down{color:var(--down)}
+.rb-table td.rb-title{white-space:normal;min-width:220px}

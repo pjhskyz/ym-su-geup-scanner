@@ -319,7 +319,8 @@ def merge(feed):
     return out
 
 
-def build_draft(feed, report_day, root=ROOT):
+def build_draft(feed, report_day, root=ROOT, restart=False):
+    """restart: 같은 날 먼저 올린 글은 가져오되 회차는 처음부터 다시 센다(아직 공개 전인 것을 고쳐 만들 때)."""
     last_day, done = published(root, skip=report_day)
     lookup = scanner_lookup(root)
     codes = {}
@@ -357,7 +358,7 @@ def build_draft(feed, report_day, root=ROOT):
                  'broker': item['broker'], 'author': item.get('author') or '', 'date': item['date'], 'title': item['title'],
                  'opinion': opinion_of(item.get('opinion')), 'target': item.get('target'), 'change': item.get('change') or '', 'price': item.get('price'),
                  'upside': upside(item.get('target'), item.get('price')), 'link': item.get('link') or '', 'pdf': item.get('pdf') or '',
-                 'src': item['src'], 'added': old.get('added') or earlier.get('asof') if old else asof,
+                 'src': item['src'], 'added': (old.get('added') or earlier.get('asof')) if old and not restart else asof,
                  'status': 'summarized' if len(text) >= MIN_TEXT else 'unread', 'one_line': '', 'points': [], 'checks': [],
                  '_text': text}
         if entry['status'] == 'unread':
@@ -368,7 +369,7 @@ def build_draft(feed, report_day, root=ROOT):
             fresh += 1
         items.append(entry)
     board = feed.get('board') or {}
-    editions = [e for e in (earlier.get('editions') or ([{'asof': earlier['asof'], 'total': len(earlier.get('items', []))}] if earlier else [])) if e.get('asof') != asof]
+    editions = [e for e in (earlier.get('editions') or ([{'asof': earlier['asof'], 'total': len(earlier.get('items', []))}] if earlier else [])) if e.get('asof') != asof and not restart]
     unverified = [f'수집하지 못한 리포트: {line}' for line in feed.get('failed', [])]
     if not board.get('items'):
         unverified.append('FnGuide 목록을 읽지 못해 이번에는 네이버 증권 리서치에 올라온 리포트만 실었습니다.')
@@ -523,7 +524,7 @@ def main(argv=None):
     c = sub.add_parser('collect'); c.add_argument('--out'); c.add_argument('--log', action='store_true')
     f = sub.add_parser('fetch'); f.add_argument('--run', required=True); f.add_argument('--out', required=True); f.add_argument('--keep-log', action='store_true')
     p = sub.add_parser('plan'); p.add_argument('--feed')
-    d = sub.add_parser('draft'); d.add_argument('--feed', required=True); d.add_argument('--date'); d.add_argument('--out', required=True)
+    d = sub.add_parser('draft'); d.add_argument('--feed', required=True); d.add_argument('--date'); d.add_argument('--out', required=True); d.add_argument('--restart', action='store_true')
     u = sub.add_parser('publish'); u.add_argument('--brief', required=True)
     args = parser.parse_args(argv)
     if args.command == 'collect':
@@ -547,7 +548,8 @@ def main(argv=None):
         day = today_kst().date().isoformat()
         last_day, _ = published()
         print(f'리포트 브리핑 · 보고서 날짜(한국): {day}')
-        editions = (load(ROOT / 'briefs' / FOLDER / f'{day}.json').get('editions') or [{}]) if last_day == day else []
+        same = load(ROOT / 'briefs' / FOLDER / f'{day}.json') if last_day == day else {}
+        editions = same.get('editions') or [{'asof': same.get('asof', '')}]
         print(f"오늘 이미 게시됨 ({len(editions)}회 · 마지막 수집 {editions[-1].get('asof', '')}) — 다시 돌리면 새로 나온 리포트만 더합니다" if last_day == day
               else f"아직 게시 전 (직전 브리핑: {last_day or '없음'})")
         if args.feed and Path(args.feed).exists():
@@ -560,7 +562,7 @@ def main(argv=None):
     if args.command == 'draft':
         feed = load(args.feed)
         day = args.date or feed['report_day']
-        draft = build_draft(feed, day)
+        draft = build_draft(feed, day, restart=args.restart)
         dump(args.out, draft)
         print(f"초안: {args.out} ({day} · {draft['_hints']['건수']} · 새로 쓸 것 {draft['_hints']['새로 쓸 것']})")
         return 0
