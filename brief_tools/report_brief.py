@@ -1,7 +1,8 @@
 """리포트 브리핑 도구: 그날 나온 증권사 리포트(기업·산업)를 모아 스캐너 "리포트 브리핑" 화면에 올린다.
 
-  collect  (서버용) 네이버 증권 리서치에서 기업·산업 리포트의 목록과 요약 본문·투자의견·목표주가를 읽어 한 파일로 만든다.
-           GitHub Actions(report-feed.yml)에서 실행한다. 결과는 저장소에 올리지 않고 실행 기록의 첨부 파일(보관 1일)로만 남긴다.
+  collect  (서버용) 네이버 증권 리서치에서 기업·산업 리포트의 목록과 요약 본문·투자의견·목표주가를 읽는다.
+           GitHub Actions(report-feed.yml)에서 실행한다. 결과는 저장소에 올리지 않고 실행 기록(로그)에 압축해 적는다.
+  fetch    방금 끝난 수집 실행의 기록에서 자료를 꺼내 파일로 만들고, 그 실행의 기록은 바로 지운다(요약 본문이 남지 않게).
   plan     오늘 날짜, 이미 게시했는지, 받아 둔 수집 파일의 상태를 알려 준다.
   draft    수집 파일 → 항목이 채워진 초안(글은 비어 있음). 이미 올린 리포트는 빼고, 종목 리포트는 시가총액이 큰 순서로 둔다.
   publish  검사한 뒤 briefs/reports/ 에 쓰고 목록을 고친다. 검사에 걸리면 쓰지 않는다.
@@ -9,9 +10,12 @@
 투자의견·목표주가·작성일 종가·괴리율은 모두 이 도구가 넣는다. 작성자는 요약 글만 채운다.
 """
 import argparse
+import base64
+import gzip
 import html
 import json
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -98,6 +102,42 @@ def collect(getter=C.get, now=None, days=LOOKBACK):
             items.append(entry)
     return {'schema_version': 1, 'kind': 'report-feed', 'collected_at': stamp.strftime('%Y-%m-%dT%H:%M+09:00'), 'report_day': stamp.date().isoformat(),
             'source': SOURCE, 'items': items, 'failed': failed}
+
+
+# ---- 실행 기록으로 주고받기 ----
+MARK = 'FEED:'
+REPO = 'pjhskyz/ym-su-geup-scanner'
+
+
+def encode_feed(feed, width=1500):
+    text = base64.b64encode(gzip.compress(json.dumps(feed, ensure_ascii=False).encode('utf-8'))).decode('ascii')
+    return [f'{MARK}{n:04d}:{text[i:i + width]}' for n, i in enumerate(range(0, len(text), width))] + [f'{MARK}END:{len(text)}']
+
+
+def decode_feed(log_text):
+    chunks, total = {}, None
+    for line in log_text.splitlines():
+        at = line.find(MARK)
+        if at < 0:
+            continue
+        key, _, body = line[at + len(MARK):].partition(':')
+        if key == 'END':
+            total = int(body.strip())
+        elif key.isdigit():
+            chunks[int(key)] = body.strip()
+    text = ''.join(chunks[n] for n in sorted(chunks))
+    if total is None or len(text) != total or sorted(chunks) != list(range(len(chunks))):
+        raise ValueError('실행 기록에서 수집 자료를 온전히 읽지 못했습니다.')
+    return json.loads(gzip.decompress(base64.b64decode(text)).decode('utf-8'))
+
+
+def fetch_feed(run_id, out, keep_log=False):
+    log = subprocess.run(['gh', 'run', 'view', str(run_id), '--repo', REPO, '--log'], capture_output=True, text=True, check=True).stdout
+    feed = decode_feed(log)
+    dump(out, feed)
+    if not keep_log:
+        subprocess.run(['gh', 'api', '-X', 'DELETE', f'repos/{REPO}/actions/runs/{run_id}/logs'], capture_output=True, text=True, check=True)
+    return feed
 
 
 # ---- draft ----
@@ -296,17 +336,25 @@ def publish(brief, root=ROOT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='리포트 브리핑 도구')
     sub = parser.add_subparsers(dest='command', required=True)
-    c = sub.add_parser('collect'); c.add_argument('--out', required=True)
+    c = sub.add_parser('collect'); c.add_argument('--out'); c.add_argument('--log', action='store_true')
+    f = sub.add_parser('fetch'); f.add_argument('--run', required=True); f.add_argument('--out', required=True); f.add_argument('--keep-log', action='store_true')
     p = sub.add_parser('plan'); p.add_argument('--feed')
     d = sub.add_parser('draft'); d.add_argument('--feed', required=True); d.add_argument('--date'); d.add_argument('--out', required=True)
     u = sub.add_parser('publish'); u.add_argument('--brief', required=True)
     args = parser.parse_args(argv)
     if args.command == 'collect':
         feed = collect()
-        dump(args.out, feed)
+        if args.out:
+            dump(args.out, feed)
+        if args.log:
+            print('\n'.join(encode_feed(feed)))
         counts = {k: sum(1 for i in feed['items'] if i['type'] == k) for k in KINDS}
         print(f"수집: 기업 {counts['company']} · 산업 {counts['industry']} · 실패 {len(feed['failed'])} · {feed['collected_at']}")
         return 0 if feed['items'] else 1
+    if args.command == 'fetch':
+        feed = fetch_feed(args.run, args.out, args.keep_log)
+        print(f"받은 자료: {args.out} · {len(feed['items'])}건 · {feed['collected_at']}" + ('' if args.keep_log else ' · 실행 기록은 지웠습니다'))
+        return 0
     if args.command == 'plan':
         day = today_kst().date().isoformat()
         last_day, _ = published()

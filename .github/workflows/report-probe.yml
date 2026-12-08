@@ -15,10 +15,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -u brief_tools/report_brief.py collect --out report_feed.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: report-feed
-          path: report_feed.json
-          retention-days: 1
-          if-no-files-found: error
+      - name: Collect research reports
+        run: python -u brief_tools/report_brief.py collect --log
