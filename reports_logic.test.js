@@ -15,8 +15,26 @@ test('filter by type and by search text', () => {
 });
 
 test('counts and labels', () => {
-  assert.deepStrictEqual(L.counts(items), {all: 3, company: 1, industry: 2, detailed: 2, unread: 1});
+  assert.deepStrictEqual(L.counts(items), {all: 3, company: 1, industry: 2, detailed: 2, unread: 1, up: 0, down: 0, keep: 0, new: 0});
   assert.strictEqual(L.label(items[2]), '산업 2번');
+});
+
+test('target price direction: filter, counts, label', () => {
+  const list = [{type: 'company', name: '가', change: 'up', author: '홍길동'}, {type: 'company', name: '나', change: 'down'}, {type: 'company', name: '다', change: ''}, {type: 'industry', name: '라'}];
+  assert.deepStrictEqual(L.filter(list, {change: 'up'}).map(i => i.name), ['가']);
+  assert.deepStrictEqual(L.filter(list, {type: 'company', change: 'down'}).map(i => i.name), ['나']);
+  assert.deepStrictEqual(L.filter(list, {query: '홍길동'}).map(i => i.name), ['가']);
+  assert.strictEqual(L.counts(list).up + L.counts(list).down, 2);
+  assert.deepStrictEqual([L.change(list[0]).mark, L.change(list[1]).text, L.change(list[2])], ['▲', '하향', null]);
+});
+
+test('later additions and link labels', () => {
+  const brief = {editions: [{asof: '07:50'}, {asof: '18:10'}]};
+  assert.strictEqual(L.addedLater({added: '18:10'}, brief), true);
+  assert.strictEqual(L.addedLater({added: '07:50'}, brief), false);
+  assert.strictEqual(L.addedLater({added: '07:50'}, {}), false);
+  assert.strictEqual(L.linkLabel('https://www.fnguide.com/Research/PdfViewer?rptId=1'), 'FnGuide 원문(로그인 필요)');
+  assert.strictEqual(L.linkLabel('https://m.stock.naver.com/research/company/1'), '네이버 증권에서 보기');
 });
 
 test('number formats', () => {

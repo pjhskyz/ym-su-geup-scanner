@@ -102,10 +102,20 @@ def first(pattern, text):
     return strip_tags(found.group(1)) if found else ''
 
 
-def change_of(text):
-    """목표주가 방향 표기 → up/down/keep/new. 알 수 없으면 빈칸."""
+CHANGE_CLASSES = {'raise': 'up', 'raised': 'up', 'upper': 'up', 'higher': 'up', 'up': 'up', 'lower': 'down', 'lowered': 'down', 'down': 'down',
+                  'maintain': 'keep', 'maintained': 'keep', 'keep': 'keep', 'same': 'keep', 'new': 'new', 'initial': 'new', 'initiate': 'new'}
+
+
+def change_of(part):
+    """카드의 목표주가 방향 표시 → up/down/keep/new. 알 수 없으면 빈칸. 표시의 종류 이름을 먼저 보고, 없으면 그 글자를 본다."""
+    found = re.search(r'research-target-status ([a-z_]+)"', part)
+    if not found:
+        return ''
+    if found.group(1) in CHANGE_CLASSES:
+        return CHANGE_CLASSES[found.group(1)]
+    label = strip_tags(part[found.end():found.end() + 120].split('<dl')[0])
     for key, word in CHANGES.items():
-        if word in (text or ''):
+        if word in label:
             return key
     return ''
 
@@ -130,7 +140,7 @@ def parse_board(page):
         items.append({'rid': rid.group(1), 'type': kind.group(1), 'name': first(r'research-subject">(.*?)</strong>', part),
                       'broker': pairs.get('증권사', ''), 'date': pairs.get('발간일', ''), 'author': pairs.get('작성자', ''),
                       'title': first(r'<h2[^>]*>(.*?)</h2>', part), 'opinion': '' if '미확인' in opinion else opinion_of(opinion),
-                      'target': target, 'change': change_of(first(r'research-target-status[^"]*">(.*?)</span>', part)),
+                      'target': target, 'change': change_of(part),
                       'text': '\n'.join(t for t in text if t)})
     return {'asof': clock.group(1) if clock else '', 'items': items}
 

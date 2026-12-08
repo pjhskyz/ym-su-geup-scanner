@@ -6,7 +6,9 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const link = (url, text) => L.httpLink(url) ? `<a class="mb-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : '';
   const tag = kind => B.kindLabel(kind) ? `<span class="mb-tag mb-${esc(kind)}">${B.kindLabel(kind)}</span>` : '';
-  const state = {index: null, id: null, brief: null, type: 'all', view: 'detail', query: '', loading: false, error: ''};
+  const state = {index: null, id: null, brief: null, type: 'all', change: 'all', view: 'detail', query: '', loading: false, error: ''};
+  const changeBadge = item => { const c = L.change(item); return c ? `<span class="rb-change rb-ch-${c.tone}">${c.mark ? c.mark + ' ' : ''}${c.text}</span>` : ''; };
+  const laterBadge = item => L.addedLater(item, state.brief) ? `<span class="rb-later" title="이날 ${esc(item.added)} 수집 때 더해진 리포트">${esc(item.added)} 추가</span>` : '';
   let root = null;
 
   async function getJson(path) {
@@ -22,9 +24,11 @@
     return `<span class="rb-name">${name}</span>`;
   }
   function facts(item) {
-    const cells = [['증권사', esc(item.broker)], ['작성일', esc(B.shortDate(item.date))]];
+    const cells = [['증권사', esc(item.broker)]];
+    if (item.author) cells.push(['작성자', esc(item.author)]);
+    cells.push(['작성일', esc(B.shortDate(item.date))]);
     if (item.type === 'company') {
-      cells.push(['투자의견', esc(item.opinion || '미제시')], ['목표주가', L.won(item.target)], ['작성 시점 주가', L.won(item.price)],
+      cells.push(['투자의견', esc(item.opinion || '미제시')], ['목표주가', `${L.won(item.target)} ${changeBadge(item)}`], ['작성 시점 주가', L.won(item.price)],
         ['괴리율', `<span class="rs-${L.direction(item.upside)}">${L.signed(item.upside)}</span>`]);
     }
     return `<dl class="rb-facts">${cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -36,15 +40,15 @@
          ${(item.checks || []).length ? `<div class="rb-sec"><h4>확인할 점</h4><ul>${item.checks.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}`
       : `<p class="rb-unread">본문 확인 불가 — ${esc(item.unread_reason || '')}</p>`;
     return `<article class="rs-panel rb-card ${item.status === 'unread' ? 'rb-dim' : ''}">
-      <header><span class="rb-label rb-${esc(item.type)}">${esc(L.label(item))}</span>${nameOf(item)}${item.sector ? `<span class="rb-sector">${esc(item.sector)}</span>` : ''}</header>
+      <header><span class="rb-label rb-${esc(item.type)}">${esc(L.label(item))}</span>${nameOf(item)}${item.sector ? `<span class="rb-sector">${esc(item.sector)}</span>` : ''}${laterBadge(item)}</header>
       <h3>${esc(item.title)}</h3>${facts(item)}${body}
-      <footer>${link(item.link, '네이버 증권에서 보기')}${link(item.pdf, '보고서 PDF')}</footer></article>`;
+      <footer>${link(item.link, L.linkLabel(item.link))}${link(item.pdf, '보고서 PDF')}</footer></article>`;
   }
   function table(items) {
     return `<div class="rs-panel rb-tablewrap"><table class="rb-table"><thead><tr><th>구분</th><th>종목 · 업종</th><th>증권사</th><th>제목</th><th>의견</th><th class="r">목표주가</th><th class="r">괴리율</th><th>원문</th></tr></thead>
-      <tbody>${items.map(item => `<tr class="${item.status === 'unread' ? 'rb-dim' : ''}"><td><span class="rb-label rb-${esc(item.type)}">${esc(L.TYPES[item.type] || '')}</span></td><td>${nameOf(item)}</td><td>${esc(item.broker)}</td>
+      <tbody>${items.map(item => `<tr class="${item.status === 'unread' ? 'rb-dim' : ''}"><td><span class="rb-label rb-${esc(item.type)}">${esc(L.TYPES[item.type] || '')}</span></td><td>${nameOf(item)}</td><td>${esc(item.broker)}${item.author ? `<small class="rb-author">${esc(item.author)}</small>` : ''}</td>
         <td class="rb-title">${esc(item.title)}${item.status === 'unread' ? ' <small>본문 확인 불가</small>' : ''}</td><td>${item.type === 'company' ? esc(item.opinion || '미제시') : '—'}</td>
-        <td class="r">${item.type === 'company' ? L.won(item.target) : '—'}</td><td class="r"><span class="rs-${L.direction(item.upside)}">${item.type === 'company' ? L.signed(item.upside) : '—'}</span></td>
+        <td class="r">${item.type === 'company' ? `${changeBadge(item)} ${L.won(item.target)}` : '—'}</td><td class="r"><span class="rs-${L.direction(item.upside)}">${item.type === 'company' ? L.signed(item.upside) : '—'}</span></td>
         <td>${link(item.link, '보기')}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function dateList(items) {
@@ -60,16 +64,18 @@
     if (state.error) { root.innerHTML = `<div class="rs-wrap mb"><div class="rs-empty">${esc(state.error)}</div></div>`; return; }
     if (!state.brief) { root.innerHTML = `<div class="rs-wrap mb"><div class="rs-empty">리포트 브리핑을 불러오는 중입니다.</div></div>`; return; }
     const brief = state.brief, items = brief.items || [], total = L.counts(items), index = L.sortIndex(state.index.items);
-    const shown = L.filter(items, {type: state.type, query: state.query, detailedOnly: false});
+    const shown = L.filter(items, {type: state.type, change: state.change, query: state.query, detailedOnly: false});
+    const editions = (brief.editions || []).map(e => e.asof).filter(Boolean);
     const scroll = root.querySelector('.mb-datelist') ? root.querySelector('.mb-datelist').scrollTop : 0;
     const focused = document.activeElement && document.activeElement.id === 'rbSearch';
     root.innerHTML = `<div class="mb-split">${dateList(index)}<div class="rs-wrap mb rb">
-      <div class="rb-head"><div><h1>리포트 브리핑 <span>${esc(brief.report_date)} (${esc(B.dateLabel(brief.report_date).slice(-2, -1))}) · ${esc(brief.asof)} 수집</span></h1><p class="rb-titleline">${esc(brief.title)}</p></div>
+      <div class="rb-head"><div><h1>리포트 브리핑 <span>${esc(brief.report_date)} (${esc(B.dateLabel(brief.report_date).slice(-2, -1))}) · ${esc(editions.length > 1 ? editions.join(' · ') : brief.asof)} 수집</span></h1><p class="rb-titleline">${esc(brief.title)}</p></div>
         <select id="rbDate" class="mb-date" aria-label="날짜">${index.map(i => `<option value="${esc(i.id)}" ${i.id === state.id ? 'selected' : ''}>${esc(i.date)}</option>`).join('')}</select></div>
-      <div class="rb-stats"><div><b>${total.all}</b><span>이번 브리핑</span></div><div><b>${total.company}</b><span>기업</span></div><div><b>${total.industry}</b><span>산업</span></div><div><b>${total.detailed}</b><span>상세요약</span></div><div><b>${total.unread}</b><span>본문 확인 불가</span></div></div>
+      <div class="rb-stats"><div><b>${total.all}</b><span>이번 브리핑</span></div><div><b>${total.company}</b><span>기업</span></div><div><b>${total.industry}</b><span>산업</span></div><div><b>${total.detailed}</b><span>상세요약</span></div><div><b>${total.unread}</b><span>본문 확인 불가</span></div><div><b><span class="rs-up">▲${total.up}</span> <span class="rs-down">▼${total.down}</span></b><span>목표주가 상향 · 하향</span></div></div>
       <section class="rs-panel mb-panel"><div class="rs-panel-head"><div><h2>오늘 리포트의 흐름</h2></div></div>
         <ol class="mb-summary">${(brief.summary || []).map(s => `<li>${tag(s.kind)}<span>${esc(s.text)}</span></li>`).join('')}</ol></section>
       <div class="rb-tools">${seg('type', state.type, [['all', `전체 ${total.all}`], ['company', `기업 ${total.company}`], ['industry', `산업 ${total.industry}`]])}
+        ${seg('change', state.change, [['all', '목표주가 전체'], ['up', `▲ 상향 ${total.up}`], ['down', `▼ 하향 ${total.down}`], ['new', `신규 ${total.new}`], ['keep', `유지 ${total.keep}`]])}
         ${seg('view', state.view, [['detail', '상세요약'], ['list', '전체목록']])}
         <input id="rbSearch" type="search" placeholder="종목 · 업종 · 증권사 · 제목 검색" value="${esc(state.query)}" autocomplete="off"></div>
       ${shown.length ? (state.view === 'list' ? table(shown) : `<div class="rb-cards">${shown.map(card).join('')}</div>`) : `<div class="rs-empty">조건에 맞는 리포트가 없습니다.</div>`}
@@ -83,7 +89,7 @@
   }
 
   async function open(id) {
-    state.id = id; state.brief = null; state.error = ''; paint();
+    state.id = id; state.brief = null; state.error = ''; state.change = 'all'; paint();
     try { state.brief = await getJson(`briefs/reports/${encodeURIComponent(id)}.json`); }
     catch (error) { state.error = '리포트 브리핑을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; }
     paint();
@@ -98,6 +104,7 @@
         if (!t) return;
         if (t.dataset.rbId) return open(t.dataset.rbId);
         if (t.dataset.rbType) { state.type = t.dataset.rbType; return paint(); }
+        if (t.dataset.rbChange) { state.change = t.dataset.rbChange; return paint(); }
         if (t.dataset.rbView) { state.view = t.dataset.rbView; return paint(); }
         if (t.dataset.code && typeof window.openStockByCode === 'function') window.openStockByCode(t.dataset.code);
       });

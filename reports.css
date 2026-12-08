@@ -42,3 +42,10 @@
 @media(min-width:1360px){.rb .mb-date{display:none}}
 @media(max-width:1100px){.rb-cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.rb-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rb-head h1{font-size:18px}}
+/* 목표주가 방향 · 나중에 더해진 리포트 · 작성자 */
+.rb-change{display:inline-block;font-family:var(--sans);font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--txt-dim);vertical-align:1px;white-space:nowrap}
+.rb-ch-up{color:var(--up);border-color:var(--up)}.rb-ch-down{color:var(--down);border-color:var(--down)}.rb-ch-new{color:var(--accent);border-color:var(--accent)}
+.rb-later{font-size:11px;color:var(--accent);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.rb-author{display:block;font-size:11px;color:var(--txt-dim);margin-top:2px}
+.rb-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:900px){.rb-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
