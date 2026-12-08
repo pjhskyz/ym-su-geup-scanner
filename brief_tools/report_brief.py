@@ -7,7 +7,7 @@
   draft    수집 파일 → 항목이 채워진 초안(글은 비어 있음). 이미 올린 리포트는 빼고, 종목 리포트는 시가총액이 큰 순서로 둔다.
   publish  검사한 뒤 briefs/reports/ 에 쓰고 목록을 고친다. 검사에 걸리면 쓰지 않는다.
 
-투자의견·목표주가·작성일 종가·괴리율은 모두 이 도구가 넣는다. 작성자는 요약 글만 채운다.
+투자의견·목표주가·작성 시점 주가·괴리율은 모두 이 도구가 넣는다. 작성자는 요약 글만 채운다.
 """
 import argparse
 import base64
@@ -71,6 +71,12 @@ def number(value):
     return result if result > 0 else None
 
 
+def opinion_of(value):
+    """투자의견. 네이버가 "없음"으로 주는 것은 빈칸으로 둔다(화면에는 "미제시")."""
+    text = (value or '').strip()
+    return '' if text in ('없음', '-', 'N/A', 'NR', 'Not Rated') else text
+
+
 def upside(target, price):
     return round((target / price - 1) * 100, 1) if target and price else None
 
@@ -94,7 +100,7 @@ def collect(getter=C.get, now=None, days=LOOKBACK):
                      'title': re.sub(r'\s+', ' ', row.get('title') or '').strip(), 'link': row.get('endUrl') or ''}
             try:
                 detail = (getter(f'{M}research/{kind}/{rid}') or {}).get('researchContent') or {}
-                entry.update(opinion=(detail.get('opinion') or '').strip(), target=number(detail.get('goalPrice')), price=number(detail.get('priceAtWriteDate')),
+                entry.update(opinion=opinion_of(detail.get('opinion')), target=number(detail.get('goalPrice')), price=number(detail.get('priceAtWriteDate')),
                              pdf=detail.get('attachUrl') or '', text=plain(detail.get('content')))
             except Exception as error:  # 한 건이 실패해도 나머지는 모은다
                 failed.append(f"{entry['broker']} · {entry['title']}: {type(error).__name__}")
@@ -137,6 +143,8 @@ def fetch_feed(run_id, out, keep_log=False):
     dump(out, feed)
     if not keep_log:
         subprocess.run(['gh', 'api', '-X', 'DELETE', f'repos/{REPO}/actions/runs/{run_id}/logs'], capture_output=True, text=True, check=True)
+        for cached in (Path.home() / '.cache' / 'gh').glob(f'run-log-{run_id}-*.zip'):   # gh 가 내려받아 둔 사본도 지운다
+            cached.unlink()
     return feed
 
 
@@ -168,6 +176,17 @@ def scanner_lookup(root=ROOT):
     return out
 
 
+def display_name(item):
+    """산업 리포트의 이름: 네이버 분류가 "기타"이면 제목 맨 앞의 [분야] 표기를 쓴다."""
+    if item['type'] == 'company':
+        return item['name']
+    category = (item.get('category') or '').strip()
+    tagged = re.match(r'^\[([^\]]{1,20})\]', item.get('title') or '')
+    if category in ('', '기타'):
+        return tagged.group(1).strip() if tagged else '기타 산업'
+    return category
+
+
 def build_draft(feed, report_day, root=ROOT):
     last_day, done = published(root)
     lookup = scanner_lookup(root)
@@ -186,10 +205,10 @@ def build_draft(feed, report_day, root=ROOT):
     for item in picked:
         counts[item['type']] += 1
         text = item.get('text') or ''
-        entry = {'id': item['id'], 'type': item['type'], 'no': counts[item['type']], 'name': item['name'], 'code': item.get('code') or '',
+        entry = {'id': item['id'], 'type': item['type'], 'no': counts[item['type']], 'name': display_name(item), 'code': item.get('code') or '',
                  'sector': lookup.get(item.get('code'), {}).get('sector', '') if item['type'] == 'company' else item.get('category', ''),
                  'broker': item['broker'], 'date': item['date'], 'title': item['title'],
-                 'opinion': item.get('opinion') or '', 'target': item.get('target'), 'price': item.get('price'),
+                 'opinion': opinion_of(item.get('opinion')), 'target': item.get('target'), 'price': item.get('price'),
                  'upside': upside(item.get('target'), item.get('price')), 'link': item.get('link') or '', 'pdf': item.get('pdf') or '',
                  'status': 'summarized' if len(text) >= 80 else 'unread', 'one_line': '', 'points': [], 'checks': [],
                  '_text': text}
@@ -199,7 +218,7 @@ def build_draft(feed, report_day, root=ROOT):
     stamp = feed.get('collected_at', '')
     return {'schema_version': 1, 'id': report_day, 'kind': 'reports', 'report_date': report_day, 'asof': stamp[11:16], 'title': '',
             'summary': [{'kind': 'fact', 'text': ''}, {'kind': 'fact', 'text': ''}, {'kind': 'infer', 'text': ''}],
-            'basis': '요약은 네이버 증권 리서치에 실린 요약 본문을 읽고 다시 쓴 것입니다. 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이며 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성일 종가로 계산했습니다.',
+            'basis': '요약은 네이버 증권 리서치에 실린 요약 본문을 읽고 다시 쓴 것입니다. 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이며 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했습니다.',
             'items': items, 'unverified': [f'수집하지 못한 리포트: {line}' for line in feed.get('failed', [])],
             'sources': [{'name': '네이버 증권 리서치', 'what': '기업·산업 리포트 목록, 요약 본문, 투자의견, 목표주가', 'url': 'https://m.stock.naver.com/research'}],
             '_hints': {'수집 시각': stamp, '직전 브리핑': last_day or '없음',
@@ -278,7 +297,7 @@ def validate(brief):
         if item.get('pdf') and not HTTPS.match(item['pdf']):
             add(f'{where}: PDF 링크가 맞지 않습니다.')
         if item.get('upside') != upside(item.get('target'), item.get('price')):
-            add(f'{where}: 괴리율이 목표주가·작성일 종가와 맞지 않습니다.')
+            add(f'{where}: 괴리율이 목표주가·작성 시점 주가와 맞지 않습니다.')
         if item.get('status') not in STATUSES:
             add(f'{where}: 상태가 없습니다.')
         written = [item.get('one_line') or ''] + list(item.get('points') or []) + list(item.get('checks') or [])

@@ -24,7 +24,7 @@
   function facts(item) {
     const cells = [['증권사', esc(item.broker)], ['작성일', esc(B.shortDate(item.date))]];
     if (item.type === 'company') {
-      cells.push(['투자의견', esc(item.opinion || '미확인')], ['목표주가', L.won(item.target)], ['작성일 종가', L.won(item.price)],
+      cells.push(['투자의견', esc(item.opinion || '미제시')], ['목표주가', L.won(item.target)], ['작성 시점 주가', L.won(item.price)],
         ['괴리율', `<span class="rs-${L.direction(item.upside)}">${L.signed(item.upside)}</span>`]);
     }
     return `<dl class="rb-facts">${cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -43,7 +43,7 @@
   function table(items) {
     return `<div class="rs-panel rb-tablewrap"><table class="rb-table"><thead><tr><th>구분</th><th>종목 · 업종</th><th>증권사</th><th>제목</th><th>의견</th><th class="r">목표주가</th><th class="r">괴리율</th><th>원문</th></tr></thead>
       <tbody>${items.map(item => `<tr class="${item.status === 'unread' ? 'rb-dim' : ''}"><td><span class="rb-label rb-${esc(item.type)}">${esc(L.TYPES[item.type] || '')}</span></td><td>${nameOf(item)}</td><td>${esc(item.broker)}</td>
-        <td class="rb-title">${esc(item.title)}${item.status === 'unread' ? ' <small>본문 확인 불가</small>' : ''}</td><td>${item.type === 'company' ? esc(item.opinion || '미확인') : '—'}</td>
+        <td class="rb-title">${esc(item.title)}${item.status === 'unread' ? ' <small>본문 확인 불가</small>' : ''}</td><td>${item.type === 'company' ? esc(item.opinion || '미제시') : '—'}</td>
         <td class="r">${item.type === 'company' ? L.won(item.target) : '—'}</td><td class="r"><span class="rs-${L.direction(item.upside)}">${item.type === 'company' ? L.signed(item.upside) : '—'}</span></td>
         <td>${link(item.link, '보기')}</td></tr>`).join('')}</tbody></table></div>`;
   }
