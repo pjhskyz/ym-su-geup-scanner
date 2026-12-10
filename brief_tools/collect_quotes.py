@@ -181,6 +181,10 @@ def main(argv=None):
             print('거래량 응답 점검 실패:', type(error).__name__, str(error)[:120])
     if data['status'] == 'ok' and lost:
         print('지수·업종 시세가 빠져 파일을 쓰지 않습니다:', lost, file=sys.stderr)
+        # 네이버는 나스닥·필라델피아 반도체 같은 지수의 일봉을 미국 마감 뒤 한 시간 넘게 지나서 올린다.
+        # 그날 일봉만 아직 없는 경우(nodate)는 3으로 끝내 워크플로가 기다렸다 다시 돌게 한다.
+        if all(str(data['errors'].get(s, '')).startswith('nodate') for s in lost):
+            return 3
         return 1
     B.dump(args.out, data)
     return 0

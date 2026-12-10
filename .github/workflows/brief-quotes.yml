@@ -3,8 +3,10 @@ name: Morning brief quotes
 # 모닝 브리핑용 미국 시세를 서버에서 수집해 brief_quotes.json 으로 올린다(사람 컴퓨터·브라우저 불필요).
 on:
   schedule:
-    - cron: '20 21 * * 1-5'   # 06:20 KST 화~토, 미국 정규장 마감 뒤
-    - cron: '38 21 * * 1-5'   # 06:38 KST, 첫 실행이 늦거나 빠졌을 때 다시
+    # 네이버 지수 일봉은 미국 마감 뒤 약 75분(겨울 기준 07:15 KST 무렵)에 올라온다.
+    # GitHub 무료 cron은 몇 시간씩 늦으므로 정확한 시각은 cron-job.org가 workflow_dispatch로 깨우고, 아래는 백업이다.
+    - cron: '0 22 * * 1-5'    # 07:00 KST 화~토 (지수 값이 없으면 최대 40분 기다림)
+    - cron: '40 22 * * 1-5'   # 07:40 KST 백업
   workflow_dispatch:
     inputs:
       us_day:
@@ -22,7 +24,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,7 +33,16 @@ jobs:
       - name: Collect US closes
         env:
           US_DAY: ${{ inputs.us_day }}
-        run: python -u brief_tools/collect_quotes.py --out brief_quotes.json --us-day "$US_DAY"
+        run: |
+          # 지수 일봉이 아직 안 올라왔으면(종료 코드 3) 4분 쉬고 다시, 6번까지(약 40분) 기다린다.
+          for attempt in $(seq 1 6); do
+            code=0
+            python -u brief_tools/collect_quotes.py --out brief_quotes.json --us-day "$US_DAY" || code=$?
+            if [ "$code" -ne 3 ]; then exit "$code"; fi
+            echo "지수 일봉이 아직 없습니다. 4분 뒤 다시 ($attempt/6)"
+            sleep 240
+          done
+          exit 1
       - name: Publish quotes
         run: |
           python -c "import json; d=json.load(open('brief_quotes.json')); assert d['schema_version']==1 and d['status'] in ('ok','no_session') and d['us_day']"
