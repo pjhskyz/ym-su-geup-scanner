@@ -4,7 +4,7 @@ name: Morning brief quotes
 on:
   schedule:
     # 네이버 지수 일봉은 미국 마감 뒤 약 75분(겨울 기준 07:15 KST 무렵)에 올라온다.
-    # GitHub 무료 cron은 몇 시간씩 늦으므로 정확한 시각은 cron-job.org가 workflow_dispatch로 깨우고, 아래는 백업이다.
+    # GitHub 무료 cron은 몇 시간씩 늦으므로, 07:32 모닝 브리핑 작업이 workflow_dispatch로 직접 깨운다(BRIEF_RUNBOOK 2절). 아래는 백업이다.
     - cron: '0 22 * * 1-5'    # 07:00 KST 화~토 (지수 값이 없으면 최대 40분 기다림)
     - cron: '40 22 * * 1-5'   # 07:40 KST 백업
   workflow_dispatch:
