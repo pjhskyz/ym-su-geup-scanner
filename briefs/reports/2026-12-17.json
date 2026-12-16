@@ -1,0 +1,1220 @@
+{
+ "schema_version": 2,
+ "id": "2026-12-17",
+ "kind": "reports",
+ "report_date": "2026-12-17",
+ "asof": "08:20",
+ "title": "기업 26건·산업 8건 — 삼성전자 목표주가 530,000원(DS)·400,000원(하나) 유지, 하나증권 NAVER 하향·제주항공 상향, AI 에이전트 경쟁 자료 잇따라",
+ "editions": [
+  {
+   "asof": "08:20",
+   "total": 34
+  }
+ ],
+ "summary": [
+  {
+   "kind": "fact",
+   "text": "아침 08:20 기준 오늘 자 리포트는 기업 26건, 산업 8건으로 모두 34건입니다. FnGuide 목록(07:41 조회)에 있는 것이 21건, 네이버 증권 리서치에 있는 것이 13건이고 두 곳에 함께 있는 것은 0건입니다. 본문을 확인하지 못한 것은 1건입니다. 네이버 증권에는 08:00 수집 때 오늘 자가 한 건도 없어 08:20에 다시 받았고, 그때 받은 13건 가운데 10건은 한국IR협의회의 기업 소개 자료입니다."
+  },
+  {
+   "kind": "fact",
+   "text": "FnGuide 표시 기준 목표주가 상향은 1건(제주항공(하나증권), 13,000원), 하향은 1건(NAVER(하나증권), 260,000원), 신규는 1건(디앤디파마텍(IBK투자증권), 51,000원), 유지는 5건입니다. 삼성전자는 두 건 모두 유지인데 DS투자증권 530,000원, 하나증권 400,000원으로 차이가 큽니다. 하나증권은 삼성전자의 4분기 영업이익 전망을 126조 원으로 고쳤습니다."
+  },
+  {
+   "kind": "infer",
+   "text": "어제 장과 이어지는 자료가 여럿입니다. NAVER가 5%대 내린 다음 날 하나증권이 목표주가를 낮췄고, SK증권은 피클(하루 이용자 150만 명)·뮤즈·버드가 맞붙는 AI 에이전트 경쟁을, IBK투자증권 일일 자료는 카카오AI 재상장 심의를 다뤘습니다. 어제 자율주행주 급등의 재료였던 EU의 테슬라 운전자 보조 시스템 허용은 iM증권이 정리했습니다. 제주항공은 어제 한화투자증권에 이어 하나증권도 유가 급락을 이유로 목표주가를 올렸는데, 간밤 WTI는 2.97% 반등했습니다. 기판주가 강했던 가운데 메리츠증권은 기가비스의 수주잔고를 약 3,820억 원으로 추정했습니다."
+  }
+ ],
+ "basis": "목록·작성자·목표주가 방향은 FnGuide 기준이고, 목표주가 금액·작성 시점 주가·PDF는 네이버 증권 리서치 기준입니다. 요약은 FnGuide 공식 요약을 정리한 내부 브리핑과 네이버 증권의 요약 본문을 읽고 다시 쓴 것이며, 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이고 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했고, 네이버 증권에 없는 리포트는 비워 둡니다.",
+ "items": [
+  {
+   "id": "fn-1160365",
+   "nid": "",
+   "type": "company",
+   "no": 1,
+   "name": "삼성전자",
+   "code": "005930",
+   "sector": "IT",
+   "broker": "DS투자증권",
+   "author": "이수림 / 김수연",
+   "date": "2026-12-17",
+   "title": "4Q26 Pre: 스팟 가격 너머의 투자포인트",
+   "opinion": "BUY",
+   "target": 530000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160365",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "DS투자증권은 삼성전자의 4분기 전망치를 그대로 두고, 현물 가격 말고 다른 투자 포인트를 봐야 한다고 했습니다.",
+   "points": [
+    "환율을 감안하면 4분기 전망치를 바꿀 필요가 없다고 봤습니다.",
+    "2027년 환율 가정을 낮췄지만 역대 최대 영업이익 전망은 지켰습니다.",
+    "실적이 늘면서 주주환원도 커질 것으로 기대했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 530,000원 유지로 표시돼 있습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160340",
+   "nid": "",
+   "type": "company",
+   "no": 2,
+   "name": "삼성전자",
+   "code": "005930",
+   "sector": "IT",
+   "broker": "하나증권",
+   "author": "김록호 / 박규연",
+   "date": "2026-12-17",
+   "title": "B2C 수요 둔화는 선반영. 주주환원 정책 기대",
+   "opinion": "BUY",
+   "target": 400000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160340",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 삼성전자의 소비자용 수요 둔화가 주가에 이미 반영됐고 주주환원 기대는 남아 있다고 봤습니다.",
+   "points": [
+    "4분기 영업이익 전망을 126조 원으로 고쳤습니다.",
+    "2027년 실적 전망은 크게 바꾸지 않았습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 400,000원 유지로 표시돼 있습니다.",
+    "4분기 전망을 얼마에서 126조 원으로 고쳤는지는 공식 요약에 없습니다.",
+    "같은 날 DS투자증권의 목표주가는 530,000원으로, 두 증권사의 차이가 큽니다."
+   ]
+  },
+  {
+   "id": "fn-1160372",
+   "nid": "",
+   "type": "company",
+   "no": 3,
+   "name": "KB금융",
+   "code": "105560",
+   "sector": "금융",
+   "broker": "키움증권",
+   "author": "김은갑",
+   "date": "2026-12-17",
+   "title": "높아진 ROE 주주환원율 60%도 가시권",
+   "opinion": "BUY",
+   "target": 230000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160372",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "키움증권은 KB금융이 올해 연간 최대 실적을 내고 주주환원율 60%도 눈앞에 왔다고 평가했습니다.",
+   "points": [
+    "ROE가 높아진 점을 짚었습니다.",
+    "주주환원율 60%를 달성할 수 있는 거리에 들어왔다고 봤습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 230,000원 유지로 표시돼 있습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160330",
+   "nid": "",
+   "type": "company",
+   "no": 4,
+   "name": "NAVER",
+   "code": "035420",
+   "sector": "커뮤니케이션서비스",
+   "broker": "하나증권",
+   "author": "이준호",
+   "date": "2026-12-17",
+   "title": "버드, 날개를 달아줘",
+   "opinion": "BUY",
+   "target": 260000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160330",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 NAVER가 내놓은 개인용 AI 에이전트 버드에서 초기 점유율을 얼마나 잡느냐가 중요하다고 봤습니다.",
+   "points": [
+    "버드는 소비자를 상대로 한 에이전트 서비스입니다.",
+    "지역 기반 전문 서비스가 경쟁자를 막는 강점이 될 것으로 평가했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에는 목표주가 하향으로 표시돼 있습니다. 얼마에서 낮췄는지와 그 이유는 공식 요약에 없습니다.",
+    "NAVER가 12/16에 5%대 내린 다음 날 나온 자료입니다."
+   ]
+  },
+  {
+   "id": "fn-1160364",
+   "nid": "",
+   "type": "company",
+   "no": 5,
+   "name": "디앤디파마텍",
+   "code": "347850",
+   "sector": "건강관리",
+   "broker": "IBK투자증권",
+   "author": "정이수 / 민지윤",
+   "date": "2026-12-17",
+   "title": "산타보다 기다려지는 기술이전",
+   "opinion": "매수",
+   "target": 51000.0,
+   "change": "new",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160364",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "IBK투자증권은 디앤디파마텍의 MASH 임상 2상 자료와 비만 후보물질을 바탕으로 기술이전을 기대하며 분석을 새로 시작했습니다.",
+   "points": [
+    "MASH 임상 2상 자료는 흔치 않아 값지다고 평가했습니다.",
+    "비만 치료 경쟁의 중심이 살을 빼는 것에서 뺀 상태를 지키는 것으로 옮겨 가고 있다고 봤습니다.",
+    "걱정은 주가에 반영됐고 기대는 이제 시작이라고 했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 신규, 목표주가 51,000원으로 표시돼 있습니다. 실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160376",
+   "nid": "",
+   "type": "company",
+   "no": 6,
+   "name": "기가비스",
+   "code": "420770",
+   "sector": "IT",
+   "broker": "메리츠증권",
+   "author": "양승수 / 김지오",
+   "date": "2026-12-17",
+   "title": "NDR 후기: 길어지는 호황, 멀어지는 정점",
+   "opinion": "BUY",
+   "target": 180000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160376",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "메리츠증권은 기가비스의 수주잔고가 늘고 고정비가 안정돼 호황이 길어질 것으로 봤습니다.",
+   "points": [
+    "4분기에 더 받은 수주를 넣은 수주잔고는 약 3,820억 원으로 추정했습니다.",
+    "4분기 예상 매출을 빼도 연말 잔고는 3,465억 원 수준입니다.",
+    "고객 가운데 대만(중국) 기판 회사의 투자 속도가 가장 빠릅니다.",
+    "사람과 생산시설을 늘리는 일이 올해 거의 끝나 내년 고정비는 크게 늘지 않을 것으로 예상했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 180,000원 유지로 표시돼 있습니다.",
+    "기업설명회(NDR) 뒤에 쓴 자료입니다."
+   ]
+  },
+  {
+   "id": "fn-1160341",
+   "nid": "",
+   "type": "company",
+   "no": 7,
+   "name": "제주항공",
+   "code": "089590",
+   "sector": "산업재",
+   "broker": "하나증권",
+   "author": "안도현",
+   "date": "2026-12-17",
+   "title": "유가 급락과 함께 목표주가 상향",
+   "opinion": "BUY",
+   "target": 13000.0,
+   "change": "up",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160341",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 유가 급락과 꾸준한 여행 수요를 이유로 제주항공의 2027년 영업이익 추정치를 1,744억 원으로 높였습니다.",
+   "points": [
+    "4분기 영업이익은 125억 원(영업이익률 2.4%)으로 예상했습니다.",
+    "2027년 영업이익률은 8.9%로 봤습니다.",
+    "여행 수요가 값에 덜 흔들린다는 점을 확인했다고 평가했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에는 목표주가 상향으로 표시돼 있습니다. 직전 목표주가는 공식 요약에 없습니다.",
+    "어제 한화투자증권도 제주항공 목표주가를 15,000원으로 올렸습니다. 간밤 WTI는 2.97% 반등했습니다."
+   ]
+  },
+  {
+   "id": "fn-1160362",
+   "nid": "",
+   "type": "company",
+   "no": 8,
+   "name": "LS머트리얼즈",
+   "code": "417200",
+   "sector": "IT",
+   "broker": "키움증권",
+   "author": "조재원",
+   "date": "2026-12-17",
+   "title": "되찾은 성장성",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160362",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "키움증권은 LS머트리얼즈가 연료전지용 UC 매출이 본격화되면서 성장성을 되찾았다고 봤습니다.",
+   "points": [
+    "2027년에 실적이 돌아설 것으로 예상했습니다.",
+    "그 뒤를 이을 성장 동력도 준비돼 있다고 했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98815",
+   "nid": "company-98815",
+   "type": "company",
+   "no": 9,
+   "name": "엠앤씨솔루션",
+   "code": "484870",
+   "sector": "산업재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 무기체계 구동장치를 공급하는 방산부품 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 12390.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98815",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_776140000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 엠앤씨솔루션을 무기체계에 들어가는 유압·전기 구동장치를 공급하는 방산 부품 회사로 소개했습니다.",
+   "points": [
+    "1974년 세워져 1976년 방위산업체로 지정됐고 지상·유도·해상·항공·우주 분야 구동장치와 유압장치 국산화에 참여해 왔습니다.",
+    "올해 3분기까지 매출은 2,313억 원이고 포·포탑 구동장치 등 방위사업에서 나왔습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "fn-1160375",
+   "nid": "",
+   "type": "company",
+   "no": 10,
+   "name": "아스트",
+   "code": "067390",
+   "sector": "산업재",
+   "broker": "메리츠증권",
+   "author": "정지수 / 박건영",
+   "date": "2026-12-17",
+   "title": "탐방노트: 다시 활주로 위로",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160375",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "메리츠증권은 민항기 후방동체를 만드는 아스트가 경영 정상화를 마쳤고 2026년 연간 실적이 돌아설 것으로 전망했습니다.",
+   "points": [
+    "국내 민항기 후방동체 1차 공급사입니다.",
+    "사업이 우주 분야 공급망으로 넓어지고 있습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "회사를 방문한 뒤 쓴 자료입니다. 실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160283",
+   "nid": "",
+   "type": "company",
+   "no": 11,
+   "name": "쿠콘",
+   "code": "294570",
+   "sector": "IT",
+   "broker": "대신증권",
+   "author": "박장욱",
+   "date": "2026-12-17",
+   "title": "AI 에이전트 시대, 데이터 호출 증가의 수혜",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160283",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "대신증권은 금융 데이터·결제 인프라 회사인 쿠콘이 AI 에이전트(MCP)의 데이터 호출이 늘어나는 혜택을 볼 것으로 봤습니다.",
+   "points": [
+    "새 사업 세 가지 가운데 AI 에이전트용 데이터 호출 증가를 핵심으로 꼽았습니다.",
+    "기대는 주가 수준에 이미 들어가 있어 이제 실적으로 확인해야 하는 때라고 했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98816",
+   "nid": "company-98816",
+   "type": "company",
+   "no": 12,
+   "name": "쏘카",
+   "code": "403550",
+   "sector": "산업재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 카셰어링 기반 모빌리티 플랫폼 운영사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 9730.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98816",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_603123000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 쏘카를 앱으로 차를 10분 단위로 빌려주는 카셰어링 회사로 소개했습니다.",
+   "points": [
+    "올해 3분기 보고서 연결 기준으로 카셰어링 매출이 2,755억 원(78.0%)입니다.",
+    "플랫폼 부문은 255억 원(7.2%), 기타는 524억 원(14.8%)입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98814",
+   "nid": "company-98814",
+   "type": "company",
+   "no": 13,
+   "name": "코스모화학",
+   "code": "005420",
+   "sector": "소재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 황산코발트·이산화티타늄 제조사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 7930.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98814",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_420959000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 코스모화학을 황산코발트·황산니켈과 이산화티타늄을 만드는 회사로 소개했습니다.",
+   "points": [
+    "2차전지 양극소재 원료를 제련과 재활용으로 만들고, 흰색 안료인 이산화티타늄을 함께 만드는 국내 유일한 회사라고 했습니다.",
+    "올해 3분기까지 연결 매출은 5,887억 원입니다. 신소재가 4,045억 원으로 가장 크고, 이산화티타늄이 1,072억 원, 전지소재가 773억 원, 촉매가 79억 원입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "fn-1160344",
+   "nid": "",
+   "type": "company",
+   "no": 14,
+   "name": "디지털대성",
+   "code": "068930",
+   "sector": "경기관련소비재",
+   "broker": "스터닝밸류리서치",
+   "author": "남승종",
+   "date": "2026-12-17",
+   "title": "N수생 증가와 의약학 학원 자회사로 영업이익은 늘었다: 3Q26 누적 527억원(+44.5% YoY)",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160344",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "스터닝밸류리서치는 디지털대성의 올해 3분기까지 영업이익이 527억 원으로 1년 전보다 44.5% 늘었다고 정리했습니다.",
+   "points": [
+    "N수생과 중상위권 수험생에 맞춘 대입 교육 회사입니다.",
+    "N수생 수요에 힘입어 온라인 강의와 기숙학원이 고등 부문을 키웠습니다.",
+    "3분기 매출 증가분 278.7억 원 가운데 58.3%가 영업이익으로 남았습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다."
+   ]
+  },
+  {
+   "id": "company-98813",
+   "nid": "company-98813",
+   "type": "company",
+   "no": 15,
+   "name": "에스엠벡셀",
+   "code": "010580",
+   "sector": "경기관련소비재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 자동차부품과 전지를 함께 생산하는 제조사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 2265.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98813",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_727574000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 에스엠벡셀을 자동차 부품과 전지를 함께 만드는 회사로 소개했습니다.",
+   "points": [
+    "자동차 부문은 워터펌프·오일펌프 같은 엔진·변속기 계통 부품을 완성차와 부품 회사에 공급합니다.",
+    "배터리 부문은 1차전지와 2차전지, ESS, 방산용 특수전지를 만듭니다.",
+    "올해 3분기까지 자동차부품이 628억 원, 전지가 488억 원의 매출을 냈습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98812",
+   "nid": "company-98812",
+   "type": "company",
+   "no": 16,
+   "name": "율촌화학",
+   "code": "008730",
+   "sector": "소재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 포장재와 배터리 파우치용 필름 소재 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 8840.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98812",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_933846000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 율촌화학을 필름을 가공해 포장재와 전자소재, 배터리 파우치용 소재를 만드는 회사로 소개했습니다.",
+   "points": [
+    "올해 3분기까지 연결 매출은 포장 부문이 2,686억 원, E-소재 부문이 999억 원, 전자소재 부문이 504억 원입니다.",
+    "필름 산업은 재활용하기 쉬운 친환경 소재와 고기능 제품 중심으로 바뀌고 있다고 적었습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다.",
+    "배터리 파우치는 보고서 제목에 나오는 표현입니다. 수집된 요약에는 E-소재 부문으로만 적혀 있습니다."
+   ]
+  },
+  {
+   "id": "company-98808",
+   "nid": "company-98808",
+   "type": "company",
+   "no": 17,
+   "name": "대성산업",
+   "code": "128820",
+   "sector": "에너지",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 석유가스 유통과 집단에너지를 영위하는 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 3835.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98808",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_463453000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 대성산업을 석유가스 유통과 전력발전을 주로 하는 회사로 소개했습니다.",
+   "points": [
+    "올해 3분기까지 연결 매출은 1조 1,874억 원이고 석유가스가 5,917억 원(49.8%), 전력발전이 3,642억 원(30.7%)입니다.",
+    "2024년에 약 9억 6,000만 배럴로 가장 많았던 국내 석유제품 소비는 2025년에 9억 3,158만 배럴로 2.8% 줄었습니다.",
+    "수송 부문의 전동화 등으로 수요는 길게 보아 제자리이거나 완만히 줄 것으로 봤습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "fn-1160369",
+   "nid": "",
+   "type": "company",
+   "no": 18,
+   "name": "한미글로벌",
+   "code": "053690",
+   "sector": "산업재",
+   "broker": "한화투자증권",
+   "author": "송유림",
+   "date": "2026-12-17",
+   "title": "미국 Otak 매각 관련 코멘트",
+   "opinion": "BUY",
+   "target": 31000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160369",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한화투자증권은 한미글로벌이 미국 자회사 Otak 지분을 모두 팔아 자금을 마련했다고 정리했습니다.",
+   "points": [
+    "판 돈을 어디에 쓸지는 이미 정해져 있다고 봤습니다.",
+    "건설 중소형주 가운데 가장 좋게 보는 종목이라는 평가를 유지했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 31,000원 유지로 표시돼 있습니다.",
+    "매각 금액과 자금 사용처는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98811",
+   "nid": "company-98811",
+   "type": "company",
+   "no": 19,
+   "name": "대성에너지",
+   "code": "117580",
+   "sector": "유틸리티",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 대구·경북 지역 도시가스를 공급하는 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 6740.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98811",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_361301000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 대성에너지를 대구·경북 지역에 도시가스를 공급하는 회사로 소개했습니다.",
+   "points": [
+    "올해 3분기 기준 도시가스 매출이 6,786억 원으로 전체의 97.86%입니다.",
+    "천연가스 충전소 11곳과 대구 죽곡지구에 열과 전기를 대는 열병합발전소도 운영합니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98809",
+   "nid": "company-98809",
+   "type": "company",
+   "no": 20,
+   "name": "HDC랩스",
+   "code": "039570",
+   "sector": "산업재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 홈네크워크와 부동산관리 AX 솔루션 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 7060.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98809",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_196283000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 HDC랩스를 홈네트워크와 부동산 관리에 AI 전환 솔루션을 붙이는 회사로 소개했습니다.",
+   "points": [
+    "사업은 홈, 건설, 부동산 종합관리(FM) 세 갈래입니다.",
+    "올해 3분기까지 연결 매출은 4,443억 원입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98810",
+   "nid": "company-98810",
+   "type": "company",
+   "no": 21,
+   "name": "미래산업",
+   "code": "025560",
+   "sector": "IT",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 반도체 테스트 핸들러와 이형부품삽입기 제조사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 5380.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98810",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_870132000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 미래산업을 반도체 검사 공정에 쓰는 테스트 핸들러와 이형부품삽입기를 만드는 회사로 소개했습니다.",
+   "points": [
+    "테스트 핸들러(ATE) 사업부가 올해 3분기 보고서 기준 매출의 71.25%입니다.",
+    "OTT 셋톱박스를 만드는 아틀라스 링크와 PHC 파일을 만드는 한국파일을 종속회사로 두고 있습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다.",
+    "어제 미래산업은 반도체 검사장비주 강세 속에 16.86% 올랐습니다."
+   ]
+  },
+  {
+   "id": "company-98807",
+   "nid": "company-98807",
+   "type": "company",
+   "no": 22,
+   "name": "경농",
+   "code": "002100",
+   "sector": "소재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[AI] 작물보호제와 비료를 생산하는 농자재 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 8610.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98807",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261217_company_680080000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 경농을 작물보호제와 비료를 만드는 농자재 회사로 소개했습니다.",
+   "points": [
+    "1957년부터 작물보호제를 만들어 왔고, 별도 기준으로 매출의 93.57%가 작물보호제입니다.",
+    "연결 매출은 3,153억 원이고 농약 2,099억 원, 비료 991억 원, 기타 76억 원입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다.",
+    "농약·비료·기타를 더하면 3,166억 원으로 연결 매출 3,153억 원과 13억 원 차이가 납니다. 이유는 수집된 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160343",
+   "nid": "",
+   "type": "company",
+   "no": 23,
+   "name": "애니플러스",
+   "code": "310200",
+   "sector": "커뮤니케이션서비스",
+   "broker": "그로쓰리서치",
+   "author": "손준혁",
+   "date": "2026-12-17",
+   "title": "서브컬처 대장주, 플랫폼과 AI 시너지가 폭발한다",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160343",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "그로쓰리서치는 애니플러스가 라프텔 이용자 증가와 AI 활용으로 이익이 커질 것으로 전망했습니다.",
+   "points": [
+    "라프텔을 한 달에 쓰는 국내 이용자는 평균 206만 명으로 1년 전보다 약 47% 많습니다.",
+    "다른 회사와 함께 만든 작품으로 해외 판권을 넓히고, 제작에 AI를 써서 비용을 낮추고 있습니다.",
+    "영업이익 전망은 2026년이 110억 원, 2027년이 240억 원입니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다."
+   ]
+  },
+  {
+   "id": "fn-1160328",
+   "nid": "",
+   "type": "company",
+   "no": 24,
+   "name": "이엔셀",
+   "code": "456070",
+   "sector": "",
+   "broker": "하나증권",
+   "author": "한유건 / 윤채리",
+   "date": "2026-12-17",
+   "title": "[탐방노트] 희귀질환 치료제 EN001과 GLP-1 병용 신사업에 주목",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160328",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 이엔셀을 방문한 뒤 줄기세포 신약 후보 EN001과, GLP-1과 함께 쓰는 새 사업을 눈여겨볼 점으로 꼽았습니다.",
+   "points": [
+    "첨단바이오의약품과 신약을 개발하는 회사입니다.",
+    "새 사업이 꾸준히 돈을 버는 역할을 할 것으로 기대했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "EN001이 겨냥하는 희귀질환과 새 사업의 내용은 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160357",
+   "nid": "",
+   "type": "company",
+   "no": 25,
+   "name": "애드포러스",
+   "code": "",
+   "sector": "",
+   "broker": "밸류파인더",
+   "author": "전우빈",
+   "date": "2026-12-17",
+   "title": "12년 연속 영업흑자 풀스택 광고 플랫폼 기업, 2027E PER 6.3배 + 코스닥 Top 10 자사주 보유",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160357",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "밸류파인더는 애드포러스를 12년 내리 영업흑자를 낸 광고 플랫폼 회사로 소개하고 자사주 비율이 29.3%로 코스닥 6위라고 짚었습니다.",
+   "points": [
+    "2027년 매출 798억 원, 영업이익 57억 원을 전망했습니다.",
+    "목표 PER 10.3배와 남는 현금 127억 원을 넣어 주당 적정가치를 11,000원으로 계산했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "11,000원은 이 리서치 회사가 계산한 적정가치입니다. FnGuide 목록의 목표주가 칸에는 표시가 없습니다.",
+    "제목의 2027년 예상 PER 6.3배는 계산에 쓴 주가가 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160359",
+   "nid": "",
+   "type": "company",
+   "no": 26,
+   "name": "플레이디",
+   "code": "",
+   "sector": "",
+   "broker": "지엘리서치",
+   "author": "박창윤 / 김범태",
+   "date": "2026-12-17",
+   "title": "광고 본업 이익 성장과 주주환원, AI 솔루션/그룹사 통합 수주가 더할 성장",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160359",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "지엘리서치는 플레이디가 광고 본업의 이익 성장에 AI 솔루션과 그룹 차원의 통합 수주가 더해질 것으로 전망했습니다.",
+   "points": [
+    "teachHUB를 바탕으로 AI 마케팅 경쟁력과 광고 운영 생산성이 나아지고 있습니다.",
+    "네이버에 AI 솔루션을 공급하고 GEO 사업을 넓혀 자체 AI 기술로 돈을 벌고 있습니다.",
+    "12월에 출범할 SOOPHERE를 통해 그룹이 함께 수주하고 마케팅을 묶는 일이 늘 것으로 봤습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "teachHUB·GEO·SOOPHERE가 무엇인지는 공식 요약에 풀이가 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160319",
+   "nid": "",
+   "type": "industry",
+   "no": 1,
+   "name": "은행",
+   "code": "",
+   "sector": "은행",
+   "broker": "DB증권",
+   "author": "나민욱",
+   "date": "2026-12-17",
+   "title": "11월 은행 대출 및 금리 동향 코멘트",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160319",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "DB증권은 11월 은행 가계대출이 786.4조 원으로 한 달 새 2.8조 원 늘었다고 정리했습니다.",
+   "points": [
+    "대출 증가는 기업 대출이 이끌고 있습니다.",
+    "위험이 큰 주택담보대출에는 더 센 규제가 적용됐습니다."
+   ],
+   "checks": [
+    "금리 동향 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47576",
+   "nid": "industry-47576",
+   "type": "industry",
+   "no": 2,
+   "name": "인터넷포탈",
+   "code": "",
+   "sector": "인터넷포탈",
+   "broker": "IBK투자증권",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "[IBKS Daily] 인터넷/게임",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47576",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/40/20261217_industry_168386000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "IBK투자증권 일일 자료는 한국거래소가 카카오 인적분할로 생기는 카카오AI의 재상장 예비심사를 이르면 16일 심의한다는 소식을 전했습니다.",
+   "points": [
+    "새 법인이 재상장하지 못하면 주주들이 거래할 수 없는 비상장 주식을 받게 됩니다.",
+    "그래서 거래소 승인이 없으면 분할이 사실상 어렵다고 설명했습니다."
+   ],
+   "checks": [
+    "일일 뉴스 정리 자료입니다. 투자의견·목표주가는 없습니다.",
+    "심의 결과는 수집된 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160361",
+   "nid": "",
+   "type": "industry",
+   "no": 3,
+   "name": "반도체와반도체장비",
+   "code": "",
+   "sector": "반도체와반도체장비",
+   "broker": "KB증권",
+   "author": "김동원 / 이창민 / 김연수",
+   "date": "2026-12-17",
+   "title": "사이버보안, AI 수익화 성장 엔진",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160361",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "KB증권은 사이버보안이 AI를 가장 많이 쓰는 분야로 떠올라 메모리 수요가 더 잘 보이게 된다고 봤습니다.",
+   "points": [
+    "프론티어랩은 값비싼 보안 시장을 바탕으로 수익성을 높일 것으로 전망했습니다.",
+    "AI로 돈을 벌게 되면 설비투자가 이어지고, 그 혜택을 삼성전자와 SK하이닉스가 볼 것으로 내다봤습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 업종이 반도체와반도체장비로 표시돼 있습니다.",
+    "프론티어랩이 어떤 회사들을 가리키는지는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47577",
+   "nid": "industry-47577",
+   "type": "industry",
+   "no": 4,
+   "name": "자동차",
+   "code": "",
+   "sector": "자동차",
+   "broker": "SK증권",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "AI 에이전트, 플랫폼 위의 플랫폼",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47577",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/64/20261217_industry_571978000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "SK증권은 AI 에이전트 경쟁이 본격화됐고 승부처는 소비자가 살 것을 정하는 첫 접점이라고 봤습니다.",
+   "points": [
+    "에이전트는 답을 주는 데서 나아가 상품 찾기, 가격 비교, 예약, 결제까지 대신합니다.",
+    "국내에서는 피클에 이어 메타 뮤즈(12월 10일), 정부가 만든 모두의 AI(12월 15일), NAVER 버드(12월 16일)가 잇따라 나왔습니다.",
+    "12/15 기준 하루 이용자는 피클 150만 명, 뮤즈 57.7만 명입니다.",
+    "피클은 약 1,000억 원 규모의 시리즈 A 투자 유치를 추진하고 있습니다."
+   ],
+   "checks": [
+    "네이버 증권에 업종이 자동차로 표시돼 있습니다. 도구 값을 그대로 두었습니다.",
+    "상장사에 미치는 영향 부분은 수집된 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47575",
+   "nid": "industry-47575",
+   "type": "industry",
+   "no": 5,
+   "name": "자동차",
+   "code": "",
+   "sector": "자동차",
+   "broker": "iM증권",
+   "author": "",
+   "date": "2026-12-17",
+   "title": "Tesla FSD 유럽 승인: 얼마 남지 않은 시간",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47575",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/61/20261217_industry_997487000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "iM증권은 EU 회원국들이 12월 15일 테슬라의 운전자 보조 시스템을 EU 전역에서 허용하는 안을 통과시켰다고 정리했습니다.",
+   "points": [
+    "4월에 네덜란드 당국이 먼저 승인한 뒤 12개 나라가 따로 받아들였지만 그 인구는 EU 전체의 약 29%였습니다.",
+    "이번 결정으로 독일·프랑스 같은 핵심 국가에서도 쓸 수 있게 됩니다.",
+    "결정의 성격, 구독 현황, 국내 회사에 미치는 영향 순으로 다뤘습니다."
+   ],
+   "checks": [
+    "국내 회사에 미치는 영향의 구체적인 내용은 수집된 요약에 없습니다.",
+    "어제 자율주행 관련주가 급등한 재료를 다룬 자료입니다."
+   ]
+  },
+  {
+   "id": "fn-1160380",
+   "nid": "",
+   "type": "industry",
+   "no": 6,
+   "name": "식품",
+   "code": "",
+   "sector": "식품",
+   "broker": "메리츠증권",
+   "author": "김정욱 / 황홍진",
+   "date": "2026-12-17",
+   "title": "F&B Morning Talk",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160380",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1160356",
+   "nid": "",
+   "type": "industry",
+   "no": 7,
+   "name": "광고",
+   "code": "",
+   "sector": "광고",
+   "broker": "밸류파인더",
+   "author": "전우빈",
+   "date": "2026-12-17",
+   "title": "중개 물량에서 자체 경쟁력으로, 광고 플랫폼의 패러다임 변화",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160356",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "밸류파인더는 광고 플랫폼의 경쟁력이 중개 물량에서 AI 예측력으로 옮겨 가고 있다고 정리했습니다.",
+   "points": [
+    "플랫폼의 힘은 AI가 얼마나 잘 예측하느냐에 달렸다고 봤습니다.",
+    "국내에서는 앱테크와 매체 수익화 쪽에 기회가 남아 있다고 판단했습니다."
+   ],
+   "checks": [
+    "같은 리서치 회사의 애드포러스 자료와 함께 나온 산업 자료입니다."
+   ]
+  },
+  {
+   "id": "fn-1160303",
+   "nid": "",
+   "type": "industry",
+   "no": 8,
+   "name": "자동차",
+   "code": "",
+   "sector": "자동차",
+   "broker": "하나증권",
+   "author": "송선재 / 박태웅",
+   "date": "2026-12-17",
+   "title": "지금 사야하는 자동차 중소형주 2선",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160303",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 실적이 돌아서고 새 사업을 갖춘 자동차 중소형주로 한국단자와 세방전지를 제시했습니다.",
+   "points": [
+    "한국단자는 실적 반등과 로봇 커넥터 수주를 투자 포인트로 들었습니다.",
+    "세방전지는 실적 반등과 북미 ESS 양산을 투자 포인트로 들었습니다."
+   ],
+   "checks": [
+    "제목의 \"지금 사야하는\"은 증권사의 표현입니다. 이 브리핑의 의견이 아닙니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  }
+ ],
+ "unverified": [
+  "08:20 이후에 올라온 리포트는 들어 있지 않습니다. 네이버 증권 리서치는 08:00 수집 때 오늘 자가 0건이었고 08:20 수집 때 13건이어서, 대부분의 증권사 자료는 저녁 회차에 더해집니다.",
+  "FnGuide 목록은 07:41 조회 기준입니다.",
+  "NAVER(하나증권)의 하향과 제주항공(하나증권)의 상향 모두 직전 목표주가가 공식 요약에 없어 얼마에서 바꿨는지 확인하지 못했습니다.",
+  "한국IR협의회 자료 10건은 어제 저녁 FnGuide 목록에 본문 없이 실렸던 회사들입니다. 오늘 네이버 증권에 올라와 사업 소개 부분을 읽고 실었습니다. 전망과 평가는 확인하지 못했습니다.",
+  "본문을 확인하지 못한 1건은 메리츠증권 식품 일일 자료입니다.",
+  "SK증권 \"AI 에이전트, 플랫폼 위의 플랫폼\"은 네이버 증권에 업종이 자동차로 표시돼 있습니다.",
+  "IBK투자증권 일일 자료가 전한 카카오AI 재상장 예비심사의 결과는 확인하지 못했습니다.",
+  "목표주가 방향(상향·유지·하향·신규)은 FnGuide 목록에 표시된 리포트에만 붙습니다. 표시가 없다고 변동이 없다는 뜻은 아닙니다.",
+  "네이버 증권 리서치에 없는 리포트는 작성 시점 주가·괴리율·PDF가 비어 있습니다.",
+  "요약은 FnGuide 공식 요약을 정리한 글과 네이버 증권의 요약 본문만 읽고 썼습니다. 보고서 원문은 확인하지 않았습니다.",
+  "FnGuide 원문 보기 주소는 인수인계 문서에 적힌 형식을 따랐으며, 로그인한 화면에서 열리는지는 직접 확인하지 못했습니다."
+ ],
+ "sources": [
+  {
+   "name": "FnGuide 리서치",
+   "what": "그날 전체 리포트 목록, 작성자, 목표주가 방향, 공식 요약(내부 리포트 브리핑 사이트를 거쳐 읽음)",
+   "url": "https://www.fnguide.com/Research/SearchReport"
+  },
+  {
+   "name": "네이버 증권 리서치",
+   "what": "투자의견, 목표주가, 작성 시점 주가, 요약 본문, 보고서 PDF",
+   "url": "https://m.stock.naver.com/research"
+  }
+ ],
+ "stats": {
+  "total": 34,
+  "company": 26,
+  "industry": 8,
+  "detailed": 33,
+  "unread": 1,
+  "up": 1,
+  "down": 1,
+  "new": 1
+ }
+}
