@@ -1,0 +1,71 @@
+name: build-alert-calendar
+
+# 종목 > 시장경보 달력(#alert) 자료. KIND 투자주의·경고·위험 지정내역 + stocks_data.json 종가로
+# 투자경고 해제 판단일과 해제 가능 종가를 계산해 alert_data.json 을 만든다.
+# KIND 지정·예고 공시는 장 마감 뒤 저녁에 나오므로 저녁 두 번, 아침 한 번 돈다.
+on:
+  schedule:
+    - cron: '20 23 * * 0-4'   # 08:20 KST (월~금) — 밤사이 공시 반영, 오늘 판단일 기준
+    - cron: '40 9 * * 1-5'    # 18:40 KST (월~금) — 당일 종가 + 저녁 지정·해제 공시
+    - cron: '10 12 * * 1-5'   # 21:10 KST (월~금) — 늦은 공시 보완
+  workflow_run:
+    workflows: [build-scanner-data]   # 16시 종가(stocks_data.json) 갱신 직후 다시 계산
+    types: [completed]
+  workflow_dispatch:
+  push:
+    paths:
+      - 'build_alert_data.py'
+      - '.github/workflows/alert.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-alert-calendar
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: pip install requests beautifulsoup4 holidays
+
+      - name: Validate builder
+        run: python -m unittest test_alert_data
+
+      - name: Build alert_data.json (KIND 시장경보)
+        run: python build_alert_data.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add alert_data.json
+          if git diff --staged --quiet; then
+            echo "변경 없음 — 커밋 건너뜀"
+            exit 0
+          fi
+          git commit -m "data: 시장경보 달력 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d\ %H:%M))"
+          BR="$(git rev-parse --abbrev-ref HEAD)"
+          for i in 1 2 3 4 5; do
+            if git push origin "HEAD:$BR"; then
+              echo "push 성공"
+              exit 0
+            fi
+            echo "push 거부됨 — 원격 최신 위로 다시 올림 ($i)"
+            git pull --rebase origin "$BR"
+          done
+          echo "push 5회 실패"
+          exit 1
