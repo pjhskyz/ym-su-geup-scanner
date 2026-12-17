@@ -108,5 +108,40 @@ class Escalation(unittest.TestCase):
         self.assertNotIn("judged", w)
 
 
+class Notices(unittest.TestCase):
+    def test_release_notice_and_redesignation(self):
+        days = ["2026-12-%02d" % d for d in (1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16, 17)]
+        raw = {"warning": [["가", "2026-12-03", "2026-12-04", "-", "코스닥", ""]],
+               "risk": [["썸", "2026-12-02", "2026-12-03", "-", "코스닥", ""], ["썸", "2026-12-16", "2026-12-18", "-", "코스닥", ""]],
+               "attention": [["가", "투자경고 지정해제", "2026-12-17", "2026-12-18", "코스닥", ""]]}
+        out = B.build(raw, days, {"000001": "가"}, {"000001": [100] * 13}, "2026-12-17", "2026-12-17")
+        ga = [a for a in out["alerts"] if a["n"] == "가"][0]
+        self.assertEqual(ga["rel"], "2026-12-18")
+        self.assertEqual(ga["judged"], "2026-12-17")
+        old = [a for a in out["alerts"] if a["n"] == "썸" and a["d"] == "2026-12-03"][0]
+        new = [a for a in out["alerts"] if a["n"] == "썸" and a["d"] == "2026-12-18"][0]
+        self.assertTrue(old.get("sup"))
+        self.assertNotIn("judge", old)
+        self.assertNotIn("sup", new)
+
+
+class Merge(unittest.TestCase):
+    def test_compact_and_merge_keep_history_outside_window(self):
+        c = {"v": 1, "d": "2026-12-17", "as": "2026-12-12", "ws": "2026-11-17", "t": ["소수지점/계좌", "투자경고 지정예고"],
+             "w": [["가", "2026-12-16", "2026-12-17", "", "Q", "11111"], ["나", "2026-10-01", "2026-10-02", "", "P", ""]],
+             "r": [], "a": [["2026-12-17", "다", "Q", "0.1"]]}
+        new, starts = B.from_compact(c)
+        self.assertEqual(new["warning"][0], ["가", "2026-12-16", "2026-12-17", "-", "코스닥", "11111"])
+        self.assertEqual([r[1] for r in new["attention"]], ["소수지점/계좌", "투자경고 지정예고"])
+        old = {"warning": [["옛", "2026-09-01", "2026-09-02", "2026-09-20", "코스닥", ""],      # 기간 전에 끝남 → 유지
+                           ["나", "2026-10-01", "2026-10-02", "-", "유가증권", ""],             # 새 자료에 있음 → 새 것으로
+                           ["끝", "2026-11-01", "2026-11-02", "2026-11-20", "코스닥", ""]],     # 해제가 기간 안 → 새 자료 기준(빠졌으면 버림)
+               "risk": [], "attention": [["라", "소수지점/계좌", "", "2026-12-01", "코스닥", ""],  # 기간 전 → 유지
+                                         ["마", "소수지점/계좌", "", "2026-12-15", "코스닥", ""]]}  # 기간 안 → 새 자료로 대체
+        m = B.merge_raw(old, new, starts, "2026-12-17")
+        self.assertEqual(sorted(r[0] for r in m["warning"]), ["가", "나", "옛"])
+        self.assertEqual(sorted({r[0] for r in m["attention"]}), ["다", "라"])
+
+
 if __name__ == "__main__":
     unittest.main()

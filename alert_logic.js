@@ -76,7 +76,7 @@
   }
 
   function counts(data, filter) {
-    const act = (data.alerts || []).filter(a => !a.rel && marketOk(a.m, filter));
+    const act = (data.alerts || []).filter(a => !a.rel && !a.sup && marketOk(a.m, filter));   // sup: 재지정으로 대체된 예전 줄
     const n = s => act.filter(a => st(a) === s).length;
     return {active: act.length, warn: act.filter(a => a.lv === '경고').length, risk: act.filter(a => a.lv === '위험').length,
       ok: n('ok'), tie: n('tie'), drop: n('drop')};
@@ -84,7 +84,7 @@
 
   // 홈 화면 요약: 가장 가까운 판단일의 종목들, 그다음 판단일, 가장 최근(오늘 이후 포함) 지정·해제·예고.
   function homeSummary(data, today) {
-    const act = (data.alerts || []).filter(a => !a.rel && a.judge);
+    const act = (data.alerts || []).filter(a => !a.rel && !a.sup && a.judge);
     const days = [...new Set(act.map(a => a.judge))].sort();
     const next = days[0] || null, after = days[1] || null;
     const order = {drop: 0, tie: 1, ok: 2};

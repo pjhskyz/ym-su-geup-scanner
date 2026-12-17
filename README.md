@@ -371,6 +371,8 @@ Netlify Identity 는 로컬(`netlify dev`)에서 동작하지 않으므로 실�
 - 자료: `build_alert_data.py` → `alert_data.json`. KIND 화면의 검색과 같은 POST(`investattentwarnrisky.do`, menuIndex 1·2·3)로 투자주의 75일·경고/위험 150일치를 받습니다. 종가는 `stocks_data.json`(KRX 정규장 종가), 그 목록에 없는 종목은 KIND 회사코드+0 으로 네이버 종가를 씁니다.
 - 계산: 지정일을 1일째로 세어 10거래일째가 첫 판단일. 판단일 T 종가가 ① T-5 종가×1.6 미만 ② T-15 종가×2 미만 ③ 최근 15일(T 포함) 최고 종가 아님 → 다음 거래일 해제. 해제 가능 종가는 세 기준을 '미만'으로 만족하는 가장 높은 호가의 최솟값이고, 아직 오지 않은 날의 종가는 기준일 종가로 가정합니다. 최고 종가와 같은 경우는 '보합(해석 갈림)'으로 따로 표시합니다. 투자위험은 첫 판단일만 표시합니다.
 - 거래일: 과거는 `stocks_data.json` 날짜, 미래는 평일 − 공휴일(`holidays` KR) − 12/31.
-- 갱신: `.github/workflows/alert.yml` — 평일 08:20·18:40·21:10 KST, 16시 종가 수집(build-scanner-data) 직후. KIND 접속이 실패하면 기존 `alert_data.json`을 유지합니다.
+- 갱신(주): 맥미니 예약 작업 — 평일 08:40·16:40·18:40·21:40 KST. 맥미니 크롬의 KIND 탭에서 `alert_pipeline/browser_collect.js`를 실행해 최근분(경고·위험 30일, 투자주의 5일, 끝 날짜는 일주일 뒤)만 받고, `python build_alert_data.py --compact 수집본.json`이 원자료 누적본 `alert_raw.json`에 합쳐 계산합니다. KIND는 GitHub 서버와 예약 작업 셸의 요청을 403으로 막습니다.
+- 갱신(백업): `.github/workflows/alert.yml` — 같은 시각대와 16시 종가 수집 직후에 한 번 시도하고, 막히면 경고만 남기고 넘어갑니다.
+- KIND 경고·위험 목록은 다가올 해제일을 비워 두므로, 투자주의 목록의 '투자경고 지정해제'(해제일 날짜) 공시로 해제일을 채웁니다. 같은 종목이 같은 단계로 재지정되면 예전 줄은 진행 중에서 뺍니다.
 - 시험: `python -m unittest test_alert_data`, `node --test alert_logic.test.js`. 과거 기준일로 돌려 보려면 `python build_alert_data.py --rows rows.json --asof 2026-12-11 --out /tmp/a.json`.
 - 시가총액 상위 종목 등은 지정 공시에 다른 해제요건이 적힐 수 있어, 화면은 참고용이며 최종 해제는 KRX 공시로 확인합니다.
