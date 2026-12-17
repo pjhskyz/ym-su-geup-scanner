@@ -45,8 +45,15 @@ jobs:
       - name: Validate builder
         run: python -m unittest test_alert_data
 
+      # KIND 는 가끔 GitHub 서버 요청을 403 으로 막는다(같은 시각 재실행은 대개 통과). 간격을 두고 세 번까지 다시 시도.
       - name: Build alert_data.json (KIND 시장경보)
-        run: python build_alert_data.py
+        run: |
+          for i in 1 2 3; do
+            python build_alert_data.py && exit 0
+            echo "KIND 수집 실패 ($i/3) — $((i * 90))초 뒤 다시"
+            sleep $((i * 90))
+          done
+          exit 1
 
       - name: Commit if changed
         run: |
