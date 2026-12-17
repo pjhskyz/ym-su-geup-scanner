@@ -363,3 +363,14 @@ node --test auth_logic.test.js auth_server.test.mjs   # 권한 판정, 접근 �
 ```
 
 Netlify Identity 는 로컬(`netlify dev`)에서 동작하지 않으므로 실제 로그인은 배포 미리보기(Deploy Preview)에서 확인합니다. 미리보기에는 `KIS_APPKEY`·`KIS_APPSECRET` 이 없어 야간선물 Function 은 로그인 확인만 통과하고 500(환경변수 미설정)으로 끝나는 것이 정상입니다.
+
+## 시장경보 달력 (#alert)
+
+종목 > 시장경보 달력. KIND 투자주의·투자경고·투자위험 지정내역을 달력에 놓고, 진행 중인 투자경고 종목마다 해제 판단일과 해제 가능 종가를 계산합니다.
+
+- 자료: `build_alert_data.py` → `alert_data.json`. KIND 화면의 검색과 같은 POST(`investattentwarnrisky.do`, menuIndex 1·2·3)로 투자주의 75일·경고/위험 150일치를 받습니다. 종가는 `stocks_data.json`(KRX 정규장 종가), 그 목록에 없는 종목은 KIND 회사코드+0 으로 네이버 종가를 씁니다.
+- 계산: 지정일을 1일째로 세어 10거래일째가 첫 판단일. 판단일 T 종가가 ① T-5 종가×1.6 미만 ② T-15 종가×2 미만 ③ 최근 15일(T 포함) 최고 종가 아님 → 다음 거래일 해제. 해제 가능 종가는 세 기준을 '미만'으로 만족하는 가장 높은 호가의 최솟값이고, 아직 오지 않은 날의 종가는 기준일 종가로 가정합니다. 최고 종가와 같은 경우는 '보합(해석 갈림)'으로 따로 표시합니다. 투자위험은 첫 판단일만 표시합니다.
+- 거래일: 과거는 `stocks_data.json` 날짜, 미래는 평일 − 공휴일(`holidays` KR) − 12/31.
+- 갱신: `.github/workflows/alert.yml` — 평일 08:20·18:40·21:10 KST, 16시 종가 수집(build-scanner-data) 직후. KIND 접속이 실패하면 기존 `alert_data.json`을 유지합니다.
+- 시험: `python -m unittest test_alert_data`, `node --test alert_logic.test.js`. 과거 기준일로 돌려 보려면 `python build_alert_data.py --rows rows.json --asof 2026-12-11 --out /tmp/a.json`.
+- 시가총액 상위 종목 등은 지정 공시에 다른 해제요건이 적힐 수 있어, 화면은 참고용이며 최종 해제는 KRX 공시로 확인합니다.

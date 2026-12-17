@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="holdings.css">
 <link rel="stylesheet" href="research.css">
 <link rel="stylesheet" href="charchat.css">
+<link rel="stylesheet" href="alert.css">
 <link rel="stylesheet" href="brief.css">
 <link rel="stylesheet" href="reports.css">
 <link rel="stylesheet" href="auth/session.css">
@@ -369,6 +370,7 @@
     <button data-tab="su" data-group="scanner" class="active">수급 스캐너</button>
     <button data-tab="etf" data-group="scanner">ETF 주도섹터</button>
     <button data-tab="disp" data-group="scanner">이격도</button>
+    <button data-tab="alert" data-group="scanner">시장경보 달력</button>
     <button data-tab="stock" data-group="scanner">개별종목 · 즐겨찾기</button>
     <button data-tab="fav" data-group="scanner" class="nav-sub" data-parent="su">즐겨찾기</button>
     <div class="nav-h">리서치</div>
@@ -454,6 +456,7 @@
 <div id="view-etf" style="display:none"></div>
 <div id="view-holdings" style="display:none"></div>
 <div id="view-charchat" style="display:none"></div>
+<div id="view-alert" style="display:none"></div>
 <div id="view-research" style="display:none"></div>
 <div id="view-brief" style="display:none"></div>
 <div id="view-noon" style="display:none"></div>
@@ -671,6 +674,8 @@
 <script src="research.js"></script>
 <script src="charchat_logic.js"></script>
 <script src="charchat.js"></script>
+<script src="alert_logic.js"></script>
+<script src="alert.js"></script>
 <script src="brief_logic.js"></script>
 <script src="brief.js"></script>
 <script src="reports_logic.js"></script>
@@ -1586,7 +1591,7 @@ function gWsStop(){
 
 // tabs
 // 탭 ↔ 주소 해시. 투자 리서치 화면과 ETF 화면은 주소로 바로 열 수 있다.
-const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",charchat:"#charchat",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
+const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",charchat:"#charchat",alert:"#alert",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
 HASH_TAB["#close"]="noon";   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
@@ -1601,7 +1606,7 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   if(parent)parent.classList.add("active");
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
-  ["view-home","view-su","view-etf","view-holdings","view-charchat","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
+  ["view-home","view-su","view-etf","view-holdings","view-charchat","view-alert","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
   if(TAB_HASH[tab])history.replaceState(null,"",location.pathname+location.search+TAB_HASH[tab]);
   else if(HASH_TAB[location.hash])history.replaceState(null,"",location.pathname+location.search);
   if(tab!=="global")gStop();
@@ -1618,6 +1623,8 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
     V("view-etf").style.display="";window.ETFScanner.mount();
   }else if(tab==="charchat"){
     V("view-charchat").style.display="";window.CharchatView.mount();
+  }else if(tab==="alert"){
+    V("view-alert").style.display="";window.AlertView.mount();
   }else if(tab==="holdings"){
     V("view-holdings").style.display="";window.ETFHoldings.mount();
   }else if(tab==="brief"){

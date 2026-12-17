@@ -1,0 +1,72 @@
+/* 종목 > 시장경보 달력 (alert.js). research.css 의 rs-* 와 index.html 의 색 변수를 쓴다. */
+.al-wrap{--al-ok:#1fd1a3;--al-ok-bg:rgba(31,209,163,.09);--al-tie:#ffb020;--al-tie-bg:rgba(255,176,32,.10);--al-drop:#ff6b6b;--al-drop-bg:rgba(255,107,107,.10);--al-risk:#c084fc;--al-risk-bg:rgba(192,132,252,.10)}
+.al-stats{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--txt-dim)}
+.al-stats b{font-family:var(--mono);color:var(--txt);margin-left:3px}
+.al-s-ok b{color:var(--al-ok)}.al-s-tie b{color:var(--al-tie)}.al-s-drop b{color:var(--al-drop)}.al-s-risk b{color:var(--al-risk)}
+.al-tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.al-month{display:flex;align-items:center;gap:6px}
+.al-month b{font-family:var(--mono);font-size:15px;min-width:76px;text-align:center}
+.al-month button,.al-tog{background:var(--panel);border:1px solid var(--line2);color:var(--txt-dim);font-family:var(--sans);font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.al-month button:hover,.al-tog:hover{color:var(--txt)}
+.al-togs{display:flex;gap:6px;flex-wrap:wrap}
+.al-tog{opacity:.45}.al-tog.on{opacity:1;color:var(--txt)}
+.al-tog.al-t-judge.on{border-color:var(--al-ok)}.al-tog.al-t-warn.on{border-color:var(--up)}.al-tog.al-t-rel.on{border-color:var(--down)}.al-tog.al-t-notice.on{border-color:var(--al-tie)}.al-tog.al-t-att.on{border-color:var(--txt-faint)}
+.al-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;font-size:11px;color:var(--txt-faint);margin-bottom:10px}
+.al-lg{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:10px;border-left:3px solid}
+.al-lg:first-child{margin-left:0}
+.al-lg.al-ok{background:var(--al-ok-bg);border-color:var(--al-ok)}.al-lg.al-tie{background:var(--al-tie-bg);border-color:var(--al-tie)}.al-lg.al-drop{background:var(--al-drop-bg);border-color:var(--al-drop)}.al-lg.al-risk{background:var(--al-risk-bg);border-color:var(--al-risk)}
+.al-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.al-dow{font-size:12px;color:var(--txt-faint);text-align:center;padding:2px 0 4px}
+.al-cell{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:118px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.al-cell.al-out{opacity:.28;min-height:60px}
+.al-cell.al-hol{background:var(--bg);border-style:dashed}
+.al-cell.al-today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.al-hol-t{font-size:12px;color:var(--up);opacity:.8}
+.al-cell-h{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.al-day{font-family:var(--mono);font-weight:700;font-size:14px}
+.al-hol .al-day{color:var(--up)}
+.al-tag{font-size:10px;background:var(--line2);color:var(--txt);padding:1px 5px;border-radius:4px}
+.al-rel{font-size:10.5px;color:var(--down);background:var(--down-bg);padding:1px 6px;border-radius:9px;margin-left:auto;font-family:var(--mono)}
+.al-card{border-left:3px solid var(--line2);background:var(--bg2);border-radius:6px;padding:5px 7px;font-size:11.5px;position:relative}
+.al-card.al-ok{border-color:var(--al-ok);background:var(--al-ok-bg)}
+.al-card.al-tie{border-color:var(--al-tie);background:var(--al-tie-bg)}
+.al-card.al-drop{border-color:var(--al-drop);background:var(--al-drop-bg)}
+.al-card.al-risk{border-color:var(--al-risk);background:var(--al-risk-bg)}
+.al-badge{position:absolute;right:6px;top:5px;font-family:var(--mono);font-size:10.5px;color:var(--txt-dim)}
+.al-ok .al-badge{color:var(--al-ok)}.al-tie .al-badge{color:var(--al-tie)}.al-drop .al-badge{color:var(--al-drop)}
+.al-px{font-family:var(--mono);font-size:11.5px;margin-top:2px;color:var(--txt-dim)}
+.al-px b{color:var(--txt)}
+.al-basis{font-size:10px;color:var(--txt-faint);margin-top:1px}
+.al-late{color:var(--al-tie)}
+.al-name{background:none;border:none;color:var(--txt);font:inherit;font-weight:600;padding:0;cursor:pointer;text-align:left}
+.al-name:hover{text-decoration:underline}
+.al-name-x{cursor:default}.al-name-x:hover{text-decoration:none}
+.al-mk{font-style:normal;font-size:9px;border:1px solid var(--line2);border-radius:3px;padding:0 2px;margin-right:4px;color:var(--txt-faint);vertical-align:1px}
+.al-mk-KOSPI{color:#5aa9ff;border-color:rgba(90,169,255,.4)}
+.al-chips{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;font-size:11px}
+.al-chip-h{font-size:10px;padding:1px 5px;border-radius:4px;font-weight:600}
+.al-chip .al-name{font-weight:500;font-size:11px}
+.al-c-warn.al-chip-h{background:var(--up-bg);color:var(--up)}
+.al-c-risk.al-chip-h{background:var(--al-risk-bg);color:var(--al-risk)}
+.al-c-rel.al-chip-h{background:var(--down-bg);color:var(--down)}
+.al-c-notice.al-chip-h{background:var(--al-tie-bg);color:var(--al-tie)}
+.al-c-judged.al-chip-h{background:var(--al-ok-bg);color:var(--al-ok)}
+.al-att{font-size:11px;color:var(--txt-faint)}
+.al-att summary{cursor:pointer}
+.al-att ul{list-style:none;margin:4px 0 0;padding:0;max-height:180px;overflow:auto}
+.al-att li{padding:2px 0;border-top:1px solid var(--line)}
+.al-att li .al-name{font-weight:500;font-size:11px}
+.al-att small{display:block;font-size:10px;color:var(--txt-faint)}
+.al-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.al-sum-c{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:12px}
+.al-sum-c.al-ok{border-left-color:var(--al-ok)}.al-sum-c.al-tie{border-left-color:var(--al-tie);background:var(--al-tie-bg)}.al-sum-c.al-drop{border-left-color:var(--al-drop);background:var(--al-drop-bg)}.al-sum-c.al-risk{border-left-color:var(--al-risk)}
+.al-sum-h{display:flex;align-items:center;gap:5px}
+.al-sum-h b{margin-left:auto;font-family:var(--mono)}
+.al-lv{font-size:9.5px;padding:0 4px;border-radius:3px}
+.al-lv-warn{background:var(--up-bg);color:var(--up)}.al-lv-risk{background:var(--al-risk-bg);color:var(--al-risk)}
+.al-sum-v{margin-top:4px;font-size:11.5px}
+.al-ok .al-sum-v{color:var(--al-ok)}.al-tie .al-sum-v{color:var(--al-tie)}.al-drop .al-sum-v{color:var(--al-drop)}
+.al-sum-d{font-size:10.5px;color:var(--txt-faint);margin-top:3px}
+.al-empty{font-size:12px;color:var(--txt-faint)}
+@media(max-width:1100px){.al-grid{gap:4px}.al-cell{padding:6px}.al-card{font-size:11px}}
+@media(max-width:760px){.al-grid{display:flex;flex-direction:column}.al-dow,.al-cell.al-out{display:none}.al-cell{min-height:0}}
