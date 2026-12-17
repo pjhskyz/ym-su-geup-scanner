@@ -15,7 +15,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: brief-quotes
@@ -30,29 +30,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Collect US closes
-        env:
-          US_DAY: ${{ inputs.us_day }}
-        run: |
-          # 지수 일봉이 아직 안 올라왔으면(종료 코드 3) 4분 쉬고 다시, 6번까지(약 40분) 기다린다.
-          for attempt in $(seq 1 6); do
-            code=0
-            python -u brief_tools/collect_quotes.py --out brief_quotes.json --us-day "$US_DAY" || code=$?
-            if [ "$code" -ne 3 ]; then exit "$code"; fi
-            echo "지수 일봉이 아직 없습니다. 4분 뒤 다시 ($attempt/6)"
-            sleep 240
-          done
-          exit 1
-      - name: Publish quotes
-        run: |
-          python -c "import json; d=json.load(open('brief_quotes.json')); assert d['schema_version']==1 and d['status'] in ('ok','no_session') and d['us_day']"
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add brief_quotes.json
-          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
-          git commit -m "data: 모닝 브리핑 시세 $(python -c "import json;print(json.load(open('brief_quotes.json'))['us_day'])")"
-          for attempt in 1 2 3; do
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
-            sleep 5
-          done
-          exit 1
+      - name: Probe auxiliary quotes
+        run: python -u brief_tools/probe_aux.py 2026-12-17
