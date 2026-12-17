@@ -41,28 +41,32 @@
    "sym": "^VIX",
    "name": "VIX",
    "kind": "level",
-   "naver": "index/.VIX/price"
+   "naver": "index/.VIX/price",
+   "naver_now": "index/.VIX/basic"
   },
   {
    "id": "tnx",
    "sym": "^TNX",
    "name": "미 10년물 금리",
    "kind": "yield",
-   "naver": "marketindex/bond/US10YT%3DRR/prices"
+   "naver": "marketindex/bond/US10YT%3DRR/prices",
+   "naver_now": "marketindex/bond/US10YT%3DRR"
   },
   {
    "id": "dxy",
    "sym": "DX-Y.NYB",
    "name": "달러인덱스",
    "kind": "level",
-   "naver": "marketindex/exchange/.DXY/prices"
+   "naver": "marketindex/exchange/.DXY/prices",
+   "naver_now": "marketindex/exchange/.DXY"
   },
   {
    "id": "wti",
    "sym": "CL=F",
    "name": "WTI 근월물",
    "kind": "wti",
-   "naver": "marketindex/energy/CLcv1/prices"
+   "naver": "marketindex/energy/CLcv1/prices",
+   "naver_now": "marketindex/energy/CLcv1"
   }
  ],
  "market": {

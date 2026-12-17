@@ -169,6 +169,80 @@ class Collect(unittest.TestCase):
         self.assertEqual(len(quotes), data['count'])
         self.assertEqual(quotes['^GSPC']['d1'], round((94 / 93 - 1) * 100, 2))
 
+    def test_current_quote_stands_in_for_a_late_daily_bar(self):
+        every = C.closes(naver_rows([20 + i for i in range(11)]))
+        day, rows = every[-1][0], every[:-1]                       # 그 거래일 일봉만 아직 없다
+        now = {'localTradedAt': day + 'T16:15:01-05:00', 'closePrice': '27.50', 'compareToPreviousClosePrice': '-1.50'}
+        got = C.current(now, day, rows)
+        self.assertEqual((got['c'], got['pc'], got['pd']), (27.5, 29.0, rows[-1][0][5:].replace('-', '')))
+        self.assertEqual(got['d5'], round((27.5 / rows[-5][1] - 1) * 100, 2))
+        self.assertTrue(got['now'])
+        with self.assertRaises(C.NoSession):                       # 현재가가 전날 것
+            C.current(dict(now, localTradedAt=rows[-1][0] + 'T16:15:01-05:00'), day, rows)
+        with self.assertRaises(C.NoSession):                       # 전일 대비가 목록의 전일 종가와 어긋남
+            C.current(dict(now, compareToPreviousClosePrice='-0.50'), day, rows)
+        with self.assertRaises(C.NoSession):                       # 목록의 마지막 날이 너무 오래됨
+            C.current(now, day, rows[:3])
+
+    def test_current_quote_without_a_price_list_uses_the_stated_previous_close(self):
+        every = C.closes(naver_rows([1] * 6))
+        day, before = every[-1][0], every[-2][0]
+        info = lambda d: [{'code': 'lastClosePrice', 'key': '전일', 'keyDesc': d.replace('-', '.') + '.', 'value': '78.34'}]
+        now = {'localTradedAt': day + 'T15:20:00-06:00', 'closePrice': '81.17', 'fluctuations': '-', 'marketIndexTotalInfos': info(before)}
+        got = C.current(now, day)
+        self.assertEqual((got['c'], got['pc'], got['pd'], got['d5'], got['now']), (81.17, 78.34, before[5:].replace('-', ''), None, True))
+        with self.assertRaises(C.NoSession):                       # "전일" 칸이 이미 그 거래일로 넘어감
+            C.current(dict(now, marketIndexTotalInfos=info(day)), day)
+        with self.assertRaises(C.NoSession):
+            C.current(dict(now, marketIndexTotalInfos=[]), day)
+
+    def test_build_fills_late_side_quotes_from_the_current_quote_and_says_so(self):
+        every = C.closes(naver_rows([50 + i for i in range(45)]))
+        day, before = every[-1][0], every[-2][0]
+        base = self.fake({})
+
+        def getter(url):
+            if 'index/.VIX/basic' in url:
+                return {'localTradedAt': day + 'T16:15:01-05:00', 'closePrice': '95.00', 'compareToPreviousClosePrice': '2.00'}
+            if 'marketindex/energy/CLcv1/prices' in url:
+                raise ConnectionError('http401')
+            if 'marketindex/energy/CLcv1' in url:
+                return {'localTradedAt': day + 'T15:20:00-06:00', 'closePrice': '81.17', 'fluctuations': '-',
+                        'marketIndexTotalInfos': [{'code': 'lastClosePrice', 'keyDesc': before.replace('-', '.') + '.', 'value': '78.34'}]}
+            if 'marketindex/bond/US10YT%3DRR/prices' in url or 'index/.VIX/price' in url:
+                return naver_rows([50 + i for i in range(44)])      # 그 거래일 일봉이 아직 없다
+            if 'marketindex/bond/US10YT%3DRR' in url:
+                return {'localTradedAt': before + 'T17:04:35-05:00', 'closePrice': '4.9890', 'fluctuations': '0.0943'}   # 현재가도 전날 것
+            return base(url)
+
+        data = C.build('2026-12-03', day, UNIVERSE, getter=getter, pause=lambda s: None)
+        self.assertEqual(data['status'], 'ok')
+        self.assertEqual(data['now'], ['CL=F', '^VIX'])
+        self.assertEqual(data['errors'], {'^TNX': 'nodate ' + before})
+        quotes, errors, extra = B.quotes_from_json(data, day)
+        figures = {f['id']: f for f in B.figures(UNIVERSE, quotes, day)}
+        self.assertEqual((figures['vix']['value'], figures['vix']['change'], figures['vix']['status']), (95.0, 2.0, 'quoted'))
+        self.assertIn('현재가 · 일별 종가 아님', figures['vix']['note'])
+        self.assertEqual((figures['wti']['value'], figures['wti']['status']), (81.17, 'quoted'))
+        self.assertIn('정산가 아님', figures['wti']['note'])
+        self.assertEqual(figures['dxy']['status'], 'verified')
+        self.assertEqual(figures['spx']['status'], 'verified')
+        self.assertNotIn('tnx', figures)
+
+    def test_a_missing_main_index_never_falls_back_to_a_current_quote(self):
+        day = C.closes(naver_rows([1] * 45))[-1][0]
+        seen = []
+        base = self.fake({}, missing=('index/.IXIC',))
+
+        def getter(url):
+            seen.append(url)
+            return base(url)
+
+        data = C.build('2026-12-03', day, UNIVERSE, getter=getter, pause=lambda s: None)
+        self.assertTrue(data['errors']['^IXIC'].startswith('nodate'))
+        self.assertEqual(data['now'], [])
+        self.assertFalse([u for u in seen if 'index/.IXIC/basic' in u])
+
     def test_holiday_is_reported_as_no_session(self):
         day = C.closes(naver_rows([1] * 45))[-1][0]
         data = C.build('2026-12-03', day, UNIVERSE, getter=self.fake({}, missing=('index/.INX',)), pause=lambda s: None)
