@@ -2,7 +2,7 @@ name: build-alert-calendar
 
 # 종목 > 시장경보 달력(#alert) 자료. KIND 투자주의·경고·위험 지정내역 + stocks_data.json 종가로
 # 투자경고 해제 판단일과 해제 가능 종가를 계산해 alert_data.json 을 만든다.
-# KIND 지정·예고 공시는 장 마감 뒤 저녁에 나오므로 저녁 두 번, 아침 한 번 돈다.
+# 주 갱신은 맥미니 크롬 예약 작업(alert_pipeline/browser_collect.js → build_alert_data.py --compact)이고, 이 워크플로는 백업이다.
 on:
   schedule:
     - cron: '20 23 * * 0-4'   # 08:20 KST (월~금) — 밤사이 공시 반영, 오늘 판단일 기준
@@ -45,21 +45,23 @@ jobs:
       - name: Validate builder
         run: python -m unittest test_alert_data
 
-      # KIND 는 가끔 GitHub 서버 요청을 403 으로 막는다(같은 시각 재실행은 대개 통과). 간격을 두고 세 번까지 다시 시도.
-      - name: Build alert_data.json (KIND 시장경보)
+      # 주 수집은 맥미니 크롬 예약 작업(평일 08:40·16:40·18:40·21:40)이다. KIND 는 GitHub 서버 요청을 자주 403 으로 막으므로
+      # 여기서는 백업으로 한 번만 시도하고, 막히면 실패로 남기지 않고 넘어간다(기존 alert_data.json 유지).
+      - name: Build alert_data.json (KIND 시장경보, 백업)
+        id: build
         run: |
-          for i in 1 2 3; do
-            python build_alert_data.py && exit 0
-            echo "KIND 수집 실패 ($i/3) — $((i * 90))초 뒤 다시"
-            sleep $((i * 90))
-          done
-          exit 1
+          if python build_alert_data.py; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::KIND 접속이 막혀 건너뜀 — 맥미니 예약 작업이 갱신합니다"
+          fi
 
       - name: Commit if changed
+        if: steps.build.outputs.ok == '1'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add alert_data.json
+          git add alert_data.json alert_raw.json
           if git diff --staged --quiet; then
             echo "변경 없음 — 커밋 건너뜀"
             exit 0

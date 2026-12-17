@@ -17,6 +17,7 @@
 - 투자위험은 첫 판단일(10거래일째)만 표시하고 가격 기준은 계산하지 않는다.
 
 실행: python build_alert_data.py   (KIND 접속 실패 시 기존 alert_data.json 을 그대로 두고 1로 끝낸다)
+맥미니: python build_alert_data.py --compact /home/claude/alert_collect.json   (크롬 수집본을 alert_raw.json 에 합쳐 계산)
 시험: python build_alert_data.py --rows rows.json --asof 2026-12-11 --out /tmp/a.json
 """
 from __future__ import annotations
@@ -31,6 +32,7 @@ import sys
 import time
 
 OUT_PATH = "alert_data.json"
+RAW_PATH = "alert_raw.json"          # KIND 원자료 누적본(맥미니 크롬 수집은 최근분만 보내므로 여기에 합친다)
 STK_PATH = "stocks_data.json"
 KIND_BASE = "https://kind.krx.co.kr"
 KIND_MAIN = KIND_BASE + "/investwarn/investattentwarnrisky.do?method=investattentwarnriskyMain"
@@ -199,6 +201,81 @@ def parse_rows(html: str, kind: str) -> list[list[str]]:
     return out
 
 
+# ---------------------------------------------------------------- 원자료 합치기
+MK_NAME = {"P": "유가증권", "Q": "코스닥", "X": "코넥스"}
+
+
+def from_compact(c: dict):
+    """맥미니 크롬 수집본(alert_pipeline/browser_collect.js) → (원자료, 기간 시작일)."""
+    if c.get("v") != 1:
+        raise RuntimeError("수집본 형식(v) 다름")
+    wr = lambda rows: [[r[0], r[1], r[2], r[3] or "-", MK_NAME.get(r[4], r[4]), r[5]] for r in rows]
+    types = c.get("t", [])
+    att = []
+    for d, n, m, idx in c.get("a", []):
+        for i in str(idx).split("."):
+            if i != "":
+                att.append([n, types[int(i)], "", d, MK_NAME.get(m, m), ""])
+    raw = {"warning": wr(c.get("w", [])), "risk": wr(c.get("r", [])), "attention": att}
+    return raw, {"warning": c["ws"], "risk": c["ws"], "attention": c["as"]}
+
+
+def merge_raw(old: dict, new: dict, starts: dict, today: str) -> dict:
+    """기간 안은 새 자료로 바꾸고, 기간 전에 끝난 기록은 누적본에서 이어 쓴다."""
+    out = {}
+    for kind in ("warning", "risk", "attention"):
+        s = starts[kind]
+        if kind == "attention":
+            keep = [r for r in old.get(kind, []) if r[3] < s]
+        else:
+            keys = {(r[0], r[2]) for r in new[kind]}
+            # 기간 전에 지정되고 기간 전에 해제까지 끝난 것만 남긴다(진행 중이던 것은 새 자료에 다시 나온다).
+            keep = [r for r in old.get(kind, []) if (r[0], r[2]) not in keys and r[2] < s
+                    and re.match(r"\d{4}-\d{2}-\d{2}$", r[3] or "") and r[3] < s]
+        out[kind] = keep + new[kind]
+    lim = {k: (dt.date.fromisoformat(today) - dt.timedelta(days=LOOKBACK[k])).isoformat() for k in LOOKBACK}
+    out["attention"] = [r for r in out["attention"] if r[3] >= lim["attention"]]
+    for k in ("warning", "risk"):
+        out[k] = [r for r in out[k] if not re.match(r"\d{4}-\d{2}-\d{2}$", r[3] or "") or r[3] >= lim[k]]
+    return out
+
+
+def raw_from_data(d: dict) -> dict:
+    """누적본이 없을 때: 이미 게시된 alert_data.json 으로 원자료를 되살린다(KIND 회사코드는 비어 있음)."""
+    inv = {v: k for k, v in MARKETS.items()}
+    raw = {"warning": [], "risk": [], "attention": []}
+    for a in d.get("alerts", []):
+        raw["risk" if a.get("lv") == "위험" else "warning"].append(
+            [a["n"], a.get("disc", ""), a["d"], a.get("rel") or "-", inv.get(a.get("m"), a.get("m") or ""), ""])
+    for a in d.get("attention", []):
+        for t in a.get("t") or [""]:
+            raw["attention"].append([a["n"], t, a.get("disc", ""), a["d"], inv.get(a.get("m"), a.get("m") or ""), ""])
+    return raw
+
+
+def load_raw(path: str, data_path: str) -> dict:
+    raw = load_json(path, None)
+    if raw:
+        return raw
+    d = load_json(data_path, None)
+    return raw_from_data(d) if d else {}
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def save_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
+
+
 # ---------------------------------------------------------------- 계산
 class Prices:
     def __init__(self, dates, closes, asof):
@@ -280,6 +357,13 @@ def build(raw: dict, dates: list[str], names: dict, closes: dict, asof: str, tod
 
     known_until = nxt(asof)
     extra = {}
+    # KIND 경고·위험 목록은 다가올 해제일을 비워 둔다. 저녁에 투자주의 목록에 '투자경고 지정해제'(해제일 날짜)로 먼저 올라온다.
+    rel_notice = {}
+    for r in raw.get("attention", []):
+        n, typ, _disc, d = (r + [""] * 4)[:4]
+        m = re.match(r"투자(경고|위험) 지정해제", typ or "")
+        if m and re.match(r"\d{4}-\d{2}-\d{2}$", d or "") and not (sim and d > known_until):
+            rel_notice.setdefault((norm(n), m.group(1)), []).append(d)
     alerts = []
     for kind in ("warning", "risk"):
         for r in raw.get(kind, []):
@@ -287,6 +371,10 @@ def build(raw: dict, dates: list[str], names: dict, closes: dict, asof: str, tod
             if not re.match(r"\d{4}-\d{2}-\d{2}$", desig or ""):
                 continue
             rel = rel if re.match(r"\d{4}-\d{2}-\d{2}$", rel or "") else None
+            lv = "위험" if kind == "risk" else "경고"
+            if not rel:
+                cand = sorted(d for d in rel_notice.get((norm(name), lv), []) if d > desig)
+                rel = cand[0] if cand else None
             if sim and (desig > known_until):
                 continue                                  # 시험: 기준일 뒤에 나온 지정은 모르는 것으로
             if sim and rel and rel > known_until:
@@ -330,6 +418,17 @@ def build(raw: dict, dates: list[str], names: dict, closes: dict, asof: str, tod
                         item["calc"] = res
             alerts.append(item)
 
+    # 같은 종목·같은 단계가 다시 지정되면(재지정) 예전 줄은 진행 중에서 뺀다.
+    latest = {}
+    for a in alerts:
+        if not a["rel"]:
+            k = (a["n"], a["lv"])
+            latest[k] = max(latest.get(k, ""), a["d"])
+    for a in alerts:
+        if not a["rel"] and a["d"] < latest[(a["n"], a["lv"])]:
+            a["sup"] = True
+            for k in ("judge", "exp_rel", "late", "calc"):
+                a.pop(k, None)
     # 투자위험으로 올라가면 KIND 는 같은 날짜로 투자경고를 '해제'한다 → 해제·판단 충족이 아니라 격상으로 표시.
     risk_days = {(a["n"], a["d"]) for a in alerts if a["lv"] == "위험"}
     for a in alerts:
@@ -366,7 +465,8 @@ def fetch_all(today: str) -> dict:
     raw = {}
     for kind in ("warning", "risk", "attention"):
         start = (dt.date.fromisoformat(today) - dt.timedelta(days=LOOKBACK[kind])).isoformat()
-        html = kind_fetch(s, kind, start, today)
+        until = (dt.date.fromisoformat(today) + dt.timedelta(days=7)).isoformat()   # 저녁 공시는 다음 거래일 날짜로 올라온다
+        html = kind_fetch(s, kind, start, until)
         raw[kind] = parse_rows(html, kind)
         log(f"· KIND {kind}: {len(raw[kind])}줄")
         time.sleep(1.5)
@@ -378,6 +478,8 @@ def fetch_all(today: str) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", help="KIND 대신 쓸 원자료 JSON({warning,risk,attention: [[...]]}) — 시험용")
+    ap.add_argument("--compact", help="맥미니 크롬 수집본(alert_pipeline/browser_collect.js 결과) — alert_raw.json 에 합쳐 계산")
+    ap.add_argument("--raw", default=RAW_PATH, help="원자료 누적본 경로")
     ap.add_argument("--asof", help="가격 기준일(YYYY-MM-DD) — 시험용. 기본: stocks_data.json 마지막 날")
     ap.add_argument("--today", help="오늘(YYYY-MM-DD) — 시험용")
     ap.add_argument("--out", default=OUT_PATH)
@@ -390,17 +492,24 @@ def main(argv=None) -> int:
         if a.rows:
             with open(a.rows, encoding="utf-8") as f:
                 raw = json.load(f)
+        elif a.compact:
+            with open(a.compact, encoding="utf-8") as f:
+                new, starts = from_compact(json.load(f))
+            if not new["warning"] and not new["attention"]:
+                raise RuntimeError("수집본에 종목이 하나도 없음")
+            raw = merge_raw(load_raw(a.raw, a.out), new, starts, today)
         else:
             raw = fetch_all(today)
+            starts = {k: (dt.date.fromisoformat(today) - dt.timedelta(days=LOOKBACK[k])).isoformat() for k in LOOKBACK}
+            raw = merge_raw(load_raw(a.raw, a.out), raw, starts, today)
     except Exception as e:
         log(f"✗ {e} — 기존 {a.out} 유지")
         return 1
     out = build(raw, dates, names, closes, asof, today, sim=bool(a.asof))
-    tmp = a.out + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, a.out)
-    act = [x for x in out["alerts"] if not x["rel"]]
+    if not a.rows:
+        save_json(a.raw, {"updated": out["updated"], **{k: raw[k] for k in ("warning", "risk", "attention")}})
+    save_json(a.out, out)
+    act = [x for x in out["alerts"] if not x["rel"] and not x.get("sup")]
     log(f"✓ {a.out}: 경보 {len(out['alerts'])}건(진행 중 {len(act)}) · 투자주의 {len(out['attention'])}건 · 가격 기준 {asof}")
     return 0
 
