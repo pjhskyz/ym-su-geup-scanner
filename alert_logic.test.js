@@ -53,3 +53,19 @@ test('basis and verdict text', () => {
 test('counts active alerts', () => {
   assert.deepStrictEqual(L.counts(data, 'all'), {active: 3, warn: 2, risk: 1, ok: 1, tie: 0, drop: 1});
 });
+
+test('home summary picks nearest judgment day and latest event day', () => {
+  const d = JSON.parse(JSON.stringify(data));
+  d.alerts.push({lv: '경고', n: '라', c: '4', m: 'KOSDAQ', d: '2026-12-17', rel: null, judge: '2026-12-30', exp_rel: '2027-01-04'});
+  const h = L.homeSummary(d, '2026-12-17');
+  assert.strictEqual(h.next, '2026-12-17');
+  assert.deepStrictEqual(h.list.map(a => a.n), ['나', '가', '다']);
+  assert.strictEqual(h.exp_rel, '2026-12-18');
+  assert.strictEqual(h.after, '2026-12-30');
+  assert.strictEqual(h.afterCount, 1);
+  assert.strictEqual(h.evDay, '2026-12-17');
+  assert.deepStrictEqual(h.events.warn.map(a => a.n), ['라']);
+  assert.deepStrictEqual(h.events.rel.map(a => a.n), ['안랩']);
+  assert.strictEqual(h.events.notice.length, 1);
+  assert.ok(h.isToday);
+});

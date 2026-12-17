@@ -96,6 +96,46 @@
     return `<section class="hm-card hm-grow1"><div class="hm-cap">앞으로의 일정${src ? ` · ${src.kind === 'us-morning' || src === morning ? '모닝' : '한국장'} 브리핑 ${md(src.report_date)}` : ''}</div>${body}</section>`;
   }
 
+  // 시장경보 달력(alert_data.json) 요약: 가장 가까운 투자경고 해제 판단일과 최근 지정·해제.
+  function alertCard(al) {
+    const L = window.AlertLogic;
+    const head = `<div class="hm-cap hm-split"><span>시장경보 · 투자경고 해제 판단${al ? ` · ${md(al.asof)} 종가 기준` : ''}</span><button type="button" class="hm-link" data-hm-go="alert">시장경보 달력</button></div>`;
+    if (!al || !L) return `<section class="hm-card hm-grow1">${head}<p class="hm-empty">시장경보 자료를 불러오지 못했습니다.</p></section>`;
+    const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+    const h = L.homeSummary(al, today);
+    const k = h.counts;
+    const dowOf = iso => L.DOW[L.dow(iso)];
+    const tone = {ok: 'hm-al-ok', tie: 'hm-al-tie', drop: 'hm-al-drop'};
+    const rows = h.list.length ? h.list.map(a => {
+      const c = a.calc;
+      const right = c ? `<b>${L.won(c.last)} → ${L.won(c.allowed)}</b><em class="${tone[c.status] || ''}">${c.status === 'ok' ? '해제 예상' : c.status === 'tie' ? '최고가 동률' : '하락 필요'} ${L.pct(c.margin)}</em>`
+        : `<b>—</b><em>${a.lv === '위험' ? '투자위험' : '가격 없음'}</em>`;
+      return `<div class="hm-tr"><span>${esc(a.n)}${a.late ? ' <small>연장</small>' : ''}</span>${right}</div>`;
+    }).join('') : '<p class="hm-empty">진행 중인 투자경고 종목이 없습니다.</p>';
+    const names = list => list.slice(0, 6).map(a => esc(a.n)).join(', ') + (list.length > 6 ? ` 외 ${list.length - 6}` : '');
+    const e = h.events;
+    const evLines = e ? [
+      e.risk.length ? `<span class="hm-al-chip risk">위험 지정 ${e.risk.length}</span>${names(e.risk)}` : '',
+      e.warn.length ? `<span class="hm-al-chip warn">경고 지정 ${e.warn.length}</span>${names(e.warn)}` : '',
+      e.rel.length ? `<span class="hm-al-chip rel">해제 ${e.rel.length}</span>${names(e.rel)}` : '',
+      e.notice.length ? `<span class="hm-al-chip notice">지정예고 ${e.notice.length}</span>${names(e.notice)}` : '',
+    ].filter(Boolean).map(x => `<p class="hm-al-ev">${x}</p>`).join('') : '';
+    return `<section class="hm-card hm-grow1 hm-al">${head}
+      <div class="hm-al-grid">
+        <div>
+          ${h.next ? `<div class="hm-al-day"><b>${md(h.next)}(${dowOf(h.next)}) 판단</b><span>→ 해제 ${md(h.exp_rel)}</span><small>${h.list.length}종목 · 그날 종가로 결정</small></div>` : ''}
+          <div class="hm-tr head"><span>종목</span><b>기준일 종가 → 해제 가능가</b><em>상태</em></div>${rows}
+          ${h.after ? `<p class="hm-note">그다음 판단일: ${md(h.after)}(${dowOf(h.after)}) ${h.afterCount}종목</p>` : ''}
+        </div>
+        <div class="hm-al-side">
+          <div class="hm-al-stats"><span>진행 중 <b>${k.active}</b></span><span>해제 예상 <b class="hm-al-ok">${k.ok}</b></span><span>최고가 동률 <b class="hm-al-tie">${k.tie}</b></span><span>하락 필요 <b class="hm-al-drop">${k.drop}</b></span>${k.risk ? `<span>투자위험 <b class="hm-al-risk">${k.risk}</b></span>` : ''}</div>
+          ${h.evDay ? `<div class="hm-cap hm-gap">${h.isToday ? '오늘' : md(h.evDay)} 지정·해제 (KIND ${esc(al.updated.slice(5).replace('-', '/'))} 수집)</div>${evLines}` : ''}
+          <p class="hm-note">해제 가능가 = T-5×1.6·T-15×2·15일 최고가 기준 중 가장 낮은 호가. 아직 오지 않은 날의 종가는 기준일 종가로 가정한 참고값입니다.</p>
+        </div>
+      </div>
+    </section>`;
+  }
+
   function chips(kr) {
     const box = document.getElementById('topChips');
     if (!box) return;
@@ -109,7 +149,7 @@
     if (!root) return;
     const mine = ++token;
     if (!root.firstChild) root.innerHTML = '<div class="hm-wrap"><p class="hm-empty">홈 화면 자료를 불러오고 있습니다.</p></div>';
-    const [morning, close, noon] = await Promise.all([latest('briefs/'), latest('briefs/close/'), latest('briefs/noon/')]);
+    const [morning, close, noon, alerts] = await Promise.all([latest('briefs/'), latest('briefs/close/'), latest('briefs/noon/'), get('alert_data.json').catch(() => null)]);
     if (mine !== token) return;
     const kr = pickKorea(close, noon);
     chips(kr);
@@ -117,7 +157,8 @@
       ${hero(kr, morning)}
       <div class="hm-row">${figureTable(`한국${kr ? ` · ${md(kr.report_date)} ${esc(kr.asof || '')} 기준` : ''}`, kr && kr.figures)}${figureTable(`미국 · 원자재${morning ? ` · 모닝 브리핑 ${md(morning.report_date)}` : ''}`, morning && morning.figures)}</div>
       <div class="hm-row">${bothCard(close)}${investorCard(kr)}${calendarCard(morning, kr)}</div>
-      <p class="hm-foot">홈 화면의 숫자는 모두 브리핑에 실린 값입니다. 기준 시각은 칸마다 적혀 있으며, 정보 제공용이고 투자 권유가 아닙니다.</p>
+      <div class="hm-row">${alertCard(alerts)}</div>
+      <p class="hm-foot">홈 화면의 숫자는 브리핑에 실린 값이고, 시장경보 칸은 시장경보 달력 자료(KIND·KRX 종가)입니다. 기준 시각은 칸마다 적혀 있으며, 정보 제공용이고 투자 권유가 아닙니다.</p>
     </div>`;
   }
 
