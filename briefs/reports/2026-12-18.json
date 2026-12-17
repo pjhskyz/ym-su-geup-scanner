@@ -1,0 +1,965 @@
+{
+ "schema_version": 2,
+ "id": "2026-12-18",
+ "kind": "reports",
+ "report_date": "2026-12-18",
+ "asof": "08:21",
+ "title": "기업 23건·산업 4건 — 하나증권 삼성E&A 상향(81,000원), 키움증권 천보 하향(31,000원), HK이노엔 케이캡 유럽 기술이전, KB증권 \"2028년 메모리 공급과잉 우려는 이르다\"",
+ "editions": [
+  {
+   "asof": "08:21",
+   "total": 27
+  }
+ ],
+ "summary": [
+  {
+   "kind": "fact",
+   "text": "아침 08:21 기준 오늘 자 리포트는 기업 23건, 산업 4건으로 모두 27건입니다. FnGuide 목록(07:41 조회)에 있는 것이 16건, 네이버 증권 리서치에 있는 것이 11건이고 두 곳에 함께 있는 것은 0건입니다. 본문을 확인하지 못한 것은 2건입니다. 네이버 증권에는 08:01 수집 때 오늘 자가 한 건도 없어 08:21에 다시 받았고, 그때 받은 11건은 모두 한국IR협의회의 기업 소개 자료와 기술분석보고서입니다."
+  },
+  {
+   "kind": "fact",
+   "text": "FnGuide 표시 기준 목표주가 상향은 1건(삼성E&A(하나증권), 81,000원), 하향은 1건(천보(키움증권), 31,000원), 유지는 3건(LG이노텍(대신증권), 금호석유화학(IBK투자증권), HK이노엔(다올투자증권)), 신규는 0건입니다. 하나증권은 삼성E&A가 계열사에서 받을 수주를 2027년 9조 원, 2028년 11조 원으로 추정했습니다. 키움증권은 천보의 흑자 전환 시점을 2027년 하반기로 늦췄습니다. 다올투자증권은 HK이노엔이 메나리니와 최대 5.3억 유로 규모로 케이캡 유럽 기술이전 계약을 맺었다고 정리했습니다."
+  },
+  {
+   "kind": "infer",
+   "text": "간밤과 이어지는 자료는 반도체 쪽입니다. 마이크론이 실적 발표 뒤 시간외에서 내린 이유로 메모리 가격 정점 걱정이 보도된 아침에, KB증권은 AI 인프라에 들어가는 메모리 양이 늘고 있어 2028년 공급과잉을 걱정하기는 이르다는 자료를 냈습니다. 기판 쪽에서는 대신증권이 LG이노텍의 FC-BGA 투자를 3.4조 원으로 적어, 12/16 iM증권 자료의 2.3조 원과 숫자가 다릅니다(더한 범위가 다른 것으로 보이지만 확인하지 못했습니다). HK이노엔은 어제 삼성증권의 상향에 이어 오늘 다올투자증권 자료가 나와 이틀 연속 케이캡 해외 진출이 다뤄졌습니다."
+  }
+ ],
+ "basis": "목록·작성자·목표주가 방향은 FnGuide 기준이고, 목표주가 금액·작성 시점 주가·PDF는 네이버 증권 리서치 기준입니다. 요약은 FnGuide 공식 요약을 정리한 내부 브리핑과 네이버 증권의 요약 본문을 읽고 다시 쓴 것이며, 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이고 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했고, 네이버 증권에 없는 리포트는 비워 둡니다.",
+ "items": [
+  {
+   "id": "fn-1160645",
+   "nid": "",
+   "type": "company",
+   "no": 1,
+   "name": "삼성E&A",
+   "code": "028050",
+   "sector": "산업재",
+   "broker": "하나증권",
+   "author": "김승준",
+   "date": "2026-12-18",
+   "title": "계열사 수주 분석 후 목표주가 상향",
+   "opinion": "BUY",
+   "target": 81000.0,
+   "change": "up",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160645",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "하나증권은 삼성E&A가 그룹 계열사에서 받을 수주를 따져 본 뒤 목표주가를 올렸습니다. 4분기 영업이익은 4,419억 원으로 추정했습니다.",
+   "points": [
+    "4분기 매출은 3.2조 원, 영업이익률은 13.9%로 봤습니다.",
+    "그룹 계열사에서 받을 물량은 2027년에 9조 원, 이듬해 11조 원, 2029년에는 8조 원으로 추정했습니다.",
+    "2029년 추정치는 2028년보다 적습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에는 목표주가 상향으로 표시돼 있습니다. 직전 목표주가는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160644",
+   "nid": "",
+   "type": "company",
+   "no": 2,
+   "name": "LG이노텍",
+   "code": "011070",
+   "sector": "IT",
+   "broker": "대신증권",
+   "author": "박강호",
+   "date": "2026-12-18",
+   "title": "FC BGA 투자로 신성장 확보, 긍정적 평가",
+   "opinion": "BUY",
+   "target": 700000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160644",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "대신증권은 LG이노텍이 FC-BGA에 모두 3.4조 원을 투자해 새 성장 기반을 마련했다고 좋게 평가했습니다.",
+   "points": [
+    "AI 반도체가 커지고 회로가 미세해지면서 FC-BGA 수요가 예상보다 빨리 늘고 있다고 봤습니다.",
+    "ASIC 같은 새 시장이 열려 2029년 뒤에는 이 사업 매출이 1조 원에 이를 것으로 예상했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 700,000원 유지로 표시돼 있습니다.",
+    "12/16 저녁 회차의 iM증권 자료는 이번 공시 금액을 2.3조 원으로, 상반기에 밝힌 베트남 투자 1조 원은 별개로 적었습니다. 3.4조 원이 어떤 범위를 더한 값인지는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160646",
+   "nid": "",
+   "type": "company",
+   "no": 3,
+   "name": "금호석유화학",
+   "code": "011780",
+   "sector": "소재",
+   "broker": "IBK투자증권",
+   "author": "이동욱",
+   "date": "2026-12-18",
+   "title": "가장 나쁜 분기가 가장 좋은 신호였다",
+   "opinion": "매수",
+   "target": 153000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160646",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "IBK투자증권은 금호석유화학의 4분기 영업이익을 265억 원으로 보고 흑자로 돌아설 것으로 전망했습니다.",
+   "points": [
+    "장갑 업체들의 매출이 줄었는데도 NB 라텍스 수요는 늘었다고 짚었습니다.",
+    "내년 1분기 이익 증가는 타이어에 쓰는 합성고무가 이끌 것으로 봤습니다.",
+    "제목은 \"가장 나쁜 분기가 가장 좋은 신호였다\"입니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 153,000원 유지로 표시돼 있습니다."
+   ]
+  },
+  {
+   "id": "fn-1160699",
+   "nid": "",
+   "type": "company",
+   "no": 4,
+   "name": "HK이노엔",
+   "code": "195940",
+   "sector": "건강관리",
+   "broker": "다올투자증권",
+   "author": "이지수",
+   "date": "2026-12-18",
+   "title": "유럽으로 맞춘 마지막 퍼즐",
+   "opinion": "BUY",
+   "target": 67000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160699",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "다올투자증권은 HK이노엔이 메나리니와 케이캡의 유럽 기술이전 계약(최대 5.3억 유로)을 맺어 해외 진출의 남은 한 곳을 채웠다고 평가했습니다.",
+   "points": [
+    "유럽은 시장을 먼저 차지하는 단계이고 일본은 점유율을 놓고 다투는 단계라고 구분했습니다.",
+    "해외에서 나오는 성과는 2027년부터 본격적으로 잡힐 것으로 봤습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 목표주가 67,000원 유지로 표시돼 있습니다.",
+    "어제 저녁 회차에는 삼성증권이 같은 회사 목표주가를 60,000원으로 올린 자료가 실렸습니다."
+   ]
+  },
+  {
+   "id": "fn-1160694",
+   "nid": "",
+   "type": "company",
+   "no": 5,
+   "name": "천보",
+   "code": "278280",
+   "sector": "IT",
+   "broker": "키움증권",
+   "author": "권준수",
+   "date": "2026-12-18",
+   "title": "실적 회복 속도 지연, 중장기 접근 필요",
+   "opinion": "OUTPERFORM",
+   "target": 31000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160694",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "키움증권은 천보의 실적 회복이 늦어지고 있어 길게 보고 접근해야 한다고 봤습니다. 흑자 전환 시점을 2027년 하반기로 늦췄습니다.",
+   "points": [
+    "4분기 영업이익은 68억 원 적자로, 적자가 이어질 것으로 전망했습니다.",
+    "LiFSI 판매가격은 반등하고 있습니다.",
+    "북미 완성차 업체로 가는 출하는 늘고 있지만 처음 예상보다 속도가 느립니다."
+   ],
+   "checks": [
+    "FnGuide 목록에는 목표주가 하향으로 표시돼 있습니다. 얼마에서 낮췄는지는 공식 요약에 없습니다.",
+    "FnGuide 목록의 투자의견은 OUTPERFORM으로 표시돼 있습니다."
+   ]
+  },
+  {
+   "id": "company-98830",
+   "nid": "company-98830",
+   "type": "company",
+   "no": 6,
+   "name": "유니퀘스트",
+   "code": "077500",
+   "sector": "IT",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 비메모리 반도체 유통과 기술지원 공급사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 10700.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98830",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_494846000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 유니퀘스트를 해외 비메모리 반도체를 국내 제조사에 공급하고 기술지원까지 하는 솔루션 공급사로 소개했습니다.",
+   "points": [
+    "해외 제조사와 맺은 대리점 계약을 바탕으로 반도체 공급과 기술지원·교육을 함께 합니다.",
+    "2026년 3분기 연결 기준 반도체 유통 매출은 8,277억 원으로 전체 매출의 대부분입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "fn-1160677",
+   "nid": "",
+   "type": "company",
+   "no": 7,
+   "name": "바이오비쥬",
+   "code": "489460",
+   "sector": "경기관련소비재",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "조영환 / 김혜인",
+   "date": "2026-12-18",
+   "title": "북미에서 찾은 성장, ECM에서 찾는 기회",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160677",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 바이오비쥬가 미국 화장품 사업의 빠른 성장에 더해 ECM 스킨부스터 시장에 들어가 사업 구성을 넓히고 있다고 소개했습니다.",
+   "points": [
+    "미국으로 가는 매출이 늘고 있습니다.",
+    "2026년에는 미국 매출 확대와 이익의 기저효과로 실적이 늘 것으로 전망했습니다."
+   ],
+   "checks": [
+    "한국IR협의회 리서치센터 자료여서 투자의견·목표주가는 없습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98834",
+   "nid": "company-98834",
+   "type": "company",
+   "no": 8,
+   "name": "코오롱",
+   "code": "002020",
+   "sector": "산업재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 건설·유통·바이오 자회사를 거느린 순수지주회사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 20750.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98834",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_705943000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 코오롱을 자회사 주식을 보유하고 배당 등을 주된 수입으로 삼는 순수지주회사로 소개했습니다.",
+   "points": [
+    "2009년 말 인적분할로 코오롱인더스트리를 새로 세우고 존속회사가 지주회사로 바뀌었습니다.",
+    "건설·유통·바이오 자회사를 거느리고 있습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98833",
+   "nid": "company-98833",
+   "type": "company",
+   "no": 9,
+   "name": "송원산업",
+   "code": "004430",
+   "sector": "소재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 폴리머 안정제 중심의 화학첨가제 제조기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 10160.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98833",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_447859000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 송원산업을 폴리머 안정제를 중심으로 한 화학 첨가제 제조사로 소개했습니다.",
+   "points": [
+    "산업용 화학제품(폴리머 안정제, 연료·윤활유 첨가제, 코팅제)과 기능성 화학제품(주석 중간체, PVC 안정제 등) 두 부문입니다.",
+    "2026년 3분기 누적 매출에서 한국이 차지하는 비중은 16.09%입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98836",
+   "nid": "company-98836",
+   "type": "company",
+   "no": 10,
+   "name": "신성이엔지",
+   "code": "011930",
+   "sector": "IT",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 반도체 클린룸 설비와 태양광을 영위하는 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 11150.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98836",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_895677000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 신성이엔지를 반도체·디스플레이 클린룸 설비와 태양광을 함께 하는 회사로 소개했습니다.",
+   "points": [
+    "2026년 3분기 누적으로 클린환경 부문 매출이 4,721억 원(91.9%), 재생에너지 부문이 390억 원(7.6%)입니다.",
+    "재생에너지 부문은 태양광 모듈과 발전시스템·ESS 설계·시공을 맡습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98837",
+   "nid": "company-98837",
+   "type": "company",
+   "no": 11,
+   "name": "KG모빌리티플랫폼",
+   "code": "381970",
+   "sector": "경기관련소비재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 전국 49개 지점 직영 중고차 유통 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 5090.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98837",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_337276000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 KG모빌리티플랫폼의 2025년 중고차 판매를 156,290대, 사업자 거래 기준 점유율을 12.7%로 정리했습니다.",
+   "points": [
+    "사업자 거래 기준 시장은 2025년 1,233,305대입니다.",
+    "2023년에 11.5%이던 점유율이 2024년 12.3%를 거쳐 올랐습니다.",
+    "전국 49개 지점을 직영하는 중고차 유통 회사입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98835",
+   "nid": "company-98835",
+   "type": "company",
+   "no": 12,
+   "name": "티엠씨",
+   "code": "217590",
+   "sector": "산업재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 선박·해양용 케이블을 생산하는 전선 제조기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 9390.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98835",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_269684000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 티엠씨를 선박·해양용 케이블을 주력으로 하는 전선 회사로 소개했습니다.",
+   "points": [
+    "2026년 3분기 보고서 기준 매출은 선박용 2,576억 원(83%), 광사업 259억 원(8%), 기타 261억 원(8%)입니다.",
+    "조선·해양플랜트 업황에 크게 기대는 사업 구조입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98832",
+   "nid": "company-98832",
+   "type": "company",
+   "no": 13,
+   "name": "에이블씨엔씨",
+   "code": "078520",
+   "sector": "경기관련소비재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 미샤·어퓨를 보유한 멀티 브랜드 화장품 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 8750.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98832",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_145660000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 에이블씨엔씨를 미샤와 어퓨 등을 가진 여러 브랜드 화장품 회사로 소개했습니다.",
+   "points": [
+    "기초·색조·한방·더마 브랜드를 함께 운영하는 화장품 단일 사업입니다.",
+    "2026년 3분기 누적 연결 매출은 1,845억 원입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98831",
+   "nid": "company-98831",
+   "type": "company",
+   "no": 14,
+   "name": "선진",
+   "code": "136490",
+   "sector": "필수소비재",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 배합사료와 양돈·식육을 아우르는 축산식품기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 7970.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98831",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_193572000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 선진을 배합사료부터 양돈·식육·육가공까지 하는 축산식품 회사로 소개했습니다.",
+   "points": [
+    "국내 7개, 해외 5개 나라 14개 법인을 합쳐 종속기업이 21곳입니다.",
+    "매출 비중은 사료·축산 63.12%, 식품·식품서비스 36.33%입니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "company-98829",
+   "nid": "company-98829",
+   "type": "company",
+   "no": 15,
+   "name": "LS네트웍스",
+   "code": "000680",
+   "sector": "금융",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "[AI] 브랜드·부동산임대·증권 영위 LS계열사",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 2395.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98829",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261218_company_703511000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 LS네트웍스를 브랜드 사업과 부동산 임대, 증권 자회사를 가진 LS 계열사로 소개했습니다.",
+   "points": [
+    "2026년 3분기 연결 매출의 96.9%가 자산관리 부문(부동산 임대와 LS증권)에서 나옵니다.",
+    "브랜드 부문은 3.0%로 프로스펙스 등 스포츠 브랜드와 수입차·모터사이클 판매를 맡습니다."
+   ],
+   "checks": [
+    "한국IR협의회의 기업 소개 자료입니다. 투자의견·목표주가는 없고, 수집된 요약은 사업 소개 부분까지입니다."
+   ]
+  },
+  {
+   "id": "fn-1160678",
+   "nid": "",
+   "type": "company",
+   "no": 16,
+   "name": "SAMG엔터",
+   "code": "419530",
+   "sector": "커뮤니케이션서비스",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "채윤석 / 정수현",
+   "date": "2026-12-18",
+   "title": "티니핑, 국경을 넘는 중",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160678",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 SAMG엔터의 2026년 매출을 1,744억 원(+23.5%), 영업이익을 162억 원(-28.5%)으로 전망했습니다. 매출은 늘지만 이익은 줄어드는 그림입니다.",
+   "points": [
+    "캐치! 티니핑을 앞세운 3D 애니메이션 어린이 IP 회사입니다.",
+    "중국에 직접 납품하고 미국·일본에 진출하면서 해외 매출이 커지고 있습니다."
+   ],
+   "checks": [
+    "한국IR협의회 리서치센터 자료여서 투자의견·목표주가는 없습니다.",
+    "영업이익이 줄어드는 이유는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160702",
+   "nid": "",
+   "type": "company",
+   "no": 17,
+   "name": "엔알비",
+   "code": "475230",
+   "sector": "산업재",
+   "broker": "NH투자증권",
+   "author": "이은상",
+   "date": "2026-12-18",
+   "title": "커지는 시장, 갖춰진 역량",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160702",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "NH투자증권은 정부의 모듈러 공공주택 발주가 본격적으로 늘어나는 때에 엔알비가 생산능력과 시공 실적을 모두 갖춘 사업자라고 평가했습니다.",
+   "points": [
+    "모듈러 방식 공공주택 발주가 늘어나는 국면입니다.",
+    "시장이 커지는 데 따른 혜택을 볼 것으로 기대했습니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160679",
+   "nid": "",
+   "type": "company",
+   "no": 18,
+   "name": "트루엔",
+   "code": "417790",
+   "sector": "IT",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "박성순 / 김지은",
+   "date": "2026-12-18",
+   "title": "AI 카메라, 국내를 넘어 글로벌로",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160679",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 트루엔을 AI 기반 지능형 영상 솔루션 회사로 소개하고, 엣지 AI 카메라 수요와 해외 확대를 성장 동력으로 들었습니다.",
+   "points": [
+    "2027년 실적 성장은 IP 카메라가 이끌 것으로 봤습니다.",
+    "해외 시장으로 판매처를 넓히고 있습니다."
+   ],
+   "checks": [
+    "한국IR협의회 리서치센터 자료여서 투자의견·목표주가는 없습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160680",
+   "nid": "",
+   "type": "company",
+   "no": 19,
+   "name": "에스엠씨지",
+   "code": "460870",
+   "sector": "",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "이나연 / 권지승",
+   "date": "2026-12-18",
+   "title": "화장품 유리용기 수요 확대에 자동화 효과 가세",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160680",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 화장품 유리용기 회사 에스엠씨지의 2027년 영업이익이 31.0% 늘 것으로 전망했습니다. 예상 PER은 7.6배입니다.",
+   "points": [
+    "프리몰드(미리 만들어 둔 금형)를 바탕으로 커 온 회사입니다.",
+    "용기 일체를 묶어 공급하는 비중을 늘리고 자동화로 원가를 낮추고 있습니다."
+   ],
+   "checks": [
+    "한국IR협의회 리서치센터 자료여서 투자의견·목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "company-98828",
+   "nid": "company-98828",
+   "type": "company",
+   "no": 20,
+   "name": "코아시아씨엠",
+   "code": "196450",
+   "sector": "",
+   "broker": "서울평가정보",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "광학렌즈·카메라 모듈 통합 역량을 기반으로 사업 확장 중인 광학부품 전문기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98828",
+   "pdf": "https://stock.pstatic.net/stock-research/company/75/20261218_company_960096000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "서울평가정보는 코아시아씨엠을 광학렌즈와 카메라 모듈을 함께 개발·생산하는 광학부품 회사로 소개했습니다.",
+   "points": [
+    "스마트폰 카메라 사양이 높아지고 차량·로봇용 센싱 수요가 늘어 성장 기반이 넓어진다고 봤습니다.",
+    "고사양 모바일 제품과 로봇용 센싱 사업을 키우는 중입니다."
+   ],
+   "checks": [
+    "기술분석보고서입니다. 투자의견·목표주가는 없고, 수집된 요약은 머리말 세 줄입니다.",
+    "어제 저녁 FnGuide 목록에는 한국IR협의회(기술분석보고서)로 본문 없이 실렸던 자료로 보입니다."
+   ]
+  },
+  {
+   "id": "company-98827",
+   "nid": "company-98827",
+   "type": "company",
+   "no": 21,
+   "name": "아이에이",
+   "code": "038880",
+   "sector": "",
+   "broker": "서울평가정보",
+   "author": "",
+   "date": "2026-12-18",
+   "title": "자동차용 반도체 설계부터 제어·모듈 개발과 신뢰성 검증까지 아우르는 자동차 전장 기업",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98827",
+   "pdf": "https://stock.pstatic.net/stock-research/company/75/20261218_company_335902000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "서울평가정보는 아이에이를 자동차용 반도체 설계부터 모듈 개발, 신뢰성 검증까지 하는 전장 회사로 소개했습니다.",
+   "points": [
+    "전동화와 운전자 보조, 소프트웨어 중심 차량이 퍼지면서 차 한 대에 들어가는 반도체 값어치가 커지고 있다고 봤습니다.",
+    "전력전자·열관리·AI 인프라로 사업 구조를 바꾸며 새 성장 동력을 찾고 있습니다."
+   ],
+   "checks": [
+    "기술분석보고서입니다. 투자의견·목표주가는 없고, 수집된 요약은 머리말 세 줄입니다.",
+    "어제 저녁 FnGuide 목록에는 한국IR협의회(기술분석보고서)로 본문 없이 실렸던 자료로 보입니다."
+   ]
+  },
+  {
+   "id": "fn-1160664",
+   "nid": "",
+   "type": "company",
+   "no": 22,
+   "name": "Digital DS",
+   "code": "",
+   "sector": "",
+   "broker": "스터닝밸류리서치",
+   "author": "남승종",
+   "date": "2026-12-18",
+   "title": "Rising N-Sueng Student Numbers and Medical School Prep Subsidiaries Operating Profit Growth: KRW 52.7 Billion...",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160664",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "스터닝밸류리서치가 디지털대성 자료의 영문판을 냈습니다. 재수생이 늘어 3분기 누적 고등부 매출이 1,968억 원이 됐다는 내용입니다.",
+   "points": [
+    "재수생과 상위권 학생을 대상으로 하는 대입 교육 회사입니다.",
+    "3분기 누적으로 늘어난 매출 가운데 영업이익으로 남은 몫이 58.3%입니다."
+   ],
+   "checks": [
+    "FnGuide 목록에 투자의견·목표주가가 표시되지 않았습니다.",
+    "어제 아침 회차에 실린 국문 자료와 같은 내용으로 보입니다. FnGuide 목록에 회사 이름이 Digital DS로 표시돼 따로 실렸습니다."
+   ]
+  },
+  {
+   "id": "fn-1160676",
+   "nid": "",
+   "type": "company",
+   "no": 23,
+   "name": "피스피스스튜디오",
+   "code": "",
+   "sector": "",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "서진경 / 이금민",
+   "date": "2026-12-18",
+   "title": "플라워 마르디의 중국 개화를 기다리며",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160676",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 피스피스스튜디오를 플라워 마르디 그래픽으로 큰 여성 의류 브랜드 회사로 소개하고, 중국 직접 진출의 성과가 보이기 시작했다고 봤습니다.",
+   "points": [
+    "시가총액이 순현금보다 작은 수준이라고 짚었습니다.",
+    "국내 사업이 안정되는지와 중국에서 성장하는지가 변수입니다."
+   ],
+   "checks": [
+    "한국IR협의회 리서치센터 자료여서 투자의견·목표주가는 없습니다.",
+    "실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160685",
+   "nid": "",
+   "type": "industry",
+   "no": 1,
+   "name": "반도체와반도체장비",
+   "code": "",
+   "sector": "반도체와반도체장비",
+   "broker": "KB증권",
+   "author": "김동원 / 이창민 / 강다현",
+   "date": "2026-12-18",
+   "title": "2028년 공급과잉 우려는 시기상조",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160685",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "KB증권은 2028년 메모리 공급과잉을 걱정하기에는 이르다고 봤습니다. AI 인프라에 들어가는 메모리 양이 늘고 있다는 점을 근거로 들었습니다.",
+   "points": [
+    "2028~2031년 생산능력을 먼저 잡으려는 경쟁 때문에 메모리 사이클이 예전과 달라졌다고 판단했습니다.",
+    "공급과잉 우려는 지나치다는 의견입니다."
+   ],
+   "checks": [
+    "수요·공급 숫자는 공식 요약에 없습니다.",
+    "마이크론이 실적 발표 뒤 시간외에서 내린 날 아침에 나온 자료입니다."
+   ]
+  },
+  {
+   "id": "fn-1160627",
+   "nid": "",
+   "type": "industry",
+   "no": 2,
+   "name": "전자장비와기기",
+   "code": "",
+   "sector": "전자장비와기기",
+   "broker": "하나증권",
+   "author": "김현수 / 김희제",
+   "date": "2026-12-18",
+   "title": "10월 ESS Battery : 북미 누적 +8% 성장",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160627",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1160651",
+   "nid": "",
+   "type": "industry",
+   "no": 3,
+   "name": "식품",
+   "code": "",
+   "sector": "식품",
+   "broker": "하나증권",
+   "author": "심은주 / 고찬결",
+   "date": "2026-12-18",
+   "title": "글로벌 라면 Peer 동향 점검",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160651",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "summarized",
+   "one_line": "하나증권은 세계 라면 회사들을 견줘 본 결과 국내 라면 업체들이 더 좋은 성과를 이어 가고 있다고 정리했습니다.",
+   "points": [
+    "일본 라면 업체들의 3분기 실적은 유리한 환율과 지역별 가격 조정의 도움을 받았습니다.",
+    "국내 업체의 우위가 이어진다고 봤습니다."
+   ],
+   "checks": [
+    "어느 회사를 꼽았는지와 실적 숫자는 공식 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1160631",
+   "nid": "",
+   "type": "industry",
+   "no": 4,
+   "name": "통신장비",
+   "code": "",
+   "sector": "통신장비",
+   "broker": "하나증권",
+   "author": "김홍식",
+   "date": "2026-12-18",
+   "title": "통신 서비스/장비 Weekly - 내년도 주도주는 무선통신장비입니다",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1160631",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  }
+ ],
+ "unverified": [
+  "08:21 이후에 올라온 리포트는 들어 있지 않습니다. 네이버 증권 리서치는 08:01 수집 때 오늘 자가 0건이었고 08:21 수집 때 11건이어서, 대부분의 증권사 자료는 저녁 회차에 더해집니다(사흘째 같은 모습입니다).",
+  "FnGuide 목록은 07:41 조회 기준입니다.",
+  "삼성E&A(하나증권)의 상향과 천보(키움증권)의 하향 모두 직전 목표주가가 공식 요약에 없어 얼마에서 바꿨는지 확인하지 못했습니다.",
+  "네이버 증권의 11건(한국IR협의회 9건, 서울평가정보 2건)은 어제 저녁 FnGuide 목록에 본문 없이 실렸던 회사들입니다. 오늘 네이버 증권에 올라와 사업 소개 부분을 읽고 실었습니다. 전망과 평가는 확인하지 못했습니다.",
+  "본문을 확인하지 못한 2건은 하나증권의 10월 ESS 배터리 자료와 통신 서비스/장비 주간 자료입니다.",
+  "LG이노텍 FC-BGA 투자 금액은 대신증권 3.4조 원, iM증권(12/16) 2.3조 원으로 다릅니다. 회사 공시는 직접 확인하지 못했습니다.",
+  "디지털대성 영문 자료는 FnGuide 목록에 회사 이름이 Digital DS로 표시돼 어제 국문 자료와 따로 실렸습니다.",
+  "목표주가 방향(상향·유지·하향·신규)은 FnGuide 목록에 표시된 리포트에만 붙습니다. 표시가 없다고 변동이 없다는 뜻은 아닙니다.",
+  "네이버 증권 리서치에 없는 리포트는 작성 시점 주가·괴리율·PDF가 비어 있습니다.",
+  "요약은 FnGuide 공식 요약을 정리한 글과 네이버 증권의 요약 본문만 읽고 썼습니다. 보고서 원문은 확인하지 않았습니다.",
+  "FnGuide 원문 보기 주소는 인수인계 문서에 적힌 형식을 따랐으며, 로그인한 화면에서 열리는지는 직접 확인하지 못했습니다."
+ ],
+ "sources": [
+  {
+   "name": "FnGuide 리서치",
+   "what": "그날 전체 리포트 목록, 작성자, 목표주가 방향, 공식 요약(내부 리포트 브리핑 사이트를 거쳐 읽음)",
+   "url": "https://www.fnguide.com/Research/SearchReport"
+  },
+  {
+   "name": "네이버 증권 리서치",
+   "what": "투자의견, 목표주가, 작성 시점 주가, 요약 본문, 보고서 PDF",
+   "url": "https://m.stock.naver.com/research"
+  }
+ ],
+ "stats": {
+  "total": 27,
+  "company": 23,
+  "industry": 4,
+  "detailed": 25,
+  "unread": 2,
+  "up": 1,
+  "down": 1,
+  "new": 0
+ }
+}
