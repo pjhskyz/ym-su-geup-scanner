@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """리서치 > 캐릭터채팅 대화수 화면용 자료(charchat_data.json)를 만든다.
 
+GitHub 서버에서는 모아봄이 403(Cloudflare)으로 막힌다. 그래서 평소에는 맥미니 크롬에서
+charchat_pipeline/browser_collect.js 로 받은 결과를 --merge 로 합친다. 직접 수집(인자 없이 실행)은
+모아봄에 접속되는 곳(집·사무실 PC)에서만 동작한다.
+
 원천은 모아봄(moabom.kr)의 캐릭터채팅 플랫폼별 페이지 두 가지다.
 - 일간: /rankings/<플랫폼> — 전일 기준 랭킹(최대 100위)에 오른 작품마다의 전일 대화 증가분(dailyDelta).
   로그인 없이도 가장 최근 하루는 열리므로 매일 그날치를 받아 이어 붙인다.
@@ -77,10 +81,11 @@ def unescape_payload(html: str) -> str:
 def parse_ranking(html: str, platform: str) -> dict | None:
     """랭킹 페이지 → {period, n, nulls, sum, top}. 랭킹 목록을 찾지 못하면 None."""
     text = unescape_payload(html)
-    marker = f'"chat:{platform}:items"'
-    start = text.find(marker)
-    if start < 0:
+    # 목록 이름은 플랫폼마다 다르다(대부분 chat:<id>:items, 크랙은 chat:<id>:characters).
+    found = re.search(r'"chat:' + re.escape(platform) + r':[a-z_]+",\{', text)
+    if not found:
         return None
+    start = found.start()
     seg = text[start:start + 600_000]
     period = PERIOD_RE.search(seg)
     rows_at = seg.find('"rows":[')
@@ -205,7 +210,8 @@ def collect(data: dict, now: dt.datetime, pause: float = 0.6) -> dict:
 
 
 def import_seed(data: dict, seed: dict) -> None:
-    """맥미니 크롬(로그인)에서 받은 과거 30일치 같은 보충 자료를 합친다. 형식은 이 파일과 같다."""
+    """브라우저 수집 결과(charchat_pipeline/browser_collect.js)나 과거 보충 자료를 합친다.
+    형식은 {"daily": {날짜: {플랫폼: {sum,n,nulls,top}}}, "weekly": {주 시작일: {플랫폼: 값}}} 이다."""
     for day, platforms in seed.get("daily", {}).items():
         for platform, rec in platforms.items():
             data["daily"].setdefault(day, {})[platform] = rec
@@ -217,13 +223,17 @@ def import_seed(data: dict, seed: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=OUT)
-    ap.add_argument("--seed", type=Path, help="보충 자료 JSON을 합치기만 하고 수집하지 않는다")
+    ap.add_argument("--merge", "--seed", dest="merge", type=Path,
+                    help="브라우저 수집 결과나 보충 자료 JSON을 합치기만 하고 직접 수집하지 않는다")
     args = ap.parse_args(argv)
     now = dt.datetime.now(KST)
     data = load(args.out)
-    if args.seed:
-        import_seed(data, json.loads(args.seed.read_text(encoding="utf-8")))
+    if args.merge:
+        seed = json.loads(args.merge.read_text(encoding="utf-8"))
+        import_seed(data, seed)
         data["updated_at"] = now.isoformat(timespec="seconds")
+        if seed.get("status"):
+            data["last_run"] = {"at": now.isoformat(timespec="seconds"), "via": "browser", "status": seed["status"]}
         args.out.write_text(json.dumps(ordered(data), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"보충 자료 합침: 일간 {len(data['daily'])}일, 주간 {len(data['weekly'])}주")
         return 0

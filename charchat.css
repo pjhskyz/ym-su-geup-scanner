@@ -1,0 +1,32 @@
+/* 리서치 > 캐릭터채팅 대화수 (charchat.js). research.css 의 rs-* 와 index.html 의 색 변수를 그대로 쓴다. */
+.cc-lead{font-size:13px;color:var(--txt-dim);line-height:1.7;margin:0}
+.cc-lead b{color:var(--txt);font-weight:600}
+.cc-lead b.cc-up,.cc-up{color:var(--up)}
+.cc-lead b.cc-down,.cc-down{color:var(--down)}
+.cc-flat{color:var(--txt-faint)}
+.cc-dim{color:var(--txt-faint);font-size:11px}
+.cc-tablebox{max-height:none}
+.cc-table td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
+.cc-table th.cc-num,.cc-table td.cc-num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cc-table td small{display:block;font-size:10px;color:var(--txt-faint);font-family:var(--sans)}
+.cc-name{font-weight:600}
+.cc-name i,.cc-chip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:1px}
+.cc-top{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.cc-tools{display:flex;gap:8px;flex-wrap:wrap}
+.cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cc-chip{background:var(--panel);border:1px solid var(--line2);color:var(--txt);font-family:var(--sans);font-size:11.5px;padding:4px 9px;border-radius:6px;cursor:pointer}
+.cc-chip.off{opacity:.38}
+.cc-chip-all{color:var(--txt-dim)}
+.cc-chart{position:relative;height:380px}
+.cc-cap{font-size:11px;color:var(--txt-faint);margin:8px 0 0}
+.cc-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
+.cc-mini{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.cc-mini-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+.cc-mini-head span{font-family:var(--mono);font-size:11px}
+.cc-mini-v{font-family:var(--mono);font-size:19px;font-weight:600;margin:4px 0 6px}
+.cc-mini-v small{font-size:10.5px;color:var(--txt-faint);font-weight:400;margin-left:6px}
+.cc-mini-chart{position:relative;height:110px}
+.cc-notes{border:1px solid var(--line);background:var(--bg2);border-radius:8px;color:var(--txt-faint);font-size:11.5px;line-height:1.8}
+.cc-notes summary{padding:11px 14px;cursor:pointer;color:var(--txt-dim)}
+.cc-notes ul{padding:0 16px 12px 30px}
+@media(max-width:700px){.cc-chart{height:300px}.cc-top{max-width:160px}}

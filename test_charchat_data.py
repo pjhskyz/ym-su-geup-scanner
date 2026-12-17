@@ -8,12 +8,12 @@ from unittest import mock
 import build_charchat_data as B
 
 
-def ranking_html(platform, period, rows, decoy=True):
+def ranking_html(platform, period, rows, decoy=True, kind="items"):
     """모아봄 랭킹 페이지처럼 JSON을 스크립트 문자열(\\")에 넣은 HTML을 만든다."""
     def obj(r):
         return json.dumps({"sourceContentId": "s", "authorLabel": r[2], "dailyDelta": r[1], "href": "/c#platform=x",
                            "platformIds": [platform], "rank": r[0], "rankDelta": 0, "title": r[3]}, ensure_ascii=False)
-    payload = (f'["$","$L88","chat:{platform}:items",{{"allHref":"/rankings?type=chat","period":"{period}",'
+    payload = (f'["$","$L88","chat:{platform}:{kind}",{{"allHref":"/rankings?type=chat","period":"{period}",'
                f'"rows":[' + ",".join(obj(r) for r in rows) + ']}]')
     head = ""
     if decoy:  # 랭킹 목록 앞에 같은 키를 가진 다른 카드가 있어도 목록만 읽어야 한다.
@@ -38,6 +38,11 @@ class ParseRanking(unittest.TestCase):
         self.assertEqual(rec["sum"], 69953 + 57547 + 100)
         self.assertEqual((rec["n"], rec["nulls"]), (4, 1))
         self.assertEqual([t["title"] for t in rec["top"]], ["정성찬", "둘", "셋"])
+
+    def test_characters_list_name(self):
+        html = ranking_html("wrtn_crack", "2026-12-16", [(1, 3, "a", "x"), (2, None, "b", "y")], kind="characters")
+        rec = B.parse_ranking(html, "wrtn_crack")
+        self.assertEqual((rec["sum"], rec["n"], rec["nulls"]), (3, 2, 1))
 
     def test_duplicate_rank_counts_once(self):
         html = ranking_html("zeta", "2026-12-16", [(1, 10, "a", "x"), (1, 10, "a", "x"), (2, 5, "b", "y")])
