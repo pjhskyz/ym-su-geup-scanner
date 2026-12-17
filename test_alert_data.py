@@ -97,5 +97,16 @@ class Build(unittest.TestCase):
         self.assertEqual(out["attention"][0]["t"], ["소수지점/계좌", "매매관여과다종목"])
 
 
+class Escalation(unittest.TestCase):
+    def test_warning_closed_by_risk_is_not_a_release(self):
+        days = ["2026-12-%02d" % d for d in (1, 2, 3, 4)]
+        raw = {"warning": [["썸", "2026-11-18", "2026-11-19", "2026-12-03", "코스닥", ""]],
+               "risk": [["썸", "2026-12-02", "2026-12-03", "-", "코스닥", ""]], "attention": []}
+        out = B.build(raw, days, {"000001": "썸"}, {"000001": [100] * 4}, "2026-12-04", "2026-12-04")
+        w = [a for a in out["alerts"] if a["lv"] == "경고"][0]
+        self.assertTrue(w.get("up"))
+        self.assertNotIn("judged", w)
+
+
 if __name__ == "__main__":
     unittest.main()

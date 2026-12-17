@@ -39,7 +39,7 @@
     (data.alerts || []).forEach(a => {
       if (!marketOk(a.m, filter)) return;
       at(a.d).designate.push(a);
-      if (a.rel) { at(a.rel).release.push(a); if (a.judged) at(a.judged).judged.push(a); }
+      if (a.rel) { if (!a.up) at(a.rel).release.push(a); if (a.judged) at(a.judged).judged.push(a); }   // up: 투자위험 격상으로 끝난 경고
       else if (a.judge) at(a.judge).judge.push(a);
     });
     (data.attention || []).forEach(a => {

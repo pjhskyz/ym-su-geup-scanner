@@ -330,7 +330,12 @@ def build(raw: dict, dates: list[str], names: dict, closes: dict, asof: str, tod
                         item["calc"] = res
             alerts.append(item)
 
-    # 같은 종목이 위험 → 경고로 돌아오면 두 줄이 생긴다. 그대로 둔다(지정·해제 기록).
+    # 투자위험으로 올라가면 KIND 는 같은 날짜로 투자경고를 '해제'한다 → 해제·판단 충족이 아니라 격상으로 표시.
+    risk_days = {(a["n"], a["d"]) for a in alerts if a["lv"] == "위험"}
+    for a in alerts:
+        if a["lv"] == "경고" and a["rel"] and (a["n"], a["rel"]) in risk_days:
+            a["up"] = True
+            a.pop("judged", None)
     attention = {}
     for r in raw.get("attention", []):
         name, typ, disc, desig, mkt, kcode = (r + [""] * 6)[:6]
