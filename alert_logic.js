@@ -82,7 +82,26 @@
       ok: n('ok'), tie: n('tie'), drop: n('drop')};
   }
 
-  const api = {isNum, won, md, pct, DOW, addDays, dow, monthKey, shiftMonth, monthWeeks, bucket, basis, verdict, counts, st, isNotice, marketOk};
+  // 홈 화면 요약: 가장 가까운 판단일의 종목들, 그다음 판단일, 가장 최근(오늘 이후 포함) 지정·해제·예고.
+  function homeSummary(data, today) {
+    const act = (data.alerts || []).filter(a => !a.rel && a.judge);
+    const days = [...new Set(act.map(a => a.judge))].sort();
+    const next = days[0] || null, after = days[1] || null;
+    const order = {drop: 0, tie: 1, ok: 2};
+    const list = act.filter(a => a.judge === next)
+      .sort((x, y) => (order[st(x)] ?? 3) - (order[st(y)] ?? 3) || (x.n < y.n ? -1 : 1));
+    // 지정·해제·예고가 있었던 날 가운데 가장 최근 날(저녁 공시면 내일 날짜일 수 있다).
+    const ev = {};
+    const add = (d, k, a) => { (ev[d] = ev[d] || {warn: [], risk: [], rel: [], notice: []})[k].push(a); };
+    (data.alerts || []).forEach(a => { add(a.d, a.lv === '위험' ? 'risk' : 'warn', a); if (a.rel && !a.up) add(a.rel, 'rel', a); });
+    (data.attention || []).forEach(a => { if (isNotice(a)) add(a.d, 'notice', a); });
+    const evDay = Object.keys(ev).sort().pop() || null;
+    return {next, after, afterCount: after ? act.filter(a => a.judge === after).length : 0,
+      exp_rel: list.length ? list[0].exp_rel : null, list, counts: counts(data, 'all'),
+      evDay, events: evDay ? ev[evDay] : null, isToday: !!(today && evDay === today)};
+  }
+
+  const api = {homeSummary, isNum, won, md, pct, DOW, addDays, dow, monthKey, shiftMonth, monthWeeks, bucket, basis, verdict, counts, st, isNotice, marketOk};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.AlertLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
