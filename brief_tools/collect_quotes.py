@@ -81,6 +81,48 @@ def summarize(rows, day, volumes=None):
             'd5': back(5), 'd20': back(20), 'volx': ratio}
 
 
+def current(data, us_day, rows=()):
+    """네이버 현재가 응답 → 일봉 대신 쓸 시세({..., 'now': True}).
+
+    VIX·미 10년물·달러인덱스는 일봉이 지수보다 늦게 올라오고(07:20~08:15 KST), WTI 일별 시세는 로그인을 요구한다.
+    그래서 일봉을 못 얻으면 현재가를 대신 쓴다. 정산가·일별 종가가 아니므로 'now' 표시를 남겨 브리핑이 그렇게 적게 한다.
+    현재가가 그 거래일 것이 아니거나 전일 값을 믿을 수 없으면 NoSession(쓰지 않는다)."""
+    if not isinstance(data, dict):
+        raise NoSession('empty')
+    day = str(data.get('localTradedAt') or '')[:10]
+    if day != us_day:
+        raise NoSession(day or 'empty')
+    close = number(data['closePrice'])
+    change = data.get('compareToPreviousClosePrice', data.get('fluctuations'))
+    try:
+        change = number(change)
+    except (TypeError, ValueError):
+        change = None
+    earlier = [row for row in rows if row[0] < us_day]
+    if earlier:
+        prev_day, prev = earlier[-1]
+    else:
+        info = next((i for i in data.get('marketIndexTotalInfos') or [] if i.get('code') == 'lastClosePrice'), None) or {}
+        prev_day = str(info.get('keyDesc') or '').strip().strip('.').replace('.', '-')
+        try:
+            prev = number(info.get('value'))
+            date.fromisoformat(prev_day)
+        except (TypeError, ValueError):
+            raise NoSession('no_previous_close')
+    gap = (date.fromisoformat(us_day) - date.fromisoformat(prev_day)).days
+    if prev <= 0 or close <= 0 or not 1 <= gap <= 5:
+        raise NoSession('previous_close ' + prev_day)
+    # 현재가가 알려 주는 전일 대비와 목록의 전일 종가가 어긋나면(목록에 하루가 비었을 때) 쓰지 않는다.
+    if change is not None and abs((close - change) - prev) > max(abs(prev) * 0.002, 0.02):
+        raise NoSession('previous_close_mismatch ' + prev_day)
+    if earlier:
+        quote = summarize(earlier + [(us_day, close)], us_day)
+    else:
+        quote = {'c': round(close, 4), 'pc': round(prev, 4), 'pd': prev_day[5:].replace('-', ''), 'd5': None, 'd20': None, 'volx': None}
+    quote['now'] = True
+    return quote
+
+
 def resolve(symbol, getter=get):
     """미국 티커 → 네이버 종목코드(예: NVDA → NVDA.O, XLRE → XLRE.K)."""
     items = (getter(SEARCH + urllib.parse.quote(symbol)) or {}).get('items') or []
@@ -112,19 +154,32 @@ def build(report_day, us_day, universe, known_codes=None, getter=get, pause=time
     codes = dict(universe.get('naver_codes') or {})
     codes.update({k: v for k, v in (known_codes or {}).items() if k not in codes})
     fixed = {i['sym']: i['naver'] for i in universe['indices'] if i.get('naver')}
+    # 꼭 필요한 지수(kind index)에는 쓰지 않는다. 지수는 정규장 종가 일봉이 올라올 때까지 기다린다.
+    live = {i['sym']: i['naver_now'] for i in universe['indices'] if i.get('naver_now') and i.get('kind') != 'index'}
     stocks = set(universe['stocks'])
     quotes, errors, missing = {}, {}, {}
     for symbol in B.all_symbols(universe):
         try:
             if symbol in fixed:
-                rows, volumes = closes(getter(API + fixed[symbol] + '?page=1&pageSize=60')), None
+                rows = []
+                try:
+                    rows = closes(getter(API + fixed[symbol] + '?page=1&pageSize=60'))
+                    quote = summarize(rows, us_day)
+                except (NoSession, ConnectionError) as gap:
+                    if symbol not in live:
+                        raise
+                    try:
+                        quote = current(getter(API + live[symbol]), us_day, rows)
+                    except (NoSession, ConnectionError, KeyError, TypeError, ValueError):
+                        raise gap from None      # 현재가도 못 쓰면 처음 실패를 그대로 남긴다
             else:
                 if symbol not in codes:
                     codes[symbol] = resolve(symbol, getter)
                     pause(0.1)
                 rows = closes(getter(API + 'stock/' + urllib.parse.quote(codes[symbol], safe='') + '/price?page=1&pageSize=60'))
                 volumes = volumes_of(codes[symbol], us_day, getter) if symbol in stocks else None
-            quotes[symbol] = summarize(rows, us_day, volumes)
+                quote = summarize(rows, us_day, volumes)
+            quotes[symbol] = quote
         except NoSession as gap:
             missing[symbol] = str(gap)
         except (ConnectionError, LookupError, KeyError, IndexError, TypeError, ValueError) as error:
@@ -143,6 +198,7 @@ def build(report_day, us_day, universe, known_codes=None, getter=get, pause=time
     return {'schema_version': 1, 'status': status, 'report_day': report_day, 'us_day': us_day, 'last_session': missing.get(anchor),
             'source': SOURCE, 'generated_at': (now or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'count': len(quotes), 'volume_count': sum(1 for q in quotes.values() if q['volx'] is not None),
+            'now': sorted(s for s, q in quotes.items() if q.get('now')),
             'quotes': quotes, 'fx': fx, 'errors': errors, 'codes': codes}
 
 
@@ -165,6 +221,8 @@ def main(argv=None):
     data = build(report_day, us_day, universe, known)
     lost = [s for s in B.essential_symbols(universe) if s not in data['quotes']]
     print(f'미국 거래일 {us_day} · 상태 {data["status"]} · 시세 {data["count"]}개 · 거래량 {data["volume_count"]}개 · 실패 {len(data["errors"])}개')
+    if data['now']:
+        print('일봉 대신 현재가를 쓴 시세:', data['now'])
     if data['errors']:
         print('실패:', dict(list(data['errors'].items())[:15]))
     if data['status'] == 'ok' and not data['volume_count']:

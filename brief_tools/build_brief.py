@@ -141,16 +141,23 @@ def figures(universe, quotes, us_day, source='Yahoo Finance 일별 종가(스캐
         if not q:
             continue
         base = {'id': item['id'], 'name': item['name'], 'status': 'verified', 'source': source, 'unit': ''}
+        # 일봉이 아직 없어 수집 때의 현재가로 대신한 값(collect_quotes.current). 종가·정산가라고 쓰지 않는다.
+        now = bool(q.get('now'))
         if item['kind'] == 'yield':
             base.update(value=round(q['c'], 3), digits=3, unit='%', change=round((q['c'] - q['pc']) * 100, 1), change_unit='bp', pct=None,
-                        note=f'{day} 종가 기준 · 전일 {q["pc"]:.3f}%')
+                        note=(f'{day} 장 마감 뒤 현재가 · 일별 종가 아님' if now else f'{day} 종가 기준') + f' · 전일 {q["pc"]:.3f}%')
         else:
             unit = '달러' if item['kind'] in ('wti', 'etf') else 'pt'
             note = {'index': f'{day} 정규장 종가', 'level': f'{day} 종가', 'etf': f'{day} 정규장 종가',
                     'wti': f'{day} 근월물 종가 · 전일 {q["pc"]:.2f}달러'}[item['kind']]
+            if now:
+                note = (f'{day} 장 마감 뒤 현재가 · 정산가 아님 · 전일 {q["pc"]:.2f}달러' if item['kind'] == 'wti'
+                        else f'{day} 장 마감 뒤 현재가 · 일별 종가 아님')
             base.update(value=round(q['c'], 2), digits=2, change=round(q['c'] - q['pc'], 2), change_unit=unit, pct=q['d1'], note=note)
             if item['kind'] == 'wti':
                 base['unit'] = '달러/배럴'
+        if now:
+            base['status'] = 'quoted'
         out.append(base)
     # 아래 두 값은 시세 연결로 얻을 수 없다. 작성자가 확인해 채우거나, 못 얻으면 카드를 지우고 "확인하지 못한 것"에 적는다.
     krw = {'id': 'krw', 'name': '원/달러', 'value': None, 'digits': 2, 'unit': '원', 'change': None, 'change_unit': '원', 'pct': None,
@@ -290,6 +297,7 @@ def build_draft(report_day, us_day, quotes_input, universe, themes, scan, etf):
         '_extras': {'동일가중 S&P 500(RSP) 등락률': quotes[eq]['d1'] if eq in quotes else None,
                     '표본 상승 종목 수': mv['_advancers'], '표본 하락 종목 수': mv['_decliners'],
                     '시세를 못 얻은 종목': errors,
+                    '일봉 대신 현재가를 쓴 시세': sorted(i['name'] for i in universe['indices'] if (quotes.get(i['sym']) or {}).get('now')),
                     '미국 ETF 자료가 이번 미국 거래일과 같은가': us_etf_day == us_day},
     }
 
@@ -366,6 +374,8 @@ def main(argv=None):
             print(f'초안: {args.out} (미국 {draft["us_trade_date"]} · 한국 {draft["kr_trade_date"]})')
             if draft['_extras']['시세를 못 얻은 종목']:
                 print('시세를 못 얻은 종목:', draft['_extras']['시세를 못 얻은 종목'])
+            if draft['_extras']['일봉 대신 현재가를 쓴 시세']:
+                print('일봉 대신 현재가를 쓴 시세(종가 아님, "확인하지 못한 것"에 적는다):', draft['_extras']['일봉 대신 현재가를 쓴 시세'])
         else:
             print('게시 파일:', publish(load(args.brief)))
     except ValueError as error:
