@@ -56,7 +56,7 @@ WEEK_LABEL_RE = re.compile(r'aria-label="[^"]*?(\d{1,2})\.(\d{1,2})~[^"]*?대화
 WEEK_START_RE = re.compile(r'"weekStart":"(\d{4}-\d{2}-\d{2})"')
 
 
-def fetch(path: str, timeout: int = 30, tries: int = 3) -> str:
+def fetch(path: str, timeout: int = 20, tries: int = 2) -> str:
     last = None
     for attempt in range(tries):
         try:

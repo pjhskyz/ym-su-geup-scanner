@@ -35,7 +35,15 @@ jobs:
       - name: Validate builder
         run: python -m unittest test_charchat_data
 
+      - name: Probe moabom (접속 점검, 실패해도 계속)
+        run: |
+          for u in https://moabom.kr/ https://moabom.kr/rankings/whif; do
+            curl -sS -o /dev/null -m 20 -A "Mozilla/5.0" -w "$u -> %{http_code} %{time_total}s\n" "$u" || echo "$u -> 연결 실패"
+          done
+
       - name: Build charchat_data.json (모아봄)
+        env:
+          PYTHONUNBUFFERED: '1'
         run: python build_charchat_data.py
 
       - name: Commit if changed
