@@ -5,14 +5,11 @@
  "us_day": "2026-12-18",
  "last_session": null,
  "source": "네이버 증권 해외 시세(서버 수집)",
- "generated_at": "2026-12-18T22:23:39Z",
+ "generated_at": "2026-12-19T01:06:57Z",
  "count": 150,
  "volume_count": 117,
  "now": [
-  "CL=F",
-  "DX-Y.NYB",
-  "^TNX",
-  "^VIX"
+  "CL=F"
  ],
  "quotes": {
   "^GSPC": {
@@ -61,26 +58,23 @@
    "pd": "1217",
    "d5": -25.2,
    "d20": -51.55,
-   "volx": null,
-   "now": true
+   "volx": null
   },
   "^TNX": {
-   "c": 4.985,
+   "c": 4.979,
    "pc": 4.971,
    "pd": "1217",
-   "d5": 1.84,
-   "d20": -1.33,
-   "volx": null,
-   "now": true
+   "d5": 1.72,
+   "d20": -1.44,
+   "volx": null
   },
   "DX-Y.NYB": {
-   "c": 106.45,
+   "c": 106.29,
    "pc": 106.05,
    "pd": "1217",
-   "d5": 0.89,
-   "d20": 2.54,
-   "volx": null,
-   "now": true
+   "d5": 0.74,
+   "d20": 2.39,
+   "volx": null
   },
   "CL=F": {
    "c": 81.6,
