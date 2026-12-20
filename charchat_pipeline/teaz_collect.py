@@ -1,8 +1,11 @@
 """티즈·탑툰챗 캐릭터별 누적 대화 지표를 공개 API 에서 받아 원자료 저장소(charchat-data 브랜치)에 쌓는다.
 
 GitHub Actions(.github/workflows/charchat-collect.yml)가 30분마다 실행한다. 로그인·쿠키 없이 열리는 공개 API 만 쓴다.
-  티즈    https://api.myteaz.io/chat/characters            (커서 페이지, 캐릭터별 message_count · like_count)
+  티즈    https://api.myteaz.io/chat/rooms                 (커서 페이지, 대화방마다 entry_character.message_count)
+          https://api.myteaz.io/chat/characters            (원작 제목·작가 보충)
           https://api.myteaz.io/chat/characters/{id}       (목록에서 빠진 캐릭터 확인 — 살아 있으면 계속 집계)
+          메시지는 대화방 단위로 센다. 일반 캐릭터방(relationship)은 캐릭터 id, 미션방(mission)은 방 id 로 저장한다
+          (같은 캐릭터라도 미션방 메시지는 따로 센다 — HTS-Web [8000] 과 같은 단위, 합계가 홈 카드 숫자와 맞는다).
   탑툰챗  https://chat.toptoon.com/api/characters?page=N    (KR · 캐릭터별 chatCount · viewCount · likeCount)
           chat.toptoon.jp · chat.global.toptoon.com · chat.toptoon.net 같은 경로 (JP · NA · TW)
 
@@ -31,6 +34,7 @@ from pathlib import Path
 KST = dt.timezone(dt.timedelta(hours=9))
 UA = "Mozilla/5.0 (compatible; YMResearchScanner/1.0; +https://ymresearch-scanner.netlify.app)"
 TEAZ_API = "https://api.myteaz.io/chat/characters"
+TEAZ_ROOMS = "https://api.myteaz.io/chat/rooms"
 TOPTOON_HOSTS = {
     "toptoon": "https://chat.toptoon.com",
     "toptoon_jp": "https://chat.toptoon.jp",
@@ -80,10 +84,12 @@ def num(v):
 
 
 # ------------------------------------------------------------------ 받기
-def teaz_char(it: dict) -> dict:
+def teaz_char(it: dict, mode: str = "relationship", room: dict | None = None) -> dict:
     tags = it.get("tags") or []
     return {
-        "name": it.get("name"),
+        "name": (room or {}).get("name") if mode == "mission" and (room or {}).get("name") else it.get("name"),
+        "char": it.get("name") if mode == "mission" else None,
+        "mode": mode,
         "count": num(it.get("message_count")),
         "likes": num(it.get("like_count")),
         "created_at": it.get("created_at"),
@@ -91,30 +97,45 @@ def teaz_char(it: dict) -> dict:
         "work": it.get("source_work_title"),
         "author": it.get("author_name"),
         "avatar": it.get("avatar_url"),
-        "public_id": it.get("public_id"),
-        "official": True,
-        "tags": [t.get("name") if isinstance(t, dict) else t for t in tags][:6],
+        "is_adult": bool(it.get("is_adult")),
     }
 
 
-def fetch_teaz(fetch=http_json, known_ids=()) -> dict:
-    chars, cursor, pages = {}, None, 0
+def pages(fetch, base: str):
+    cursor, n = None, 0
     while True:
-        url = TEAZ_API + ("?cursor=" + urllib.parse.quote(cursor, safe="") if cursor else "")
-        j = fetch(url)
-        for it in j.get("items") or []:
-            if it.get("id") and num(it.get("message_count")) is not None:
-                chars[it["id"]] = teaz_char(it)
+        j = fetch(base + ("?cursor=" + urllib.parse.quote(cursor, safe="") if cursor else ""))
+        yield from j.get("items") or []
         cursor = j.get("next_cursor")
-        pages += 1
-        if not cursor or pages >= 60:
-            break
+        n += 1
+        if not cursor or n >= 60:
+            return
+
+
+def fetch_teaz(fetch=http_json, known_ids=()) -> dict:
+    # 원작 제목·작가는 캐릭터 목록에만 있다
+    info = {it["id"]: it for it in pages(fetch, TEAZ_API) if it.get("id")}
+    chars = {}
+    for room in pages(fetch, TEAZ_ROOMS):
+        ec = room.get("entry_character") or {}
+        if not ec.get("id") or num(ec.get("message_count")) is None:
+            continue
+        mode = room.get("play_mode") or "relationship"
+        base = dict(info.get(ec["id"], {}), **{k: v for k, v in ec.items() if v is not None})
+        # 캐릭터의 자기 방(캐릭터 목록의 room_id)이면 캐릭터 id, 다른 캐릭터의 미션방이면 방 id 로 센다
+        own = mode == "relationship" or (info.get(ec["id"]) or {}).get("room_id") == room.get("id")
+        key = ec["id"] if own else room.get("id")
+        if key:
+            chars[key] = teaz_char(base, "relationship" if own else "mission", room)
     if not chars:
-        raise FetchError("티즈 목록이 비어 있음")
+        raise FetchError("티즈 대화방 목록이 비어 있음")
     hidden, gone = [], []
     # 목록에서 빠진 캐릭터 — 상세 API 로 살아 있으면 계속 집계(목록 숨김), 404 면 사라짐
     for cid in known_ids:
         if cid in chars:
+            continue
+        if (known_ids.get(cid) if isinstance(known_ids, dict) else None) == "mission":  # 미션방 — 방 상세에는 메시지 수가 없다. 사라진 것으로 본다
+            gone.append(cid)
             continue
         try:
             it = fetch(f"{TEAZ_API}/{urllib.parse.quote(cid)}")
@@ -142,7 +163,6 @@ def toptoon_char(it: dict) -> dict:
         "work": tags[0] if tags else None,
         "official": bool(it.get("isOfficial")),
         "avatar": it.get("safeThumbnail"),  # 성인 콘텐츠 — 안전 썸네일만, 소개 문구는 받지 않는다
-        "tags": tags[:6],
     }
 
 
@@ -166,7 +186,7 @@ def collect(prev_latest: dict | None, fetch=http_json, t: dt.datetime | None = N
     snap = {"t": iso(t), "svc": {}, "errors": {}}
     prev = (prev_latest or {}).get("svc") or {}
     try:
-        snap["svc"]["teaz"] = fetch_teaz(fetch, known_ids=list(((prev.get("teaz") or {}).get("chars") or {}).keys()))
+        snap["svc"]["teaz"] = fetch_teaz(fetch, known_ids={k: v.get("mode", "relationship") for k, v in (((prev.get("teaz") or {}).get("chars")) or {}).items()})
     except FetchError as e:
         snap["errors"]["teaz"] = str(e)
     for svc, host in TOPTOON_HOSTS.items():

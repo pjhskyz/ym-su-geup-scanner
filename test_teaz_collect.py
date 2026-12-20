@@ -34,8 +34,16 @@ class FakeWeb:
             if cid in self.hidden_alive:
                 return teaz_item(int(cid[1:]), 999)
             raise C.FetchError("HTTP 404")
-        if url.startswith(C.TEAZ_API):
+        if url.startswith(C.TEAZ_ROOMS) or url.startswith(C.TEAZ_API):
             items = [teaz_item(i, c) for i, c in enumerate(self.teaz_counts) if f"t{i}" not in self.removed | self.hidden_alive]
+            if url.startswith(C.TEAZ_ROOMS):
+                # 캐릭터마다 자기 방 하나 + t0 의 미션방 하나(메시지 7, 따로 센다)
+                items = [{"id": f"r{it['id']}", "play_mode": "relationship", "name": it["name"], "entry_character": dict(it)} for it in items]
+                if items and items[0]["entry_character"]["id"] == "t0":
+                    items.append({"id": "m0", "play_mode": "mission", "name": "미션", "entry_character": dict(teaz_item(0, 7))})
+            else:
+                for it in items:
+                    it["room_id"] = f"r{it['id']}"
             if "cursor=" in url:
                 return {"items": items[2:], "next_cursor": None}
             return {"items": items[:2], "next_cursor": "abc/def="}
@@ -55,9 +63,12 @@ class CollectTest(unittest.TestCase):
     def test_collect_pages_and_errors(self):
         web = FakeWeb([10, 20, 30, 40])
         snap = C.collect(None, web, dt.datetime(2026, 12, 20, 10, 0, tzinfo=KST))
-        self.assertEqual(len(snap["svc"]["teaz"]["chars"]), 4)
+        self.assertEqual(len(snap["svc"]["teaz"]["chars"]), 5)                 # 캐릭터방 4 + 미션방 1
+        self.assertEqual(snap["svc"]["teaz"]["chars"]["m0"]["mode"], "mission")
+        self.assertEqual(snap["svc"]["teaz"]["chars"]["m0"]["count"], 7)
+        self.assertEqual(snap["svc"]["teaz"]["chars"]["t0"]["count"], 10)
         self.assertIn("cursor=abc%2Fdef%3D", " ".join(web.calls))       # 커서는 주소용으로 감싼다
-        self.assertEqual(C.total(snap["svc"]["teaz"]), 100)
+        self.assertEqual(C.total(snap["svc"]["teaz"]), 107)
         self.assertEqual(len(snap["svc"]["toptoon"]["chars"]), 6)        # 3쪽 모두
         self.assertEqual(snap["svc"]["toptoon"]["chars"]["10"]["work"], "원작A")
         self.assertEqual(snap["errors"]["toptoon_na"], "HTTP 403")
@@ -82,7 +93,7 @@ class CollectTest(unittest.TestCase):
             self.assertEqual(kinds, {("new", "t4"), ("hidden", "t3"), ("gone", "t2")})
             series = json.loads((d / "series.json").read_text())
             self.assertEqual(len(series["rows"]), 2)
-            self.assertEqual(series["rows"][1][series["cols"].index("teaz") + 1], 11 + 22 + 999 + 5)   # t2 사라짐, t3 은 상세값 999
+            self.assertEqual(series["rows"][1][series["cols"].index("teaz") + 1], 11 + 22 + 999 + 5 + 7)   # t2 사라짐, t3 은 상세값 999
             self.assertIsNone(series["rows"][1][series["cols"].index("toptoon_na") + 1])   # 실패한 서비스는 빈 칸
             # 같은 날 두 번째 스냅샷은 daily 를 바꾸지 않는다
             daily = json.loads((d / "daily.json").read_text())
