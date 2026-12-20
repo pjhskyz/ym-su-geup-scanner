@@ -20,6 +20,10 @@
 /hts/teaz/img  https://hts-web.duckdns.org/api/teaz/img  200!  Role=member,admin
 /hts/teaz      https://hts-web.duckdns.org/api/teaz      200!  Role=member,admin
 
+# 3-2) 캐릭터챗 자체 수집본 — GitHub Actions(charchat-collect)가 30분마다 charchat-data 브랜치에 만드는 teaz/view.json.
+#      main 에 올리면 30분마다 다시 배포되므로 브랜치 파일을 GitHub raw 에서 바로 받는다. 승인된 회원만.
+/ccdata/*      https://raw.githubusercontent.com/pjhskyz/ym-su-geup-scanner/charchat-data/:splat  200!  Role=member,admin
+
 # 4) 나머지 모든 화면·자료(JSON 포함)는 승인된 회원만.
 /*           /:splat           200!  Role=member,admin
 

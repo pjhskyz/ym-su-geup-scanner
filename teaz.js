@@ -1,26 +1,33 @@
 // 리서치 > 캐릭터채팅 대화수 > 티즈 · 탑툰챗 · 비교 · 수익·가치 (#charchat-teaz 등). charchat.js 의 하위 탭에서 그린다.
 // 자료: HTS-Web [8000] 캐릭터챗 트래커의 /api/teaz (myteaz.io · chat.toptoon.com 공개 API 30분 스냅샷, 모회사 주가·시총·컨센·DART).
 // Netlify 가 /hts/teaz 로 중계한다(_redirects, 승인된 회원만). 화면 구성과 수익 모델은 HTS-Web screens/teaz.js 와 같다.
+// 자체 수집본: GitHub Actions(charchat-collect)가 30분마다 공개 API 를 직접 받아 charchat-data 브랜치에 만드는 teaz/view.json(같은 모양)을
+// /ccdata/teaz/view.json 으로 읽는다. 자동 모드는 HTS 가 2시간 안쪽으로 새로우면 HTS(실시간 랭킹 등 더 많음), 아니면 더 새로운 쪽을 쓴다.
 // 지표 단위가 다르다 — 티즈 message_count(메시지) vs 탑툰 chatCount(채팅). 원값 비율을 같은 잣대로 쓰지 않는다.
 // 수익·가치 입력값은 이 브라우저에만 저장한다(localStorage, 막혀 있어도 기본값으로 동작). 프록시 모델이지 회사 공시가 아니다.
 (function () {
   'use strict';
   const T = window.TeazLogic;
   const {N, n, K, sig, won, hm, md, mdhm, date, cls, arw} = T;
-  const API = '/hts/teaz', IMG = '/hts/teaz/img?u=';
+  const SRC = {hts: {url: '/hts/teaz', label: 'HTS'}, self: {url: '/ccdata/teaz/view.json', label: '자체 수집'}};
+  const IMG = '/hts/teaz/img?u=';
+  const LS_SRC = 'tz_src';
   const LS = 'tz_in1';
   const GCOL = ['#5aa9ff', '#1fd1a3', '#ffb020', '#c084fc', '#22d3ee', '#facc15', '#818cf8', '#fb923c', '#94a3b8'];
   const SVC_LABEL = k => (k === 'toptoon' ? '탑툰챗' : '티즈');
   const TABSVC = {teaz: 'teaz', toptoon: 'toptoon'};
 
   let box = null, data = null, meta = null, error = '', loading = false, lastLoad = 0, inputs = null;
-  const st = {tab: 'teaz', view: 'cum'};
+  const got = {hts: null, self: null}, fail = {hts: '', self: ''};
+  let used = '';
+  const st = {tab: 'teaz', view: 'cum', src: 'auto'};
+  try { const v = localStorage.getItem(LS_SRC); if (['auto', 'hts', 'self'].includes(v)) st.src = v; } catch (e) { /* 저장소 막힘 */ }
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const tnum = (v, d = 0) => (N(v) == null ? '—' : n(v, d));
   const dl = (v, d = 0, suf = '') => { const x = N(v); return x == null ? '<span class="tz-dl flat">—</span>' : `<span class="tz-dl ${cls(x)} num">${arw(x)}${n(Math.abs(x), d)}${suf}</span>`; };
   const img = (src, alt) => src
-    ? `<img class="tz-av" src="${IMG}${encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    ? `<img class="tz-av" src="${data && data.img_direct ? esc(src) : IMG + encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : '<span class="tz-av tz-av0" aria-hidden="true"></span>';
   // 차트 viewBox 폭 = 실제 본문 폭(글자 크기가 화면 폭에 따라 커지거나 줄지 않게)
   function W(frac, min, max) {
@@ -457,14 +464,18 @@ ${field(k, 'paid_share', '유료 비중', inp.paid_share, src('paid_share'), '%'
 
   // ------------------------------------------------------------ 본문 · 불러오기
   function body() {
-    if (!data) return `<div class="rs-panel">${error ? `HTS 캐릭터챗 트래커 자료를 불러오지 못했습니다: ${esc(error)}<div class="tz-note">HTS-Web(hts-web.duckdns.org) 서버가 꺼져 있거나 응답이 늦을 수 있습니다. 잠시 뒤 '새로 확인'을 눌러 주세요.</div>` : 'HTS 캐릭터챗 트래커 자료를 불러오는 중…'}</div>`;
+    if (!data) return `<div class="rs-panel">${error ? `티즈·탑툰챗 자료를 불러오지 못했습니다: ${esc(error)}<div class="tz-note">HTS-Web 서버와 자체 수집본 모두 응답하지 않았습니다. 잠시 뒤 '새로 확인'을 눌러 주세요.</div>` : '티즈·탑툰챗 자료를 불러오는 중…'}</div>`;
     if (!inputs) loadInputs(data.pricing);
     const view = st.tab === 'compare' ? compare(data) : st.tab === 'value' ? money(data) : service(TABSVC[st.tab] || 'teaz', data);
     const stale = T.staleHours(meta && meta.asof);
+    const srcInfo = k => got[k] ? `${SRC[k].label} ${mdhm(got[k].asof)}` : `${SRC[k].label} ${fail[k] ? '응답 없음' : '—'}`;
+    const seg = ['auto', 'hts', 'self'].map(k => `<button type="button" class="${st.src === k ? 'on' : ''}" data-tz-src="${k}" title="${k === 'auto' ? 'HTS 가 2시간 안쪽으로 새로우면 HTS, 아니면 더 새로운 쪽' : esc(srcInfo(k))}">${k === 'auto' ? '자동' : SRC[k].label}</button>`).join('');
+    const why = st.src === 'auto' && used === 'self' ? (got.hts ? 'HTS 스냅샷이 오래돼 자체 수집본 표시' : 'HTS 응답 없음 · 자체 수집본 표시') : st.src !== 'auto' && used !== st.src ? `${SRC[st.src].label} 자료가 없어 ${SRC[used].label} 표시` : '';
     return `<div class="tz">
-<div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · HTS 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
+<div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}</b> · ${esc(srcInfo('hts'))} · ${esc(srcInfo('self'))}</span></div>
+<div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${why ? `<span class="rs-warn">${esc(why)}</span>` : ''}${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
 ${view}
-<footer class="tz-foot">출처 ${esc(meta && meta.source)} · HTS-Web [8000] 캐릭터챗 트래커 · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
+<footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? ' · 수익 모델 가정·모회사 시장 자료는 HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹은 HTS 자료에만 있음' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
   }
 
   function paint() {
@@ -477,17 +488,39 @@ ${view}
     if (!force && data && Date.now() - lastLoad < 10 * 60 * 1000) return paint();
     loading = true;
     if (!data) paint();
-    try {
-      const res = await fetch(API, {cache: 'no-store'});
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const j = await res.json();
-      if (!j || !j.ok || !j.data) throw new Error((j && j.error) || '자료 형식 오류');
-      data = j.data; meta = {asof: j.asof, source: j.source}; error = ''; lastLoad = Date.now();
-      if (!inputs) loadInputs(data.pricing);
-    } catch (e) {
-      error = e.message || String(e);
-    } finally { loading = false; }
+    // HTS 와 자체 수집본을 함께 받는다. 한쪽이 15초 안에 답하지 않으면 그쪽은 실패로 본다.
+    await Promise.all(Object.keys(SRC).map(async k => {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+      try {
+        const res = await fetch(SRC[k].url, {cache: 'no-store', signal: ctl ? ctl.signal : undefined});
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const j = await res.json();
+        if (!j || !j.ok || !j.data) throw new Error((j && j.error) || '자료 형식 오류');
+        got[k] = j; fail[k] = '';
+      } catch (e) {
+        fail[k] = e.name === 'AbortError' ? '시간 초과' : (e.message || String(e));
+      } finally { if (timer) clearTimeout(timer); }
+    }));
+    loading = false;
+    if (!choose()) error = `HTS ${fail.hts || '없음'} · 자체 수집 ${fail.self || '없음'}`;
+    else { error = ''; lastLoad = Date.now(); }
     paint();
+  }
+
+  // 보여 줄 자료 고르기. 자동: HTS 가 새로우면(2시간 안) HTS, 아니면 둘 중 더 새로운 쪽.
+  function choose() {
+    const t = k => (got[k] ? Date.parse(got[k].asof) || 0 : -1);
+    let k = st.src;
+    if (k === 'auto' || !got[k]) {
+      if (got.hts && !T.staleHours(got.hts.asof)) k = 'hts';
+      else if (got.hts || got.self) k = t('self') > t('hts') ? 'self' : 'hts';
+      else return false;
+    }
+    used = k;
+    data = got[k].data; meta = {asof: got[k].asof, source: got[k].source};
+    if (!inputs) loadInputs(data.pricing);
+    return true;
   }
 
   function recalc(k) {
@@ -508,6 +541,7 @@ ${view}
     }
     const b = e.target.closest('button');
     if (!b || !box.contains(b)) return;
+    if (b.dataset.tzSrc) { st.src = b.dataset.tzSrc; try { localStorage.setItem(LS_SRC, st.src); } catch (err) { /* 저장소 막힘 */ } choose(); return paint(); }
     if (b.dataset.tzView) { st.view = b.dataset.tzView === 'inc' ? 'inc' : 'cum'; return paint(); }
     if (b.dataset.tzBasis) { const [k, v] = b.dataset.tzBasis.split(':'); inputs[k].basis = v; saveInputs(); return paint(); }
     if (b.dataset.tzArpu) { const k = b.dataset.tzArpu; inputs[k].arpu_on = !inputs[k].arpu_on; saveInputs(); return paint(); }

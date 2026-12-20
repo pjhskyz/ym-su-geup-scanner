@@ -44,6 +44,10 @@ jobs:
           python -u charchat_pipeline/teaz_collect.py --data data/teaz || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
+      - name: Build view.json
+        if: steps.collect.outputs.code != '2'
+        run: python -u charchat_pipeline/teaz_build.py --data data/teaz
+
       - name: Publish to charchat-data
         if: steps.collect.outputs.code != '2'
         run: |

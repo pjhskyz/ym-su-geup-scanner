@@ -15,6 +15,8 @@ GitHub Actions(.github/workflows/charchat-collect.yml)가 30분마다 실행한�
   recent.json  최근 30시간 스냅샷의 캐릭터별 누적값(24시간 증가 계산용)
   daily.json   KST 날짜마다 그날 첫 스냅샷의 캐릭터별 누적값(일간·MoM 계산용)
   events.json  새로 생긴 · 목록에서 숨겨진 · 사라진 캐릭터
+  hts_static.json  HTS-Web [8000] 의 수익 모델 가정(pricing)·모회사 시장 자료(market)·서비스 정보(meta) — HTS 가 열릴 때마다 갱신
+  hts_seed.json    자체 수집 시작 전 HTS 가 쌓은 합계 이력(series·intervals·daily) — 한 번만 받아 고정
 사용:
   python charchat_pipeline/teaz_collect.py --data <폴더>          받아서 합치기
   python charchat_pipeline/teaz_collect.py --data <폴더> --dry    받기만 하고 요약 출력
@@ -42,6 +44,7 @@ TOPTOON_HOSTS = {
     "toptoon_tw": "https://chat.toptoon.net",
 }
 SERVICES = ["teaz"] + list(TOPTOON_HOSTS)
+HTS_API = "https://hts-web.duckdns.org/api/teaz"
 RECENT_HOURS = 30
 EVENTS_MAX = 300
 
@@ -151,7 +154,9 @@ def fetch_teaz(fetch=http_json, known_ids=()) -> dict:
 
 
 def toptoon_char(it: dict) -> dict:
-    tags = it.get("hashtags") or []
+    # hashtags 는 [{hashtag, sortOrder}] — 첫 해시태그가 원작·시나리오 제목
+    raw = sorted((t for t in it.get("hashtags") or [] if t), key=lambda t: t.get("sortOrder", 0) if isinstance(t, dict) else 0)
+    tags = [t.get("hashtag") if isinstance(t, dict) else t for t in raw]
     return {
         "name": it.get("name"),
         "count": num(it.get("chatCount")),
@@ -278,6 +283,41 @@ def merge(data_dir: Path, snap: dict) -> dict:
     return {svc: total(s) for svc, s in snap["svc"].items()}
 
 
+def save_hts(data_dir: Path, fetch=http_json) -> str:
+    """HTS-Web 자료에서 우리가 직접 못 만드는 것(수익 모델 가정·모회사 시장 자료·서비스 정보)과
+    자체 수집 이전 이력을 받아 둔다. HTS 가 꺼져 있으면 직전 파일을 그대로 쓴다."""
+    try:
+        j = fetch(HTS_API, tries=2, timeout=40)
+    except (FetchError, TypeError):
+        try:
+            j = fetch(HTS_API)
+        except FetchError as e:
+            return f"HTS 실패 {e}"
+    if not j or not j.get("ok") or not j.get("data"):
+        return "HTS 자료 형식 오류"
+    d = j["data"]
+    svcs = dict(d.get("services") or {})
+    svcs.update(d.get("regions") or {})
+    static = {
+        "pricing": d.get("pricing"), "market": d.get("market"), "market_asof": d.get("market_asof"), "tax": d.get("tax"),
+        "compare_caveat": (d.get("compare") or {}).get("caveat"),
+        "meta": {k: (v or {}).get("meta") for k, v in svcs.items()},
+        "first_snapshot": {k: (v or {}).get("first_snapshot") for k, v in svcs.items()},
+    }
+    path = data_dir / "hts_static.json"
+    old = load(path, {})
+    msg = "HTS 정적 자료 그대로"
+    if {k: v for k, v in old.items() if k != "asof"} != static:
+        dump(path, dict(static, asof=j.get("asof")))
+        msg = "HTS 정적 자료 갱신"
+    seed = data_dir / "hts_seed.json"
+    if not seed.exists():
+        dump(seed, {"asof": j.get("asof"), "svc": {k: {"series": (v or {}).get("series") or [], "intervals": (v or {}).get("intervals") or [],
+                                                         "daily": (v or {}).get("daily") or []} for k, v in svcs.items()}})
+        msg += " · HTS 이력 저장"
+    return msg
+
+
 def summary(snap: dict) -> str:
     parts = []
     for svc in SERVICES:
@@ -302,6 +342,7 @@ def main(argv=None) -> int:
         return 2
     if not a.dry:
         merge(data_dir, snap)
+        print(save_hts(data_dir))
     # 티즈나 탑툰챗 KR 이 실패하면 경고 종료(작업 기록에 빨간 표시) — 받은 것은 이미 저장했다
     return 1 if ("teaz" in snap["errors"] or "toptoon" in snap["errors"]) else 0
 

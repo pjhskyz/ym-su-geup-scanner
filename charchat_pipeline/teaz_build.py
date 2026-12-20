@@ -1,0 +1,336 @@
+"""charchat-data 브랜치의 원자료(teaz_collect.py)로 화면용 view.json 을 만든다.
+
+view.json 은 HTS-Web /api/teaz 와 같은 모양이라 teaz.js 가 그대로 그린다({ok, asof, source, data:{services, regions, compare, ...}}).
+  - 합계 이력: 자체 수집 이전은 hts_seed.json(HTS 가 쌓은 이력), 이후는 series.json(30분 스냅샷)
+  - 캐릭터별 24h · MoM: recent.json(최근 30시간) · daily.json(날짜별 첫 스냅샷)
+  - 수익 모델 가정·모회사 시장 자료·서비스 정보: hts_static.json(HTS 가 열릴 때마다 갱신된 마지막 값)
+HTS 에만 있는 실시간 랭킹은 만들지 않는다(화면은 대신 전체 캐릭터 표를 보인다).
+사용: python charchat_pipeline/teaz_build.py --data <charchat-data/teaz> [--now 2026-12-20T21:00:00+09:00]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+KST = dt.timezone(dt.timedelta(hours=9))
+SERVICES = ["teaz", "toptoon", "toptoon_jp", "toptoon_na", "toptoon_tw"]
+SOURCE = "api.myteaz.io · chat.toptoon.com(.jp · global · .net) 공개 API — 자체 수집(GitHub Actions 30분)"
+# HTS 자료가 한 번도 없을 때 쓰는 서비스 정보
+META_DEFAULT = {
+    "teaz": {"label": "티즈", "en": "Teaz", "operator": "(주)레진엔터테인먼트", "metric": "메시지", "metric_note": "message_count — 대화방별 메시지 누적",
+             "launch": "2026-10-19T10:00:00+09:00", "parent": {"code": "020120", "name": "키다리스튜디오"}},
+    "toptoon": {"label": "탑툰챗", "en": "Toptoon Chat", "operator": "(주)탑코미디어", "metric": "채팅", "metric_note": "chatCount — 캐릭터 채팅 누적",
+                "launch": "2026-03-17T00:00:00+09:00", "parent": {"code": "134580", "name": "엔키AX"}},
+    "toptoon_jp": {"label": "탑툰챗 JP", "metric": "채팅", "launch": "2026-05-27T00:00:00+09:00"},
+    "toptoon_na": {"label": "탑툰챗 NA", "metric": "채팅", "launch": "2026-07-31T00:00:00+09:00"},
+    "toptoon_tw": {"label": "탑툰챗 TW", "metric": "채팅", "launch": "2026-05-27T00:00:00+09:00"},
+}
+INTERVALS_MAX = 3000
+FULL_SERIES_DAYS = 14
+
+
+def load(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def ts(s: str | None) -> dt.datetime | None:
+    if not s:
+        return None
+    try:
+        t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=KST)
+
+
+def iso(t: dt.datetime) -> str:
+    return t.astimezone(KST).replace(microsecond=0).isoformat()
+
+
+def kday(t: dt.datetime) -> str:
+    return t.astimezone(KST).date().isoformat()
+
+
+def rnd(x, d=2):
+    return None if x is None or (isinstance(x, float) and not math.isfinite(x)) else round(x, d)
+
+
+def value_at(points: list[tuple[dt.datetime, float]], when: dt.datetime, slack_h: float = 3):
+    """when 이전(포함) 가장 가까운 점. slack_h 시간보다 멀면 None."""
+    best = None
+    for t, v in points:
+        if t <= when:
+            best = (t, v)
+        else:
+            break
+    if best and (when - best[0]).total_seconds() <= slack_h * 3600:
+        return best
+    return None
+
+
+# ------------------------------------------------------------------ 합계 시계열
+def total_points(svc: str, series: dict, seed: dict) -> list[tuple[dt.datetime, float]]:
+    cols = series.get("cols") or SERVICES
+    ours = []
+    if svc in cols:
+        i = cols.index(svc) + 1
+        ours = [(ts(r[0]), r[i]) for r in series.get("rows", []) if r[i] is not None and ts(r[0])]
+    first = ours[0][0] if ours else None
+    old = [(ts(p.get("t")), p.get("v")) for p in ((seed.get("svc") or {}).get(svc) or {}).get("series") or []]
+    old = [(t, v) for t, v in old if t and v is not None and (first is None or t < first)]
+    pts = sorted(old + ours, key=lambda p: p[0])
+    return pts
+
+
+def thin(points, now):
+    """최근 FULL_SERIES_DAYS 일은 모두, 그 전은 하루 마지막 점만."""
+    cut = now - dt.timedelta(days=FULL_SERIES_DAYS)
+    out, last_day = [], {}
+    for t, v in points:
+        if t >= cut:
+            out.append((t, v))
+        else:
+            last_day[kday(t)] = (t, v)
+    return sorted(list(last_day.values()) + out, key=lambda p: p[0])
+
+
+def intervals(points, seed_iv, first_ours):
+    iv = []
+    for (t0, v0), (t1, v1) in zip(points, points[1:]):
+        if first_ours and t1 <= first_ours:
+            continue
+        h = (t1 - t0).total_seconds() / 3600
+        if h <= 0:
+            continue
+        iv.append({"t0": iso(t0), "t1": iso(t1), "v1": v1, "d": v1 - v0, "per_h": rnd((v1 - v0) / h, 1)})
+    iv.reverse()
+    old = [x for x in seed_iv or [] if not first_ours or (ts(x.get("t1")) and ts(x.get("t1")) <= first_ours)]
+    return (iv + old)[:INTERVALS_MAX]
+
+
+def daily_rows(points, seed_daily, first_ours, launch, now):
+    """KST 날짜별 증가 = 그날 마지막 값 − 전날 마지막 값. 자체 수집 첫날 이전 날짜는 HTS 기록을 쓴다."""
+    by_day = {}
+    for t, v in points:
+        by_day[kday(t)] = (t, v)
+    days = sorted(by_day)
+    rows = {}
+    for r in seed_daily or []:
+        if r.get("date") and (not first_ours or r["date"] < kday(first_ours)):
+            rows[r["date"]] = {k: r.get(k) for k in ("date", "d", "v1", "partial", "launch_day")}
+    today = kday(now)
+    launch_day = kday(launch) if launch else None
+    for i, day in enumerate(days):
+        if first_ours and day < kday(first_ours):
+            continue
+        prev = by_day[days[i - 1]][1] if i else None
+        if prev is None:
+            continue
+        v1 = by_day[day][1]
+        rows[day] = {"date": day, "d": v1 - prev, "v1": v1, "partial": day == today, "launch_day": day == launch_day}
+    out = [rows[d] for d in sorted(rows)]
+    return out
+
+
+# ------------------------------------------------------------------ 서비스 하나
+def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snaps, events, now, first_seen_day):
+    meta = dict(META_DEFAULT.get(svc, {}), **(static_meta or {}))
+    launch = ts(meta.get("launch"))
+    chars_raw = (latest_svc or {}).get("chars") or {}
+    asof = ts((latest_svc or {}).get("t")) or (points[-1][0] if points else now)
+    hidden = set((latest_svc or {}).get("hidden") or [])
+    toptoon = svc.startswith("toptoon")
+
+    total = sum(c["count"] for c in chars_raw.values() if c.get("count") is not None)
+    likes = sum(c.get("likes") or 0 for c in chars_raw.values())
+    views = sum(c.get("views") or 0 for c in chars_raw.values()) if toptoon else None
+
+    # 캐릭터별 24h(최근 30시간 스냅샷) · MoM(30일 전 날짜의 첫 스냅샷) · 추적 후(처음 본 날)
+    rec = [(ts(r["t"]), (r.get("svc") or {}).get(svc) or {}) for r in recent]
+    rec = [(t, c) for t, c in rec if t]
+    base24 = None
+    for t, c in rec:
+        if t <= asof - dt.timedelta(hours=24) and c:
+            base24 = (t, c)
+    day_snaps = daily_snaps.get(svc) or {}
+    mom_day = max((d for d in day_snaps if d <= kday(asof - dt.timedelta(days=30))), default=None)
+    first_day = min(day_snaps) if day_snaps else None
+    prev_snap = next((c for t, c in reversed(rec) if t < asof and c), None)
+
+    chars, anomalies = [], []
+    for cid, c in chars_raw.items():
+        cnt = c.get("count")
+        if cnt is None:
+            continue
+        created = ts(c.get("created_at"))
+        start = max([x for x in (launch, created) if x] or [asof])
+        days = max(1.0, (asof - start).total_seconds() / 86400)
+        days_created = max(1.0, (asof - created).total_seconds() / 86400) if created else None
+        d24 = cnt - base24[1][cid] if base24 and cid in base24[1] else None
+        mom = cnt - day_snaps[mom_day]["c"][cid] if mom_day and cid in day_snaps[mom_day]["c"] else None
+        sf = None
+        for d in sorted(day_snaps):
+            if cid in day_snaps[d]["c"]:
+                sf = cnt - day_snaps[d]["c"][cid]
+                break
+        if prev_snap and cid in prev_snap and cnt < prev_snap[cid]:
+            anomalies.append({"id": cid, "name": c.get("name"), "from": prev_snap[cid], "to": cnt})
+        chars.append({
+            "id": cid, "name": c.get("name"), "work": (c["work"].get("hashtag") if isinstance(c.get("work"), dict) else c.get("work")), "genre": c.get("genre"), "avatar": c.get("avatar"),
+            "official": c.get("official", True), "mode": c.get("mode"), "created_at": c.get("created_at"), "hidden": cid in hidden,
+            "count": cnt, "likes": c.get("likes"), "views": c.get("views"),
+            "d24": d24, "mom": mom, "since_first": sf,
+            "days": rnd(days, 1), "per_day": rnd(cnt / days, 1), "per_day_created": rnd(cnt / days_created, 1) if days_created else None,
+            "share": rnd(cnt / total * 100, 2) if total else None,
+            "conv": rnd(cnt / c["views"] * 100, 2) if toptoon and c.get("views") else None,
+            "per_like": rnd(cnt / c["likes"], 1) if c.get("likes") else None,
+        })
+    chars.sort(key=lambda x: -x["count"])
+
+    def group(keyf):
+        g = defaultdict(lambda: {"n": 0, "count": 0})
+        for c in chars:
+            k = keyf(c) or "미분류"
+            g[k]["n"] += 1
+            g[k]["count"] += c["count"]
+        rows = [{"key": k, "n": v["n"], "count": v["count"], "share": rnd(v["count"] / total * 100, 2) if total else None,
+                 "per_char": rnd(v["count"] / v["n"], 0)} for k, v in g.items()]
+        rows.sort(key=lambda r: -r["count"])
+        if len(rows) > 12:  # 위 11개 + 기타
+            rest = rows[11:]
+            c, nn = sum(r["count"] for r in rest), sum(r["n"] for r in rest)
+            rows = rows[:11] + [{"key": f"기타 {len(rest)}개", "n": nn, "count": c, "share": rnd(c / total * 100, 2) if total else None, "per_char": rnd(c / nn, 0)}]
+        return rows
+
+    new30 = [c for c in chars if ts(c["created_at"]) and ts(c["created_at"]) >= asof - dt.timedelta(days=30)]
+    timeline = sorted([c for c in chars if c["created_at"]], key=lambda c: c["created_at"], reverse=True)[:20]
+    shares = [c["share"] or 0 for c in chars]
+
+    # 합계 성장
+    first_ours = None
+    cols_pts = points
+    g = {}
+    latest_v = total if total else (points[-1][1] if points else None)
+    if points:
+        t0, v0 = points[0]
+        span_h = (asof - t0).total_seconds() / 3600
+        g["first_t"], g["since_first"], g["span_h"] = iso(t0), latest_v - v0, rnd(span_h, 1)
+        g["rate_all"] = rnd((latest_v - v0) / span_h, 1) if span_h > 0 else None
+        b = value_at(points, asof - dt.timedelta(hours=24), 3)
+        g["d24"] = latest_v - b[1] if b else None
+        r = value_at(points, asof - dt.timedelta(hours=3), 6)
+        if r and asof > r[0]:
+            g["rate_recent"] = rnd((latest_v - r[1]) / ((asof - r[0]).total_seconds() / 3600), 1)
+            g["rate_recent_from"] = iso(r[0])
+        m = value_at(points, asof - dt.timedelta(days=30), 36)
+        if m and m[1]:
+            g["mom"], g["mom_pct"], g["mom_base_t"] = latest_v - m[1], rnd((latest_v / m[1] - 1) * 100, 1), iso(m[0])
+        else:
+            g["mom"] = None
+            g["mom_days_left"] = max(0, math.ceil(30 - span_h / 24))
+    lt = {}
+    if launch:
+        days_launch = max(0.0, (asof - launch).total_seconds() / 86400)
+        lt = {"launch": iso(launch), "dplus": (asof.astimezone(KST).date() - launch.astimezone(KST).date()).days,
+              "days_launch": rnd(days_launch, 2), "hours_launch": rnd(days_launch * 24, 1),
+              "per_day_launch": rnd(latest_v / max(1.0, days_launch), 0) if latest_v is not None else None,
+              "per_hour_launch": rnd(latest_v / max(1.0, days_launch * 24), 0) if latest_v is not None else None}
+    created = [ts(c["created_at"]) for c in chars if ts(c["created_at"])]
+    if created:
+        fc = min(created)
+        dfc = max(1.0, (asof - fc).total_seconds() / 86400)
+        lt.update({"first_char": iso(fc), "days_first_char": rnd(dfc, 1), "per_day_first_char": rnd(latest_v / dfc, 0)})
+
+    ser = thin(points, now)
+    out = {
+        "service": svc, "meta": meta, "asof": iso(asof), "first_snapshot": iso(points[0][0]) if points else None,
+        "latest": {"count": latest_v, "likes": likes, "views": views, "n_chars": len(chars), "n_hidden": len(hidden),
+                   "n_official": sum(1 for c in chars if c["official"]) if toptoon else len(chars),
+                   "per_char": rnd(latest_v / len(chars), 1) if chars and latest_v else None,
+                   "per_like": rnd(latest_v / likes, 1) if likes and latest_v else None,
+                   "conv": rnd(latest_v / views * 100, 2) if views and latest_v else None},
+        "growth": g, "lifetime": lt,
+        "series": [{"t": iso(t), "v": v} for t, v in ser],
+        "daily": daily_rows(points, ((seed.get("svc") or {}).get(svc) or {}).get("daily"), first_seen_day, launch, now),
+        "chars": chars, "top5": chars[:5],
+        "concentration": {"top5_share": rnd(sum(shares[:5]), 1), "hhi": rnd(sum(s * s for s in shares), 0)},
+        "by_work": group(lambda c: c["work"]), "by_genre": group(lambda c: c["genre"]),
+        "by_kind": group(lambda c: "원작 IP" if c["official"] else "탑툰챗 오리지널") if toptoon else [],
+        "new30": new30, "timeline": timeline,
+        "events": [{"kind": e["kind"], "name": e.get("name"), "ts": e["ts"]} for e in events if e.get("svc") == svc][:20],
+        "ranking": [], "anomalies": anomalies,
+    }
+    return out
+
+
+def compare_row(s: dict) -> dict:
+    g, lt, L = s["growth"], s["lifetime"], s["latest"]
+    return {"mom_pct": g.get("mom_pct"), "d24_pct": rnd(g["d24"] / (L["count"] - g["d24"]) * 100, 2) if g.get("d24") and L["count"] and L["count"] > g["d24"] else None,
+            "mom_days_left": g.get("mom_days_left"), "per_day_launch": lt.get("per_day_launch"),
+            "per_day_per_char": rnd(lt["per_day_launch"] / L["n_chars"], 1) if lt.get("per_day_launch") and L["n_chars"] else None,
+            "n_chars": L["n_chars"], "per_char": L["per_char"], "new30": len(s["new30"]), "top5_share": s["concentration"]["top5_share"], "count": L["count"]}
+
+
+def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
+    latest = load(data_dir / "latest.json", {"svc": {}})
+    series = load(data_dir / "series.json", {"cols": SERVICES, "rows": []})
+    recent = load(data_dir / "recent.json", [])
+    daily_snaps = load(data_dir / "daily.json", {})
+    events = load(data_dir / "events.json", [])
+    static = load(data_dir / "hts_static.json", {})
+    seed = load(data_dir / "hts_seed.json", {})
+    now = now or ts(latest.get("t")) or dt.datetime.now(KST)
+    cols = series.get("cols") or SERVICES
+
+    built = {}
+    for svc in SERVICES:
+        if svc not in (latest.get("svc") or {}):
+            continue
+        pts = total_points(svc, series, seed)
+        i = cols.index(svc) + 1 if svc in cols else None
+        ours = [ts(r[0]) for r in series.get("rows", []) if i and r[i] is not None]
+        first_ours = ours[0] if ours else None
+        s = build_service(svc, latest["svc"][svc], pts, seed, (static.get("meta") or {}).get(svc), recent, daily_snaps, events, now, first_ours)
+        s["intervals"] = intervals(pts, ((seed.get("svc") or {}).get(svc) or {}).get("intervals"), first_ours)
+        built[svc] = s
+
+    services = {k: built[k] for k in ("teaz", "toptoon") if k in built}
+    regions = {k: {f: built[k][f] for f in ("service", "meta", "asof", "latest", "growth", "lifetime", "series", "daily", "top5")}
+               for k in ("toptoon_jp", "toptoon_na", "toptoon_tw") if k in built}
+    data = {
+        "built": iso(now), "source_kind": "self", "img_direct": True,
+        "services": services, "regions": regions,
+        "compare": {"caveat": static.get("compare_caveat") or "지표 단위가 다르다 — 티즈 message_count(대화방별 메시지) vs 탑툰챗 chatCount(채팅). 원값 비율로 비교하지 않는다.",
+                    "rows": {k: compare_row(v) for k, v in services.items()}},
+        "pricing": static.get("pricing") or {}, "tax": static.get("tax", 0.22),
+        "market": static.get("market") or {}, "market_asof": static.get("market_asof"),
+        "errors": latest.get("errors") or {},
+        "hts_static_asof": static.get("asof"),
+    }
+    return {"ok": True, "asof": latest.get("t"), "source": SOURCE, "data": data}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--out", help="기본: <data>/view.json")
+    ap.add_argument("--now")
+    a = ap.parse_args(argv)
+    data_dir = Path(a.data)
+    v = build(data_dir, ts(a.now) if a.now else None)
+    out = Path(a.out) if a.out else data_dir / "view.json"
+    out.write_text(json.dumps(v, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    s = v["data"]["services"]
+    print("view.json", out.stat().st_size, "bytes ·", " / ".join(f"{k} {x['latest']['count']:,} ({x['latest']['n_chars']})" for k, x in s.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -162,11 +162,15 @@ ETF별 순자산총액과 기준일, 비교 시작일 순자산을 곱한 **비�
 - 캐릭터채팅 대화수 화면의 하위 탭입니다(`teaz.js`, `teaz_logic.js`, `teaz.css`). 자료는 저장소에 쌓지 않고, HTS-Web(hts-web.duckdns.org) **[8000] 캐릭터챗 트래커**가 30분마다 쌓는 `/api/teaz` 를 화면을 열 때 받아 그립니다. `_redirects` 의 `/hts/teaz`(썸네일은 `/hts/teaz/img`)가 승인된 회원에게만 중계합니다.
 - 원천: 레진 「티즈」(myteaz.io, `message_count` 메시지)와 탑코미디어(엔키AX) 「탑툰챗」(chat.toptoon.com·.jp·global·.net, `chatCount` 채팅)의 공개 캐릭터별 누적 카운터, 모회사(키다리스튜디오 020120 · 엔키AX 134580) 주가·시총·컨센·DART 실적. 두 지표는 단위가 달라 원값 비율로 비교하지 않습니다.
 - 수익·가치 탭은 활동량 × 단가 또는 이용자 × ARPU(기본 5.8만원) 프록시 모델이며 회사 공시가 아닙니다. 입력값은 보는 사람 브라우저에만 저장됩니다(`localStorage` `tz_in1`). 계산식은 HTS-Web `screens/teaz.js` 와 같습니다.
-- HTS-Web 서버가 꺼져 있으면 이 탭들만 "불러오지 못했습니다"가 뜨고, 모아봄 12개 플랫폼 탭은 그대로 열립니다. 스냅샷이 2시간 넘게 멈추면 화면 위에 경고가 뜹니다.
+- **자체 수집(백업이자 독립 원자료)**: `.github/workflows/charchat-collect.yml` 이 30분마다 `charchat_pipeline/teaz_collect.py` 로 공개 API 를 직접 읽어 **`charchat-data` 브랜치**의 `teaz/` 에 쌓고, `teaz_build.py` 가 HTS 와 같은 모양의 `teaz/view.json` 을 만듭니다. main 에 올리지 않는 이유는 30분마다 Netlify 재배포가 일어나기 때문이며, 화면은 `/ccdata/teaz/view.json`(`_redirects` → GitHub raw)으로 읽습니다.
+  - 티즈 `api.myteaz.io/chat/rooms`(대화방마다 메시지 수, 미션방 포함 — HTS 합계와 같은 단위) + `/chat/characters`(원작 제목). 탑툰챗 `chat.toptoon.com/api/characters`(KR), `.jp` · `chat.global.toptoon.com` · `.net` 같은 경로(JP · NA · TW).
+  - 자체 수집 시작(2026-12-20) 이전 합계 이력은 HTS 가 쌓은 것을 `hts_seed.json` 으로 한 번 받아 이어 붙였습니다. 수익 모델 가정·모회사 주가·시총·컨센은 HTS 가 열릴 때마다 `hts_static.json` 으로 따라 받습니다(HTS 가 꺼지면 마지막 값 유지). 캐릭터별 MoM 은 자체 수집 30일이 지나야 채워지고, 실시간 랭킹은 HTS 자료에만 있습니다.
+- 화면 위 **자료: 자동 · HTS · 자체 수집** 으로 고릅니다. 자동은 HTS 스냅샷이 2시간 안쪽이면 HTS, 아니면 둘 중 새로운 쪽입니다. 둘 다 응답하지 않을 때만 "불러오지 못했습니다"가 뜨고, 모아봄 12개 플랫폼 탭은 영향이 없습니다.
 
 ```bash
 python -m unittest test_charchat_data
 node --test charchat_logic.test.js teaz_logic.test.js
+python -m unittest test_teaz_collect test_teaz_build
 ```
 
 ### 증시자금(예탁금·신용융자) 자료

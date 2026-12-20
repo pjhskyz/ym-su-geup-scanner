@@ -92,7 +92,7 @@
     if (!root) return;
     destroy();
     if (state.sub !== 'moabom' && window.TeazView) {
-      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · HTS 캐릭터챗 트래커 30분 스냅샷')}<div id="cc-tz"></div></div>`;
+      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · 30분 스냅샷 (HTS 캐릭터챗 트래커 · 자체 수집)')}<div id="cc-tz"></div></div>`;
       window.TeazView.show(document.getElementById('cc-tz'), state.sub);
       return;
     }
