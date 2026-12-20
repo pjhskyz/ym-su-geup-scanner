@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="holdings.css">
 <link rel="stylesheet" href="research.css">
 <link rel="stylesheet" href="charchat.css">
+<link rel="stylesheet" href="teaz.css">
 <link rel="stylesheet" href="alert.css">
 <link rel="stylesheet" href="brief.css">
 <link rel="stylesheet" href="reports.css">
@@ -673,6 +674,8 @@
 <script src="research_logic.js"></script>
 <script src="research.js"></script>
 <script src="charchat_logic.js"></script>
+<script src="teaz_logic.js"></script>
+<script src="teaz.js"></script>
 <script src="charchat.js"></script>
 <script src="alert_logic.js"></script>
 <script src="alert.js"></script>
@@ -1594,7 +1597,8 @@ function gWsStop(){
 const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",charchat:"#charchat",alert:"#alert",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
-HASH_TAB["#close"]="noon";   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
+HASH_TAB["#close"]="noon";
+["teaz","toptoon","compare","value"].forEach(k=>{HASH_TAB["#charchat-"+k]="charchat";});   // 캐릭터채팅 하위 탭(charchat.js 가 고른다)   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
 // 왼쪽 메뉴: 모든 메뉴를 항상 보여 준다(예전의 상단 묶음 전환은 없앴다).
 function setNavGroup(){}
 const NAV_BUTTONS=[...document.querySelectorAll("#nav button"),document.getElementById("navSet")];
@@ -1607,6 +1611,7 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
   ["view-home","view-su","view-etf","view-holdings","view-charchat","view-alert","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
+  if(tab==="charchat"&&window.CharchatView&&HASH_TAB[location.hash]==="charchat")window.CharchatView.pickFromHash(location.hash);   // #charchat-teaz 등 하위 탭
   if(TAB_HASH[tab])history.replaceState(null,"",location.pathname+location.search+TAB_HASH[tab]);
   else if(HASH_TAB[location.hash])history.replaceState(null,"",location.pathname+location.search);
   if(tab!=="global")gStop();

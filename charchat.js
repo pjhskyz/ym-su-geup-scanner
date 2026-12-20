@@ -1,10 +1,18 @@
 // 리서치 > 캐릭터채팅 대화수 (#charchat). 자료: charchat_data.json (build_charchat_data.py, 모아봄).
+// 하위 탭 티즈·탑툰챗·비교·수익·가치(#charchat-teaz 등)는 teaz.js(TeazView)가 HTS 캐릭터챗 트래커 자료로 그린다.
 (function () {
   'use strict';
   const L = window.CharchatLogic;
   const FONT = {mono: "'IBM Plex Mono','IBM Plex Sans KR',monospace", sans: "'IBM Plex Sans KR',sans-serif"};
   const PALETTE = ['#1fd1a3', '#ffb020', '#ff6b6b', '#5aa9ff', '#c084fc', '#f472b6', '#a3e635', '#22d3ee', '#fb923c', '#94a3b8', '#e879f9', '#facc15'];
-  const state = {mode: 'daily', scale: 'log', hidden: new Set()};
+  const state = {mode: 'daily', scale: 'log', hidden: new Set(), sub: 'moabom'};
+  const SUB_IDS = ['teaz', 'toptoon', 'compare', 'value'];
+  const subHash = sub => (sub === 'moabom' ? '#charchat' : '#charchat-' + sub);
+  function pickFromHash(h) {
+    const m = /^#charchat-([a-z]+)$/.exec(h || '');
+    if (m && SUB_IDS.includes(m[1])) state.sub = m[1];
+    else if (h === '#charchat') state.sub = 'moabom';
+  }
   let root = null, data = null, error = '', loading = false, charts = [], lastLoad = 0;
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -73,17 +81,29 @@
     </div>`).join('');
   }
 
+  // 제목 줄 + 하위 탭(모아봄 12개 플랫폼 · 티즈 · 탑툰챗 · 비교 · 수익·가치)
+  function head(basis) {
+    const tabs = [['moabom', '12개 플랫폼', '모아봄']].concat((window.TeazView ? window.TeazView.TABS : []).map(t => [t[0], t[1], '']));
+    return `<div class="controls"><div class="title-block"><h1>캐릭터채팅 대화수</h1><span class="basis">${basis}</span></div><span class="spacer"></span><button class="btn" data-cc="reload">새로 확인</button></div>
+      <nav class="cc-subtabs" aria-label="캐릭터채팅 화면">${tabs.map(([id, label, tag]) => `<button type="button" data-cc-sub="${id}" class="${state.sub === id ? 'on' : ''}" aria-current="${state.sub === id ? 'page' : 'false'}">${esc(label)}${tag ? `<small>${tag}</small>` : ''}</button>`).join('')}</nav>`;
+  }
+
   function render() {
     if (!root) return;
     destroy();
+    if (state.sub !== 'moabom' && window.TeazView) {
+      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · HTS 캐릭터챗 트래커 30분 스냅샷')}<div id="cc-tz"></div></div>`;
+      window.TeazView.show(document.getElementById('cc-tz'), state.sub);
+      return;
+    }
     if (!data) {
-      root.innerHTML = `<div class="rs-wrap"><div class="controls"><div class="title-block"><h1>캐릭터채팅 대화수</h1></div></div><div class="rs-panel">${error ? '자료를 불러오지 못했습니다: ' + esc(error) : '불러오는 중…'}</div></div>`;
+      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('모아봄 랭킹 기준')}<div class="rs-panel">${error ? '자료를 불러오지 못했습니다: ' + esc(error) : '불러오는 중…'}</div></div>`;
       return;
     }
     const rows = L.summary(data);
     const last = rows.map(r => r.lastDate).filter(Boolean).sort().pop();
     root.innerHTML = `<div class="rs-wrap cc-wrap">
-      <div class="controls"><div class="title-block"><h1>캐릭터채팅 플랫폼별 대화수</h1><span class="basis">모아봄 랭킹 기준 · 일간 ${md(last)}</span></div><span class="spacer"></span><button class="btn" data-cc="reload">새로 확인</button></div>
+      ${head(`모아봄 랭킹 기준 · 일간 ${md(last)}`)}
       <div class="rs-basis"><span>일간 기준일 ${esc(last || '—')}</span><span>수집 ${esc(kst(data.updated_at))}</span><span>기록 ${Object.keys(data.daily).length}일 · 주간 ${Object.keys(data.weekly).length}주</span>${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
       <p class="cc-lead">${takeaway(rows)}</p>
       <section class="rs-panel"><div class="rs-panel-head"><h2>플랫폼 요약</h2><span class="cc-dim">일간 = 랭킹 작품의 전일 대화 증가분 합계 · 주간 = 한 주 랭킹에 든 작품 전체</span></div>${table(rows)}</section>
@@ -156,7 +176,13 @@
     root.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b || !root.contains(b)) return;
-      if (b.dataset.cc === 'reload') return load(true);
+      if (b.dataset.ccSub) {
+        state.sub = b.dataset.ccSub;
+        history.replaceState(null, '', location.pathname + location.search + subHash(state.sub));
+        if (state.sub === 'moabom' && !data) return load();
+        return render();
+      }
+      if (b.dataset.cc === 'reload') return state.sub === 'moabom' ? load(true) : window.TeazView && window.TeazView.reload();
       if (b.dataset.ccMode) { state.mode = b.dataset.ccMode; return render(); }
       if (b.dataset.ccScale) { state.scale = b.dataset.ccScale; return render(); }
       if (b.dataset.ccChip) { const id = b.dataset.ccChip; state.hidden.has(id) ? state.hidden.delete(id) : state.hidden.add(id); return render(); }
@@ -167,9 +193,19 @@
   window.CharchatView = {
     mount: function () {
       if (!root) { root = document.getElementById('view-charchat'); if (!root) return; bind(); }
-      if (!data || Date.now() - lastLoad > 10 * 60 * 1000) return load();
+      if (location.hash !== subHash(state.sub)) history.replaceState(null, '', location.pathname + location.search + subHash(state.sub));
+      if (state.sub === 'moabom' && (!data || Date.now() - lastLoad > 10 * 60 * 1000)) return load();
       render();
     },
+    // 주소(#charchat-teaz 등)로 하위 탭을 고른다. index.html 이 화면을 열기 전에 부른다.
+    pickFromHash: pickFromHash,
     unmount: destroy,
   };
+  // 캐릭터채팅 화면을 보고 있는 중에 주소만 바뀐 경우(뒤로 가기·링크) 하위 탭을 따라간다.
+  window.addEventListener('hashchange', () => {
+    if (!root || root.style.display === 'none' || !/^#charchat(-|$)/.test(location.hash)) return;
+    const before = state.sub;
+    pickFromHash(location.hash);
+    if (state.sub !== before) { if (state.sub === 'moabom' && !data) load(); else render(); }
+  });
 })();

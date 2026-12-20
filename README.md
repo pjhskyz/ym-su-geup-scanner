@@ -129,6 +129,7 @@ ETF별 순자산총액과 기준일, 비교 시작일 순자산을 곱한 **비�
 | 수출입 분석 | `/#trade` | `trade_data.json` (관세청 품목별·국가별 수출입실적, 수출 10일 단위 잠정치) | 인증키를 등록하면 동작 |
 | 자산운용사 ETF 비중 변화 | `/#holdings` | `holdings_data.json` (기존 ETF 구성변동 화면) | 사용 가능 |
 | 캐릭터채팅 대화수 | `/#charchat` | `charchat_data.json` (모아봄 플랫폼별 랭킹·주간 트렌드, 맥미니 크롬에서 수집) | 사용 가능 |
+| 캐릭터채팅 > 티즈·탑툰챗·비교·수익·가치 | `/#charchat-teaz` · `-toptoon` · `-compare` · `-value` | HTS-Web [8000] 캐릭터챗 트래커 `/api/teaz` 를 Netlify `/hts/teaz` 로 중계 | 사용 가능 |
 
 `build_research_data.py`는 네트워크를 쓰지 않고 방금 발행된 `scanner_data.json`·`stocks_data.json`만 읽어 `research_data.json`을 만듭니다. `build-scanner-data` 워크플로에서 시장지표 생성 직후 실행되며, 실패해도 시장지표 발행을 막지 않고 기존 파일을 유지합니다.
 
@@ -156,9 +157,16 @@ ETF별 순자산총액과 기준일, 비교 시작일 순자산을 곱한 **비�
 - **GitHub 서버에서는 모아봄이 403(Cloudflare)으로 막혀** Actions로 수집할 수 없습니다. 매일 두 번 Claude 예약 작업이 맥미니 크롬에서 `charchat_pipeline/browser_collect.js` 를 실행해 결과를 받고, `python build_charchat_data.py --merge <결과.json>` 으로 합쳐 `main` 에 올립니다.
 - 로그인 없이 열리는 것은 가장 최근 하루뿐이고, 로그인해도 지난 30일까지만 열립니다. 하루를 통째로 놓치면 그 날짜는 비어 있게 됩니다. 2026-11-17~12-15의 랭킹 개수·빈 값 수와 1위 작품은 기록이 없습니다(합계만 있음).
 
+#### 티즈 · 탑툰챗 · 비교 · 수익·가치 탭
+
+- 캐릭터채팅 대화수 화면의 하위 탭입니다(`teaz.js`, `teaz_logic.js`, `teaz.css`). 자료는 저장소에 쌓지 않고, HTS-Web(hts-web.duckdns.org) **[8000] 캐릭터챗 트래커**가 30분마다 쌓는 `/api/teaz` 를 화면을 열 때 받아 그립니다. `_redirects` 의 `/hts/teaz`(썸네일은 `/hts/teaz/img`)가 승인된 회원에게만 중계합니다.
+- 원천: 레진 「티즈」(myteaz.io, `message_count` 메시지)와 탑코미디어(엔키AX) 「탑툰챗」(chat.toptoon.com·.jp·global·.net, `chatCount` 채팅)의 공개 캐릭터별 누적 카운터, 모회사(키다리스튜디오 020120 · 엔키AX 134580) 주가·시총·컨센·DART 실적. 두 지표는 단위가 달라 원값 비율로 비교하지 않습니다.
+- 수익·가치 탭은 활동량 × 단가 또는 이용자 × ARPU(기본 5.8만원) 프록시 모델이며 회사 공시가 아닙니다. 입력값은 보는 사람 브라우저에만 저장됩니다(`localStorage` `tz_in1`). 계산식은 HTS-Web `screens/teaz.js` 와 같습니다.
+- HTS-Web 서버가 꺼져 있으면 이 탭들만 "불러오지 못했습니다"가 뜨고, 모아봄 12개 플랫폼 탭은 그대로 열립니다. 스냅샷이 2시간 넘게 멈추면 화면 위에 경고가 뜹니다.
+
 ```bash
 python -m unittest test_charchat_data
-node --test charchat_logic.test.js
+node --test charchat_logic.test.js teaz_logic.test.js
 ```
 
 ### 증시자금(예탁금·신용융자) 자료

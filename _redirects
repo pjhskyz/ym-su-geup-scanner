@@ -15,6 +15,11 @@
 # 3) 시세 프록시 — 브라우저의 CORS 제약 없이 Yahoo Finance 를 중계한다. 승인된 회원만.
 /yf/*        https://query1.finance.yahoo.com/:splat  200!  Role=member,admin
 
+# 3-1) 캐릭터챗 트래커 프록시 — HTS-Web [8000] 이 30분마다 쌓는 티즈·탑툰챗 자료와 캐릭터 썸네일. 승인된 회원만.
+#      (캐릭터채팅 대화수 > 티즈·탑툰챗·비교·수익·가치 탭, teaz.js. 썸네일 주소 ?u= 는 그대로 넘어간다.)
+/hts/teaz/img  https://hts-web.duckdns.org/api/teaz/img  200!  Role=member,admin
+/hts/teaz      https://hts-web.duckdns.org/api/teaz      200!  Role=member,admin
+
 # 4) 나머지 모든 화면·자료(JSON 포함)는 승인된 회원만.
 /*           /:splat           200!  Role=member,admin
 
