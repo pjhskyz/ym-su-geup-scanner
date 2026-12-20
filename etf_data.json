@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-19T01:45:02.394433+00:00",
+  "generated_at": "2026-12-20T00:57:54.967616+00:00",
   "collection_mode": "live_collection",
-  "last_collection_at": "2026-12-19T01:44:46.209443+00:00",
+  "last_collection_at": "2026-12-20T00:57:45.698107+00:00",
   "method": {
     "version": "etf-scanner-price-v1",
     "label": "자체 계산 · 공급자 가격 기반 · 원본 산식과 다름",
@@ -72,7 +72,7 @@
       "KR": "XKRX",
       "US": "XNYS"
     },
-    "evaluated_at": "2026-12-19T01:41:16.286133+00:00",
+    "evaluated_at": "2026-12-20T00:54:37.268077+00:00",
     "explicit_asof": false,
     "verified_closure_overrides": [
       {
@@ -381,7 +381,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=367760",
       "source_retrieved_at": [
-        "20261219T014118182986"
+        "20261220T005439122674"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -649,7 +649,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=475300",
       "source_retrieved_at": [
-        "20261219T014119798691"
+        "20261220T005440607803"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -917,11 +917,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091160",
       "source_retrieved_at": [
-        "20261219T014119799235"
+        "20261220T005440649565"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.020632240436868288,
       "rs_price_63": -0.047799717959557286,
       "rs_price_126": -0.05931592003298103,
@@ -1185,11 +1185,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=140700",
       "source_retrieved_at": [
-        "20261219T014120753168"
+        "20261220T005441490784"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.052280290990947,
       "rs_price_63": 0.10048924615983912,
       "rs_price_126": 0.263285107547765,
@@ -1453,7 +1453,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=475310",
       "source_retrieved_at": [
-        "20261219T014120762913"
+        "20261220T005441766850"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -1721,11 +1721,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=487240",
       "source_retrieved_at": [
-        "20261219T014121944925"
+        "20261220T005442378442"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.2151051333005054,
       "rs_price_63": 0.010711579891091172,
       "rs_price_126": -0.008533902835691443,
@@ -1989,7 +1989,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=457990",
       "source_retrieved_at": [
-        "20261219T014121953279"
+        "20261220T005442907022"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -2257,7 +2257,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=228790",
       "source_retrieved_at": [
-        "20261219T014122954326"
+        "20261220T005443386728"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -2525,7 +2525,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=307520",
       "source_retrieved_at": [
-        "20261219T014123086812"
+        "20261220T005443795986"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -2793,7 +2793,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0008T0",
       "source_retrieved_at": [
-        "20261219T014124102957"
+        "20261220T005444279156"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -3061,11 +3061,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=445290",
       "source_retrieved_at": [
-        "20261219T014124123011"
+        "20261220T005444592868"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.14029248058381438,
       "rs_price_63": 0.1816009267120391,
       "rs_price_126": 0.11943280307921522,
@@ -3329,11 +3329,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091170",
       "source_retrieved_at": [
-        "20261219T014124345613"
+        "20261220T005444676648"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.08044254007293017,
       "rs_price_63": 0.03673797435706283,
       "rs_price_126": 0.2792268550005985,
@@ -3597,7 +3597,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=471760",
       "source_retrieved_at": [
-        "20261219T014125086627"
+        "20261220T005445051927"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -3865,11 +3865,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117460",
       "source_retrieved_at": [
-        "20261219T014125256727"
+        "20261220T005445521864"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.09288224904584363,
       "rs_price_63": 0.04394010985834873,
       "rs_price_126": 0.1055027855407491,
@@ -4133,7 +4133,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=381570",
       "source_retrieved_at": [
-        "20261219T014125292462"
+        "20261220T005445533079"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -4401,7 +4401,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=305540",
       "source_retrieved_at": [
-        "20261219T014126219997"
+        "20261220T005445970006"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -4669,11 +4669,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117700",
       "source_retrieved_at": [
-        "20261219T014126249212"
+        "20261220T005446426494"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.06286290519419957,
       "rs_price_63": 0.07502945912367365,
       "rs_price_126": 0.18608828696109303,
@@ -4937,7 +4937,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=150460",
       "source_retrieved_at": [
-        "20261219T014126249822"
+        "20261220T005446444869"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -5205,7 +5205,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=210780",
       "source_retrieved_at": [
-        "20261219T014127355195"
+        "20261220T005446873721"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -5473,7 +5473,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=227560",
       "source_retrieved_at": [
-        "20261219T014127365373"
+        "20261220T005447298100"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -5741,7 +5741,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=438900",
       "source_retrieved_at": [
-        "20261219T014127380622"
+        "20261220T005447359759"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -6009,7 +6009,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=157490",
       "source_retrieved_at": [
-        "20261219T014128306272"
+        "20261220T005447759603"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -6277,7 +6277,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=433500",
       "source_retrieved_at": [
-        "20261219T014128489444"
+        "20261220T005448146484"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -6545,11 +6545,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091180",
       "source_retrieved_at": [
-        "20261219T014128499067"
+        "20261220T005448266318"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.10102179996717209,
       "rs_price_63": 0.162241756357706,
       "rs_price_126": 0.061707125995325574,
@@ -6813,7 +6813,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=139230",
       "source_retrieved_at": [
-        "20261219T014129253358"
+        "20261220T005448640967"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -7081,7 +7081,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=364970",
       "source_retrieved_at": [
-        "20261219T014129455632"
+        "20261220T005449042892"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -7349,7 +7349,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=228800",
       "source_retrieved_at": [
-        "20261219T014129466382"
+        "20261220T005449166546"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -7617,7 +7617,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=466920",
       "source_retrieved_at": [
-        "20261219T014130387192"
+        "20261220T005449493585"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -7885,7 +7885,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=463250",
       "source_retrieved_at": [
-        "20261219T014130603012"
+        "20261220T005449897479"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -8153,11 +8153,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=300950",
       "source_retrieved_at": [
-        "20261219T014130604064"
+        "20261220T005450020320"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.015702206149035836,
       "rs_price_63": 0.14653547212333162,
       "rs_price_126": 0.2046740611716289,
@@ -8421,7 +8421,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=449450",
       "source_retrieved_at": [
-        "20261219T014131337666"
+        "20261220T005450390841"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -8689,11 +8689,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266360",
       "source_retrieved_at": [
-        "20261219T014131735446"
+        "20261220T005450784808"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.06522575265152586,
       "rs_price_63": 0.14106125828685356,
       "rs_price_126": 0.16479676055813197,
@@ -8957,7 +8957,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=421320",
       "source_retrieved_at": [
-        "20261219T014131756200"
+        "20261220T005450905805"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -9225,7 +9225,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=307510",
       "source_retrieved_at": [
-        "20261219T014132301121"
+        "20261220T005451294185"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -9493,11 +9493,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=102970",
       "source_retrieved_at": [
-        "20261219T014132889316"
+        "20261220T005451671371"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.10066168873107673,
       "rs_price_63": 0.07198242894439832,
       "rs_price_126": 0.022892936355647597,
@@ -9761,7 +9761,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=483020",
       "source_retrieved_at": [
-        "20261219T014132905186"
+        "20261220T005451794897"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -10029,11 +10029,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=244580",
       "source_retrieved_at": [
-        "20261219T014133232286"
+        "20261220T005452179641"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.14440272459809678,
       "rs_price_63": 0.28192127533715206,
       "rs_price_126": 0.21238019151926868,
@@ -10297,7 +10297,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=261070",
       "source_retrieved_at": [
-        "20261219T014134060425"
+        "20261220T005452559925"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -10574,11 +10574,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117680",
       "source_retrieved_at": [
-        "20261219T014426743497"
+        "20261220T005729016071"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.141532762190562,
       "rs_price_63": 0.10058949773656545,
       "rs_price_126": 0.21099935924545354,
@@ -10851,11 +10851,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=140710",
       "source_retrieved_at": [
-        "20261219T014427875457"
+        "20261220T005729910302"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.01486824548368415,
       "rs_price_63": 0.2813899404573963,
       "rs_price_126": 0.42972532569657773,
@@ -11128,11 +11128,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=102960",
       "source_retrieved_at": [
-        "20261219T014428353475"
+        "20261220T005730228872"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.13401490212973743,
       "rs_price_63": -5.3196302044478116e-05,
       "rs_price_126": -0.02386994760270611,
@@ -11405,11 +11405,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266390",
       "source_retrieved_at": [
-        "20261219T014428748544"
+        "20261220T005730509582"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.07312300675487937,
       "rs_price_63": 0.14284409710000523,
       "rs_price_126": 0.1966740611716289,
@@ -11682,11 +11682,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266410",
       "source_retrieved_at": [
-        "20261219T014428996633"
+        "20261220T005730761211"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.01207669632073527,
       "rs_price_63": 0.15862683512175646,
       "rs_price_126": 0.36273270876189745,
@@ -11959,11 +11959,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266370",
       "source_retrieved_at": [
-        "20261219T014429295626"
+        "20261220T005731123553"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.04185913768425187,
       "rs_price_63": 0.0013511375121096902,
       "rs_price_126": -0.026487444526540727,
@@ -12236,11 +12236,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266420",
       "source_retrieved_at": [
-        "20261219T014429893735"
+        "20261220T005731359466"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.057859550790771985,
       "rs_price_63": 0.22388505432084793,
       "rs_price_126": 0.24755377229778552,
@@ -12513,11 +12513,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=395150",
       "source_retrieved_at": [
-        "20261219T014429931161"
+        "20261220T005731603088"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.04577172189403922,
       "rs_price_63": 0.22424672837232373,
       "rs_price_126": 0.31726486020310596,
@@ -12790,7 +12790,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0209D0",
       "source_retrieved_at": [
-        "20261219T014430443248"
+        "20261220T005731973289"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -13069,7 +13069,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=471990",
       "source_retrieved_at": [
-        "20261219T014431037266"
+        "20261220T005732264349"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -13346,7 +13346,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=329200",
       "source_retrieved_at": [
-        "20261219T014431047634"
+        "20261220T005732514961"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -13623,7 +13623,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=315270",
       "source_retrieved_at": [
-        "20261219T014431201704"
+        "20261220T005732515851"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -13900,7 +13900,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=365000",
       "source_retrieved_at": [
-        "20261219T014432178912"
+        "20261220T005733153258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -14177,7 +14177,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=322400",
       "source_retrieved_at": [
-        "20261219T014432194752"
+        "20261220T005733466036"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -14450,7 +14450,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=314700",
       "source_retrieved_at": [
-        "20261219T014432205782"
+        "20261220T005733466803"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -14727,7 +14727,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=454320",
       "source_retrieved_at": [
-        "20261219T014433311867"
+        "20261220T005734012511"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -15000,7 +15000,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=367770",
       "source_retrieved_at": [
-        "20261219T014433328055"
+        "20261220T005734315053"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -15273,7 +15273,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=446700",
       "source_retrieved_at": [
-        "20261219T014433338904"
+        "20261220T005734350649"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -15546,7 +15546,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0141S0",
       "source_retrieved_at": [
-        "20261219T014434459279"
+        "20261220T005734873258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -15818,7 +15818,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=464600",
       "source_retrieved_at": [
-        "20261219T014434487044"
+        "20261220T005735201386"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -16095,7 +16095,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0150K0",
       "source_retrieved_at": [
-        "20261219T014434487564"
+        "20261220T005735211697"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -16371,7 +16371,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0219B0",
       "source_retrieved_at": [
-        "20261219T014435214271"
+        "20261220T005735551798"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -16645,11 +16645,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ARKG.K",
       "source_retrieved_at": [
-        "20261219T014134155274",
-        "20261219T014135341229",
-        "20261219T014136382683",
-        "20261219T014137562712",
-        "20261219T014138675495"
+        "20261220T005452599100",
+        "20261220T005453556183",
+        "20261220T005454595782",
+        "20261220T005455556007",
+        "20261220T005456515431"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -16917,11 +16917,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SOXX.O",
       "source_retrieved_at": [
-        "20261219T014134235327",
-        "20261219T014135348908",
-        "20261219T014136366458",
-        "20261219T014137573658",
-        "20261219T014138753449"
+        "20261220T005453100037",
+        "20261220T005454093833",
+        "20261220T005455089428",
+        "20261220T005456048044",
+        "20261220T005457146422"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -17189,11 +17189,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XSD",
       "source_retrieved_at": [
-        "20261219T014135189228",
-        "20261219T014136378344",
-        "20261219T014137569845",
-        "20261219T014138756148",
-        "20261219T014139856615"
+        "20261220T005453461163",
+        "20261220T005454564315",
+        "20261220T005455526598",
+        "20261220T005456521254",
+        "20261220T005457438158"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -17466,11 +17466,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PSI",
       "source_retrieved_at": [
-        "20261219T014139880706",
-        "20261219T014141061131",
-        "20261219T014142257324",
-        "20261219T014143434781",
-        "20261219T014144448580"
+        "20261220T005457512638",
+        "20261220T005458468969",
+        "20261220T005459416866",
+        "20261220T005500339322",
+        "20261220T005501295493"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -17743,11 +17743,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GNOM.O",
       "source_retrieved_at": [
-        "20261219T014139881143",
-        "20261219T014141051248",
-        "20261219T014142258990",
-        "20261219T014143433634",
-        "20261219T014144440002"
+        "20261220T005458106247",
+        "20261220T005459074519",
+        "20261220T005500030559",
+        "20261220T005500997688",
+        "20261220T005501914689"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -18015,11 +18015,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SKYY.O",
       "source_retrieved_at": [
-        "20261219T014141071844",
-        "20261219T014142254609",
-        "20261219T014143455696",
-        "20261219T014144654849",
-        "20261219T014145844912"
+        "20261220T005458362796",
+        "20261220T005459317410",
+        "20261220T005500250085",
+        "20261220T005501208637",
+        "20261220T005502175721"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -18296,11 +18296,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/QTEC.O",
       "source_retrieved_at": [
-        "20261219T014145457008",
-        "20261219T014146655436",
-        "20261219T014147847074",
-        "20261219T014148851267",
-        "20261219T014150054438"
+        "20261220T005502221452",
+        "20261220T005503185677",
+        "20261220T005504146523",
+        "20261220T005505104443",
+        "20261220T005506062408"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -18568,11 +18568,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLK",
       "source_retrieved_at": [
-        "20261219T014145457446",
-        "20261219T014146665449",
-        "20261219T014147852026",
-        "20261219T014148847827",
-        "20261219T014150041934"
+        "20261220T005502873909",
+        "20261220T005503800557",
+        "20261220T005504722902",
+        "20261220T005505676398",
+        "20261220T005506598206"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -18845,11 +18845,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IGV",
       "source_retrieved_at": [
-        "20261219T014147038158",
-        "20261219T014148237770",
-        "20261219T014149422592",
-        "20261219T014150726538",
-        "20261219T014151742902"
+        "20261220T005503137583",
+        "20261220T005504060995",
+        "20261220T005505018693",
+        "20261220T005505943718",
+        "20261220T005506871861"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -19122,11 +19122,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CARZ.O",
       "source_retrieved_at": [
-        "20261219T014151036175",
-        "20261219T014152238039",
-        "20261219T014153238361",
-        "20261219T014154248241",
-        "20261219T014155244015"
+        "20261220T005506992394",
+        "20261220T005507951816",
+        "20261220T005508893166",
+        "20261220T005509823907",
+        "20261220T005510745538"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -19394,11 +19394,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHS",
       "source_retrieved_at": [
-        "20261219T014151051868",
-        "20261219T014152228951",
-        "20261219T014153236868",
-        "20261219T014154234475",
-        "20261219T014155230333"
+        "20261220T005507567645",
+        "20261220T005508489078",
+        "20261220T005509421342",
+        "20261220T005510338353",
+        "20261220T005511296984"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -19671,11 +19671,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHF",
       "source_retrieved_at": [
-        "20261219T014152747445",
-        "20261219T014153754156",
-        "20261219T014154760065",
-        "20261219T014155753268",
-        "20261219T014156835948"
+        "20261220T005507837745",
+        "20261220T005508802719",
+        "20261220T005509757012",
+        "20261220T005510682067",
+        "20261220T005511604225"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -19948,11 +19948,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FDN",
       "source_retrieved_at": [
-        "20261219T014156235225",
-        "20261219T014157236223",
-        "20261219T014158434099",
-        "20261219T014159421081",
-        "20261219T014200429030"
+        "20261220T005511704087",
+        "20261220T005512656653",
+        "20261220T005513591419",
+        "20261220T005514513712",
+        "20261220T005515479503"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -20229,11 +20229,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IBB.O",
       "source_retrieved_at": [
-        "20261219T014156243995",
-        "20261219T014157247070",
-        "20261219T014158442309",
-        "20261219T014159448759",
-        "20261219T014200447142"
+        "20261220T005512227905",
+        "20261220T005513145280",
+        "20261220T005514107378",
+        "20261220T005515058962",
+        "20261220T005516019617"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -20510,11 +20510,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SEA",
       "source_retrieved_at": [
-        "20261219T014157864113",
-        "20261219T014158872401",
-        "20261219T014159888839",
-        "20261219T014200905937",
-        "20261219T014201919232"
+        "20261220T005512562346",
+        "20261220T005513520607",
+        "20261220T005514452051",
+        "20261220T005515377523",
+        "20261220T005516294497"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -20782,11 +20782,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ROBO.K",
       "source_retrieved_at": [
-        "20261219T014201625987",
-        "20261219T014202625563",
-        "20261219T014203625986",
-        "20261219T014204621111",
-        "20261219T014205630462"
+        "20261220T005516409351",
+        "20261220T005517335343",
+        "20261220T005518267004",
+        "20261220T005519193611",
+        "20261220T005520155297"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -21059,11 +21059,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PJP",
       "source_retrieved_at": [
-        "20261219T014201626400",
-        "20261219T014202638508",
-        "20261219T014203649035",
-        "20261219T014204656499",
-        "20261219T014205651049"
+        "20261220T005516982502",
+        "20261220T005517914660",
+        "20261220T005518872613",
+        "20261220T005519827484",
+        "20261220T005520786738"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -21331,11 +21331,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XBI",
       "source_retrieved_at": [
-        "20261219T014202922999",
-        "20261219T014204130356",
-        "20261219T014205141556",
-        "20261219T014206373053",
-        "20261219T014207381021"
+        "20261220T005517216309",
+        "20261220T005518177948",
+        "20261220T005519111026",
+        "20261220T005520037849",
+        "20261220T005520958143"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -21608,11 +21608,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHE",
       "source_retrieved_at": [
-        "20261219T014206627085",
-        "20261219T014207641271",
-        "20261219T014208640749",
-        "20261219T014209829347",
-        "20261219T014210845526"
+        "20261220T005521089826",
+        "20261220T005522017683",
+        "20261220T005522960552",
+        "20261220T005523939391",
+        "20261220T005524871895"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -21880,11 +21880,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLV",
       "source_retrieved_at": [
-        "20261219T014206652530",
-        "20261219T014207643915",
-        "20261219T014208649042",
-        "20261219T014209824400",
-        "20261219T014210829488"
+        "20261220T005521745979",
+        "20261220T005522680178",
+        "20261220T005523632549",
+        "20261220T005524582832",
+        "20261220T005525511299"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -22157,11 +22157,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PNQI.O",
       "source_retrieved_at": [
-        "20261219T014208387081",
-        "20261219T014209412048",
-        "20261219T014210414384",
-        "20261219T014211414909",
-        "20261219T014212411518"
+        "20261220T005521919122",
+        "20261220T005522844566",
+        "20261220T005523807002",
+        "20261220T005524765554",
+        "20261220T005525697713"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -22429,11 +22429,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHE",
       "source_retrieved_at": [
-        "20261219T014211833438",
-        "20261219T014212825451",
-        "20261219T014213834837",
-        "20261219T014214840577",
-        "20261219T014215838308"
+        "20261220T005525833649",
+        "20261220T005526764562",
+        "20261220T005527710152",
+        "20261220T005528633653",
+        "20261220T005529561753"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -22706,11 +22706,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SLX",
       "source_retrieved_at": [
-        "20261219T014212033670",
-        "20261219T014213047143",
-        "20261219T014214051604",
-        "20261219T014215053469",
-        "20261219T014216044023"
+        "20261220T005526478144",
+        "20261220T005527450575",
+        "20261220T005528373622",
+        "20261220T005529298084",
+        "20261220T005530247516"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -22987,11 +22987,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/COPX.K",
       "source_retrieved_at": [
-        "20261219T014213623819",
-        "20261219T014214631138",
-        "20261219T014215634643",
-        "20261219T014216646690",
-        "20261219T014217664176"
+        "20261220T005526631893",
+        "20261220T005527593558",
+        "20261220T005528560572",
+        "20261220T005529512063",
+        "20261220T005530473596"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -23264,11 +23264,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IXG",
       "source_retrieved_at": [
-        "20261219T014216850965",
-        "20261219T014217853419",
-        "20261219T014218876419",
-        "20261219T014219886987",
-        "20261219T014220886554"
+        "20261220T005530494196",
+        "20261220T005531424462",
+        "20261220T005532355219",
+        "20261220T005533322465",
+        "20261220T005534284558"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -23536,11 +23536,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GRID.O",
       "source_retrieved_at": [
-        "20261219T014217049976",
-        "20261219T014218045754",
-        "20261219T014219048962",
-        "20261219T014220038480",
-        "20261219T014221042544"
+        "20261220T005531212625",
+        "20261220T005532177408",
+        "20261220T005533097655",
+        "20261220T005534067129",
+        "20261220T005534990682"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -23813,11 +23813,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/QCLN.O",
       "source_retrieved_at": [
-        "20261219T014218884260",
-        "20261219T014219909625",
-        "20261219T014220912279",
-        "20261219T014222114858",
-        "20261219T014223118395"
+        "20261220T005531451085",
+        "20261220T005532406641",
+        "20261220T005533344623",
+        "20261220T005534277330",
+        "20261220T005535241183"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -24090,11 +24090,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IYZ",
       "source_retrieved_at": [
-        "20261219T014221911887",
-        "20261219T014222915554",
-        "20261219T014223928332",
-        "20261219T014224949037",
-        "20261219T014225960841"
+        "20261220T005535226882",
+        "20261220T005536183826",
+        "20261220T005537156004",
+        "20261220T005538090518",
+        "20261220T005539009122"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -24362,11 +24362,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLF",
       "source_retrieved_at": [
-        "20261219T014222127446",
-        "20261219T014223130074",
-        "20261219T014224322229",
-        "20261219T014225318173",
-        "20261219T014226313615"
+        "20261220T005535917603",
+        "20261220T005536883736",
+        "20261220T005537804846",
+        "20261220T005538763562",
+        "20261220T005539716981"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -24634,11 +24634,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XTL",
       "source_retrieved_at": [
-        "20261219T014224320166",
-        "20261219T014225333124",
-        "20261219T014226338346",
-        "20261219T014227362719",
-        "20261219T014228369963"
+        "20261220T005536175404",
+        "20261220T005537101530",
+        "20261220T005538061987",
+        "20261220T005538993439",
+        "20261220T005539922583"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -24906,11 +24906,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KIE",
       "source_retrieved_at": [
-        "20261219T014226957632",
-        "20261219T014227962924",
-        "20261219T014228961551",
-        "20261219T014229957599",
-        "20261219T014230962283"
+        "20261220T005539971440",
+        "20261220T005540929969",
+        "20261220T005542069113",
+        "20261220T005542994882",
+        "20261220T005543916319"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -25183,11 +25183,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PEJ",
       "source_retrieved_at": [
-        "20261219T014227324861",
-        "20261219T014228359347",
-        "20261219T014229346148",
-        "20261219T014230353977",
-        "20261219T014231551695"
+        "20261220T005540857745",
+        "20261220T005541789132",
+        "20261220T005542715217",
+        "20261220T005543639515",
+        "20261220T005544743789"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -25455,11 +25455,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLE",
       "source_retrieved_at": [
-        "20261219T014229388763",
-        "20261219T014230385904",
-        "20261219T014231546216",
-        "20261219T014232551954",
-        "20261219T014233555270"
+        "20261220T005540864925",
+        "20261220T005541816000",
+        "20261220T005542909825",
+        "20261220T005543868054",
+        "20261220T005544790050"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -25732,11 +25732,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PICK.K",
       "source_retrieved_at": [
-        "20261219T014231984768",
-        "20261219T014233018845",
-        "20261219T014234026948",
-        "20261219T014235024756",
-        "20261219T014236038205"
+        "20261220T005544893670",
+        "20261220T005545853097",
+        "20261220T005546812112",
+        "20261220T005547779471",
+        "20261220T005548711893"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -26009,11 +26009,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IAI",
       "source_retrieved_at": [
-        "20261219T014232750428",
-        "20261219T014233759730",
-        "20261219T014234767650",
-        "20261219T014235769949",
-        "20261219T014236786280"
+        "20261220T005545670535",
+        "20261220T005546638082",
+        "20261220T005547569463",
+        "20261220T005548521361",
+        "20261220T005549482945"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -26281,11 +26281,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KRE",
       "source_retrieved_at": [
-        "20261219T014234548693",
-        "20261219T014235549597",
-        "20261219T014236558399",
-        "20261219T014237562302",
-        "20261219T014238573519"
+        "20261220T005545763026",
+        "20261220T005546722017",
+        "20261220T005547638901",
+        "20261220T005548571116",
+        "20261220T005549500305"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -26558,11 +26558,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IYT",
       "source_retrieved_at": [
-        "20261219T014237043632",
-        "20261219T014238058345",
-        "20261219T014239057566",
-        "20261219T014240235888",
-        "20261219T014241226666"
+        "20261220T005549641948",
+        "20261220T005550562473",
+        "20261220T005551483453",
+        "20261220T005552502485",
+        "20261220T005553453923"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -26830,11 +26830,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KBE",
       "source_retrieved_at": [
-        "20261219T014237790588",
-        "20261219T014238805854",
-        "20261219T014240003677",
-        "20261219T014241006692",
-        "20261219T014242187410"
+        "20261220T005550439339",
+        "20261220T005551360713",
+        "20261220T005552285759",
+        "20261220T005553275875",
+        "20261220T005554234870"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -27107,11 +27107,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/VOX",
       "source_retrieved_at": [
-        "20261219T014239581902",
-        "20261219T014240602513",
-        "20261219T014241605209",
-        "20261219T014242596602",
-        "20261219T014243595515"
+        "20261220T005550453165",
+        "20261220T005551382883",
+        "20261220T005552306685",
+        "20261220T005553230398",
+        "20261220T005554186472"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -27379,11 +27379,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XOP",
       "source_retrieved_at": [
-        "20261219T014242232470",
-        "20261219T014243372464",
-        "20261219T014244600298",
-        "20261219T014245614941",
-        "20261219T014246784730"
+        "20261220T005554412654",
+        "20261220T005555366540",
+        "20261220T005556324839",
+        "20261220T005557249842",
+        "20261220T005558207320"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -27656,11 +27656,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/AMLP.K",
       "source_retrieved_at": [
-        "20261219T014243365652",
-        "20261219T014244608223",
-        "20261219T014245620916",
-        "20261219T014246796480",
-        "20261219T014247813918"
+        "20261220T005555105563",
+        "20261220T005556035884",
+        "20261220T005556997448",
+        "20261220T005558129875",
+        "20261220T005559049663"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -27928,11 +27928,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLI",
       "source_retrieved_at": [
-        "20261219T014244598591",
-        "20261219T014245604156",
-        "20261219T014246793907",
-        "20261219T014247785147",
-        "20261219T014248973204"
+        "20261220T005555195704",
+        "20261220T005556150484",
+        "20261220T005557074194",
+        "20261220T005558102436",
+        "20261220T005559026736"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -28200,11 +28200,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLY",
       "source_retrieved_at": [
-        "20261219T014247792609",
-        "20261219T014248979990",
-        "20261219T014249975396",
-        "20261219T014250977849",
-        "20261219T014251996211"
+        "20261220T005559141348",
+        "20261220T005600066459",
+        "20261220T005601060571",
+        "20261220T005601992053",
+        "20261220T005602956823"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -28477,11 +28477,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IXP",
       "source_retrieved_at": [
-        "20261219T014248984550",
-        "20261219T014249984691",
-        "20261219T014250997599",
-        "20261219T014252204878",
-        "20261219T014253198762"
+        "20261220T005559948894",
+        "20261220T005601153736",
+        "20261220T005602071799",
+        "20261220T005603028433",
+        "20261220T005603995093"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -28754,11 +28754,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/BIZD.K",
       "source_retrieved_at": [
-        "20261219T014249973464",
-        "20261219T014250974170",
-        "20261219T014251993874",
-        "20261219T014253016802",
-        "20261219T014254011402"
+        "20261220T005559975930",
+        "20261220T005601095799",
+        "20261220T005602050810",
+        "20261220T005603007581",
+        "20261220T005603941017"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -29026,11 +29026,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XTN",
       "source_retrieved_at": [
-        "20261219T014253026365",
-        "20261219T014254034978",
-        "20261219T014255246394",
-        "20261219T014256242444",
-        "20261219T014257399787"
+        "20261220T005603924347",
+        "20261220T005604849729",
+        "20261220T005605806840",
+        "20261220T005606731441",
+        "20261220T005607682572"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -29298,11 +29298,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XRT",
       "source_retrieved_at": [
-        "20261219T014254196125",
-        "20261219T014255251011",
-        "20261219T014256247365",
-        "20261219T014257381072",
-        "20261219T014258388394"
+        "20261220T005604900166",
+        "20261220T005605855822",
+        "20261220T005606778221",
+        "20261220T005607706496",
+        "20261220T005608624102"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -29579,11 +29579,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FIW",
       "source_retrieved_at": [
-        "20261219T014255017832",
-        "20261219T014256205696",
-        "20261219T014257401428",
-        "20261219T014258399729",
-        "20261219T014259587625"
+        "20261220T005604923242",
+        "20261220T005605885758",
+        "20261220T005606811123",
+        "20261220T005607738072",
+        "20261220T005608668117"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -29856,11 +29856,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/HAP",
       "source_retrieved_at": [
-        "20261219T014258410618",
-        "20261219T014259598150",
-        "20261219T014300585257",
-        "20261219T014301592842",
-        "20261219T014302591408"
+        "20261220T005608645437",
+        "20261220T005609574379",
+        "20261220T005610532896",
+        "20261220T005611491068",
+        "20261220T005612418080"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -30128,11 +30128,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLP",
       "source_retrieved_at": [
-        "20261219T014259385531",
-        "20261219T014300380003",
-        "20261219T014301583682",
-        "20261219T014302587717",
-        "20261219T014303584818"
+        "20261220T005609584403",
+        "20261220T005610517016",
+        "20261220T005611477178",
+        "20261220T005612437156",
+        "20261220T005613383972"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -30405,11 +30405,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PSP",
       "source_retrieved_at": [
-        "20261219T014300585776",
-        "20261219T014301585312",
-        "20261219T014302589277",
-        "20261219T014303591687",
-        "20261219T014304591765"
+        "20261220T005609627446",
+        "20261220T005610554957",
+        "20261220T005611506103",
+        "20261220T005612432854",
+        "20261220T005613359504"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -30682,11 +30682,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/RXI",
       "source_retrieved_at": [
-        "20261219T014303595347",
-        "20261219T014304601192",
-        "20261219T014305788126",
-        "20261219T014306796388",
-        "20261219T014307791841"
+        "20261220T005613375307",
+        "20261220T005614300706",
+        "20261220T005615260199",
+        "20261220T005616181835",
+        "20261220T005617099582"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -30959,11 +30959,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/VEGI.K",
       "source_retrieved_at": [
-        "20261219T014304589413",
-        "20261219T014305598998",
-        "20261219T014306804344",
-        "20261219T014308009211",
-        "20261219T014309008596"
+        "20261220T005614284880",
+        "20261220T005615215030",
+        "20261220T005616174028",
+        "20261220T005617137814",
+        "20261220T005618073601"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -31240,11 +31240,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ENFR.K",
       "source_retrieved_at": [
-        "20261219T014305792437",
-        "20261219T014306822953",
-        "20261219T014307989218",
-        "20261219T014308980253",
-        "20261219T014309984272"
+        "20261220T005614357349",
+        "20261220T005615283859",
+        "20261220T005616215916",
+        "20261220T005617174722",
+        "20261220T005618091704"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -31517,11 +31517,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SOCL.O",
       "source_retrieved_at": [
-        "20261219T014308808717",
-        "20261219T014309812035",
-        "20261219T014310817588",
-        "20261219T014311809288",
-        "20261219T014312800680"
+        "20261220T005618059223",
+        "20261220T005619024991",
+        "20261220T005619955683",
+        "20261220T005620880623",
+        "20261220T005621800281"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -31794,11 +31794,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GNR",
       "source_retrieved_at": [
-        "20261219T014310020602",
-        "20261219T014311024803",
-        "20261219T014312202695",
-        "20261219T014313213375",
-        "20261219T014314416239"
+        "20261220T005619050637",
+        "20261220T005619976998",
+        "20261220T005620902347",
+        "20261220T005621855147",
+        "20261220T005622809420"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -32066,11 +32066,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHB",
       "source_retrieved_at": [
-        "20261219T014310992007",
-        "20261219T014312196169",
-        "20261219T014313197894",
-        "20261219T014314414637",
-        "20261219T014315421673"
+        "20261220T005619051036",
+        "20261220T005619980519",
+        "20261220T005620907452",
+        "20261220T005621824234",
+        "20261220T005622745247"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -32338,11 +32338,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLB",
       "source_retrieved_at": [
-        "20261219T014313815615",
-        "20261219T014314812388",
-        "20261219T014315818055",
-        "20261219T014316992245",
-        "20261219T014317995574"
+        "20261220T005622730106",
+        "20261220T005623695719",
+        "20261220T005624619759",
+        "20261220T005625538703",
+        "20261220T005626494143"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -32615,11 +32615,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/MLPX.K",
       "source_retrieved_at": [
-        "20261219T014315421251",
-        "20261219T014316440779",
-        "20261219T014317444915",
-        "20261219T014318448751",
-        "20261219T014319646196"
+        "20261220T005623682048",
+        "20261220T005624643192",
+        "20261220T005625606639",
+        "20261220T005626568226",
+        "20261220T005627497244"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -32892,11 +32892,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CGW",
       "source_retrieved_at": [
-        "20261219T014316436275",
-        "20261219T014317443458",
-        "20261219T014318441250",
-        "20261219T014319448673",
-        "20261219T014320452993"
+        "20261220T005623735478",
+        "20261220T005624697104",
+        "20261220T005625650989",
+        "20261220T005626572690",
+        "20261220T005627495938"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -33169,11 +33169,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ITB",
       "source_retrieved_at": [
-        "20261219T014319203648",
-        "20261219T014320217076",
-        "20261219T014321224167",
-        "20261219T014322227684",
-        "20261219T014323226248"
+        "20261220T005627452524",
+        "20261220T005628415020",
+        "20261220T005629357298",
+        "20261220T005630280190",
+        "20261220T005631197636"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -33446,11 +33446,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/EMIF.O",
       "source_retrieved_at": [
-        "20261219T014320698204",
-        "20261219T014321710553",
-        "20261219T014322705349",
-        "20261219T014323911593",
-        "20261219T014324912695"
+        "20261220T005628423806",
+        "20261220T005629359536",
+        "20261220T005630282392",
+        "20261220T005631203993",
+        "20261220T005632121412"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -33718,11 +33718,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ICLN.O",
       "source_retrieved_at": [
-        "20261219T014321459168",
-        "20261219T014322452344",
-        "20261219T014323662201",
-        "20261219T014324887995",
-        "20261219T014325896286"
+        "20261220T005628457400",
+        "20261220T005629385437",
+        "20261220T005630347626",
+        "20261220T005631272531",
+        "20261220T005632228665"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -33995,11 +33995,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CUT",
       "source_retrieved_at": [
-        "20261219T014324225822",
-        "20261219T014325230997",
-        "20261219T014326231700",
-        "20261219T014327224599",
-        "20261219T014328217579"
+        "20261220T005632128675",
+        "20261220T005633083644",
+        "20261220T005634006501",
+        "20261220T005634943564",
+        "20261220T005635905752"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -34272,11 +34272,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GUNR.K",
       "source_retrieved_at": [
-        "20261219T014326108221",
-        "20261219T014327122695",
-        "20261219T014328139734",
-        "20261219T014329138969",
-        "20261219T014330149967"
+        "20261220T005633093865",
+        "20261220T005634059582",
+        "20261220T005634979602",
+        "20261220T005635901374",
+        "20261220T005636830394"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -34549,11 +34549,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/EMLP.K",
       "source_retrieved_at": [
-        "20261219T014326901766",
-        "20261219T014327897724",
-        "20261219T014328901549",
-        "20261219T014329906237",
-        "20261219T014330903610"
+        "20261220T005633192100",
+        "20261220T005634116356",
+        "20261220T005635074809",
+        "20261220T005636002305",
+        "20261220T005636966150"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -34826,11 +34826,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBW",
       "source_retrieved_at": [
-        "20261219T014329234529",
-        "20261219T014330228576",
-        "20261219T014331352981",
-        "20261219T014332359238",
-        "20261219T014333385585"
+        "20261220T005636877398",
+        "20261220T005637798984",
+        "20261220T005638725793",
+        "20261220T005639647731",
+        "20261220T005640601733"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -35098,11 +35098,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/LIT",
       "source_retrieved_at": [
-        "20261219T014331346669",
-        "20261219T014332365754",
-        "20261219T014333377209",
-        "20261219T014334372007",
-        "20261219T014335568056"
+        "20261220T005637793573",
+        "20261220T005638759131",
+        "20261220T005639714140",
+        "20261220T005640633543",
+        "20261220T005641703437"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -35375,11 +35375,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/MOO",
       "source_retrieved_at": [
-        "20261219T014331907807",
-        "20261219T014332931132",
-        "20261219T014333935455",
-        "20261219T014334933318",
-        "20261219T014335927388"
+        "20261220T005637927635",
+        "20261220T005638882955",
+        "20261220T005639831904",
+        "20261220T005640794509",
+        "20261220T005641751632"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -35652,11 +35652,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBD",
       "source_retrieved_at": [
-        "20261219T014334569777",
-        "20261219T014335571918",
-        "20261219T014336581357",
-        "20261219T014337572341",
-        "20261219T014338577975"
+        "20261220T005641741802",
+        "20261220T005642702089",
+        "20261220T005643764103",
+        "20261220T005644684951",
+        "20261220T005645645258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -35929,11 +35929,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/WOOD.O",
       "source_retrieved_at": [
-        "20261219T014336565068",
-        "20261219T014337555646",
-        "20261219T014338556163",
-        "20261219T014339559317",
-        "20261219T014340594353"
+        "20261220T005642643424",
+        "20261220T005643770766",
+        "20261220T005644691206",
+        "20261220T005645612439",
+        "20261220T005646571969"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -36206,11 +36206,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHI",
       "source_retrieved_at": [
-        "20261219T014337118807",
-        "20261219T014338115057",
-        "20261219T014339129211",
-        "20261219T014340323713",
-        "20261219T014341514565"
+        "20261220T005642858481",
+        "20261220T005643818913",
+        "20261220T005644778170",
+        "20261220T005645741913",
+        "20261220T005646662307"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -36483,11 +36483,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/OIH",
       "source_retrieved_at": [
-        "20261219T014339601386",
-        "20261219T014340627952",
-        "20261219T014341789146",
-        "20261219T014342781885",
-        "20261219T014343776950"
+        "20261220T005646576384",
+        "20261220T005647501714",
+        "20261220T005648455956",
+        "20261220T005649381131",
+        "20261220T005650333735"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -36760,11 +36760,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SLVP.K",
       "source_retrieved_at": [
-        "20261219T014341788313",
-        "20261219T014342796227",
-        "20261219T014343817297",
-        "20261219T014344810869",
-        "20261219T014345840347"
+        "20261220T005647496075",
+        "20261220T005648460718",
+        "20261220T005649560942",
+        "20261220T005650537867",
+        "20261220T005651467958"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -37037,11 +37037,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/AIRR.O",
       "source_retrieved_at": [
-        "20261219T014342519572",
-        "20261219T014343518230",
-        "20261219T014344544300",
-        "20261219T014345549845",
-        "20261219T014346554770"
+        "20261220T005647622023",
+        "20261220T005648588644",
+        "20261220T005649564635",
+        "20261220T005650528448",
+        "20261220T005651447688"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -37309,11 +37309,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XES",
       "source_retrieved_at": [
-        "20261219T014344784321",
-        "20261219T014345779833",
-        "20261219T014346992522",
-        "20261219T014348001484",
-        "20261219T014349011542"
+        "20261220T005651303034",
+        "20261220T005652258437",
+        "20261220T005653175712",
+        "20261220T005654102439",
+        "20261220T005655035702"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -37590,11 +37590,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FCG",
       "source_retrieved_at": [
-        "20261219T014346997042",
-        "20261219T014347992322",
-        "20261219T014348992170",
-        "20261219T014349993176",
-        "20261219T014351193926"
+        "20261220T005652400011",
+        "20261220T005653362212",
+        "20261220T005654319941",
+        "20261220T005655276761",
+        "20261220T005656237552"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -37867,11 +37867,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IEZ",
       "source_retrieved_at": [
-        "20261219T014347560241",
-        "20261219T014348564726",
-        "20261219T014349555836",
-        "20261219T014350575396",
-        "20261219T014351576678"
+        "20261220T005652403738",
+        "20261220T005653327444",
+        "20261220T005654278823",
+        "20261220T005655202756",
+        "20261220T005656137537"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -38144,11 +38144,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SGDM.K",
       "source_retrieved_at": [
-        "20261219T014350021872",
-        "20261219T014351200840",
-        "20261219T014352196069",
-        "20261219T014353202086",
-        "20261219T014354200572"
+        "20261220T005655971374",
+        "20261220T005656902840",
+        "20261220T005657860423",
+        "20261220T005658799060",
+        "20261220T005659712931"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -38421,11 +38421,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GII",
       "source_retrieved_at": [
-        "20261219T014352197363",
-        "20261219T014353210457",
-        "20261219T014354224628",
-        "20261219T014355225215",
-        "20261219T014356226921"
+        "20261220T005657095740",
+        "20261220T005658018811",
+        "20261220T005658979909",
+        "20261220T005659904217",
+        "20261220T005700869963"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -38698,11 +38698,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SIL",
       "source_retrieved_at": [
-        "20261219T014352764263",
-        "20261219T014353791438",
-        "20261219T014355002443",
-        "20261219T014356005720",
-        "20261219T014357018113"
+        "20261220T005657178403",
+        "20261220T005658097906",
+        "20261220T005659017236",
+        "20261220T005659945645",
+        "20261220T005700868919"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -38979,11 +38979,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ITA",
       "source_retrieved_at": [
-        "20261219T014355214502",
-        "20261219T014356216258",
-        "20261219T014357430572",
-        "20261219T014358426342",
-        "20261219T014359619553"
+        "20261220T005700841417",
+        "20261220T005701765882",
+        "20261220T005702849425",
+        "20261220T005703770610",
+        "20261220T005704722626"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -39256,11 +39256,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TOLZ.K",
       "source_retrieved_at": [
-        "20261219T014357437862",
-        "20261219T014358442616",
-        "20261219T014359622783",
-        "20261219T014400622751",
-        "20261219T014401612453"
+        "20261220T005701826592",
+        "20261220T005702894394",
+        "20261220T005703863129",
+        "20261220T005704789927",
+        "20261220T005705708601"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -39533,11 +39533,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GDX",
       "source_retrieved_at": [
-        "20261219T014358215535",
-        "20261219T014359203225",
-        "20261219T014400400669",
-        "20261219T014401391547",
-        "20261219T014402394596"
+        "20261220T005701834961",
+        "20261220T005702896258",
+        "20261220T005703861776",
+        "20261220T005704788009",
+        "20261220T005705710071"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -39810,11 +39810,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GDXJ.K",
       "source_retrieved_at": [
-        "20261219T014400639236",
-        "20261219T014401639248",
-        "20261219T014402627028",
-        "20261219T014403623002",
-        "20261219T014404619724"
+        "20261220T005705651163",
+        "20261220T005706584609",
+        "20261220T005707499089",
+        "20261220T005708424565",
+        "20261220T005709380088"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -40087,11 +40087,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBJ",
       "source_retrieved_at": [
-        "20261219T014402632398",
-        "20261219T014403639361",
-        "20261219T014404653347",
-        "20261219T014405672009",
-        "20261219T014406873393"
+        "20261220T005706642892",
+        "20261220T005707599365",
+        "20261220T005708521056",
+        "20261220T005709478337",
+        "20261220T005710436439"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -40364,11 +40364,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PPA",
       "source_retrieved_at": [
-        "20261219T014403423085",
-        "20261219T014404424839",
-        "20261219T014405421562",
-        "20261219T014406417295",
-        "20261219T014407423291"
+        "20261220T005706671655",
+        "20261220T005707596491",
+        "20261220T005708523638",
+        "20261220T005709476837",
+        "20261220T005710402741"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -40641,11 +40641,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FAN",
       "source_retrieved_at": [
-        "20261219T014405667852",
-        "20261219T014406876344",
-        "20261219T014407880306",
-        "20261219T014408894420",
-        "20261219T014409893751"
+        "20261220T005710342138",
+        "20261220T005711265502",
+        "20261220T005712222205",
+        "20261220T005713143551",
+        "20261220T005714073770"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -40913,11 +40913,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLU",
       "source_retrieved_at": [
-        "20261219T014407901293",
-        "20261219T014408904707",
-        "20261219T014409896978",
-        "20261219T014410904593",
-        "20261219T014411901456"
+        "20261220T005711365822",
+        "20261220T005712323823",
+        "20261220T005713276194",
+        "20261220T005714201192",
+        "20261220T005715126373"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -41185,11 +41185,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XAR",
       "source_retrieved_at": [
-        "20261219T014408429212",
-        "20261219T014409637772",
-        "20261219T014410647989",
-        "20261219T014411659592",
-        "20261219T014412674080"
+        "20261220T005711404023",
+        "20261220T005712366881",
+        "20261220T005713324726",
+        "20261220T005714258401",
+        "20261220T005715209412"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -41466,11 +41466,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/UFO.O",
       "source_retrieved_at": [
-        "20261219T014410908782",
-        "20261219T014411911168",
-        "20261219T014412918141",
-        "20261219T014414099999",
-        "20261219T014415299165"
+        "20261220T005715001256",
+        "20261220T005715924399",
+        "20261220T005716886772",
+        "20261220T005717816033",
+        "20261220T005718784595"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -41743,11 +41743,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SILJ.K",
       "source_retrieved_at": [
-        "20261219T014412900616",
-        "20261219T014413895206",
-        "20261219T014414898548",
-        "20261219T014415896730",
-        "20261219T014416929253"
+        "20261220T005716087952",
+        "20261220T005717015747",
+        "20261220T005717941885",
+        "20261220T005718860975",
+        "20261220T005719777304"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -42015,11 +42015,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/URA",
       "source_retrieved_at": [
-        "20261219T014413671907",
-        "20261219T014414692213",
-        "20261219T014415689140",
-        "20261219T014416692172",
-        "20261219T014417688213"
+        "20261220T005716170523",
+        "20261220T005717126806",
+        "20261220T005718051633",
+        "20261220T005719007199",
+        "20261220T005719963800"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -42287,11 +42287,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/NLR",
       "source_retrieved_at": [
-        "20261219T014416309787",
-        "20261219T014417318868",
-        "20261219T014418508870",
-        "20261219T014419706296",
-        "20261219T014420702059"
+        "20261220T005719725094",
+        "20261220T005720644818",
+        "20261220T005721564356",
+        "20261220T005722495756",
+        "20261220T005723424192"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -42559,11 +42559,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TAN",
       "source_retrieved_at": [
-        "20261219T014418125541",
-        "20261219T014419128766",
-        "20261219T014420145737",
-        "20261219T014421342056",
-        "20261219T014422345038"
+        "20261220T005720746112",
+        "20261220T005721682753",
+        "20261220T005722635639",
+        "20261220T005723587425",
+        "20261220T005724570432"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -42836,11 +42836,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/REMX.K",
       "source_retrieved_at": [
-        "20261219T014418700656",
-        "20261219T014419709344",
-        "20261219T014420702996",
-        "20261219T014421704800",
-        "20261219T014422710043"
+        "20261220T005720929369",
+        "20261220T005721890419",
+        "20261220T005722815452",
+        "20261220T005723741770",
+        "20261220T005724703767"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -43108,11 +43108,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLC",
       "source_retrieved_at": [
-        "20261219T014421711263",
-        "20261219T014422725793",
-        "20261219T014423711817",
-        "20261219T014424720229",
-        "20261219T014425729642"
+        "20261220T005724382088",
+        "20261220T005725312935",
+        "20261220T005726248762",
+        "20261220T005727165673",
+        "20261220T005728086556"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -43380,11 +43380,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLRE.K",
       "source_retrieved_at": [
-        "20261219T014423345921",
-        "20261219T014424352264",
-        "20261219T014425364877",
-        "20261219T014426357495",
-        "20261219T014427346361"
+        "20261220T005725499558",
+        "20261220T005726435017",
+        "20261220T005727387651",
+        "20261220T005728341695",
+        "20261220T005729269656"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -43652,11 +43652,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/BUG.O",
       "source_retrieved_at": [
-        "20261219T014423733695",
-        "20261219T014424728620",
-        "20261219T014425744855",
-        "20261219T014426741490",
-        "20261219T014427734801"
+        "20261220T005725629766",
+        "20261220T005726594822",
+        "20261220T005727563363",
+        "20261220T005728529222",
+        "20261220T005729583286"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -43934,11 +43934,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/DTCR.O",
       "source_retrieved_at": [
-        "20261219T014435269350",
-        "20261219T014436272730",
-        "20261219T014437276304",
-        "20261219T014438295328",
-        "20261219T014439295303"
+        "20261220T005735783562",
+        "20261220T005736705763",
+        "20261220T005737669449",
+        "20261220T005738594970",
+        "20261220T005739520001"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -44208,7 +44208,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=367760",
       "source_retrieved_at": [
-        "20261219T014118182986"
+        "20261220T005439122674"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -44476,7 +44476,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=475300",
       "source_retrieved_at": [
-        "20261219T014119798691"
+        "20261220T005440607803"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -44744,11 +44744,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091160",
       "source_retrieved_at": [
-        "20261219T014119799235"
+        "20261220T005440649565"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.020632240436868288,
       "rs_price_63": -0.047799717959557286,
       "rs_price_126": -0.05931592003298103,
@@ -45012,11 +45012,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=140700",
       "source_retrieved_at": [
-        "20261219T014120753168"
+        "20261220T005441490784"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.052280290990947,
       "rs_price_63": 0.10048924615983912,
       "rs_price_126": 0.263285107547765,
@@ -45280,7 +45280,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=475310",
       "source_retrieved_at": [
-        "20261219T014120762913"
+        "20261220T005441766850"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -45548,11 +45548,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=487240",
       "source_retrieved_at": [
-        "20261219T014121944925"
+        "20261220T005442378442"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.2151051333005054,
       "rs_price_63": 0.010711579891091172,
       "rs_price_126": -0.008533902835691443,
@@ -45816,7 +45816,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=457990",
       "source_retrieved_at": [
-        "20261219T014121953279"
+        "20261220T005442907022"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -46084,7 +46084,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=228790",
       "source_retrieved_at": [
-        "20261219T014122954326"
+        "20261220T005443386728"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -46352,7 +46352,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=307520",
       "source_retrieved_at": [
-        "20261219T014123086812"
+        "20261220T005443795986"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -46620,7 +46620,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0008T0",
       "source_retrieved_at": [
-        "20261219T014124102957"
+        "20261220T005444279156"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -46888,11 +46888,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=445290",
       "source_retrieved_at": [
-        "20261219T014124123011"
+        "20261220T005444592868"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.14029248058381438,
       "rs_price_63": 0.1816009267120391,
       "rs_price_126": 0.11943280307921522,
@@ -47156,11 +47156,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091170",
       "source_retrieved_at": [
-        "20261219T014124345613"
+        "20261220T005444676648"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.08044254007293017,
       "rs_price_63": 0.03673797435706283,
       "rs_price_126": 0.2792268550005985,
@@ -47424,7 +47424,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=471760",
       "source_retrieved_at": [
-        "20261219T014125086627"
+        "20261220T005445051927"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -47692,11 +47692,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117460",
       "source_retrieved_at": [
-        "20261219T014125256727"
+        "20261220T005445521864"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.09288224904584363,
       "rs_price_63": 0.04394010985834873,
       "rs_price_126": 0.1055027855407491,
@@ -47960,7 +47960,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=381570",
       "source_retrieved_at": [
-        "20261219T014125292462"
+        "20261220T005445533079"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -48228,7 +48228,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=305540",
       "source_retrieved_at": [
-        "20261219T014126219997"
+        "20261220T005445970006"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -48496,11 +48496,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117700",
       "source_retrieved_at": [
-        "20261219T014126249212"
+        "20261220T005446426494"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.06286290519419957,
       "rs_price_63": 0.07502945912367365,
       "rs_price_126": 0.18608828696109303,
@@ -48764,7 +48764,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=150460",
       "source_retrieved_at": [
-        "20261219T014126249822"
+        "20261220T005446444869"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -49032,7 +49032,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=210780",
       "source_retrieved_at": [
-        "20261219T014127355195"
+        "20261220T005446873721"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -49300,7 +49300,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=227560",
       "source_retrieved_at": [
-        "20261219T014127365373"
+        "20261220T005447298100"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -49568,7 +49568,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=438900",
       "source_retrieved_at": [
-        "20261219T014127380622"
+        "20261220T005447359759"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -49836,7 +49836,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=157490",
       "source_retrieved_at": [
-        "20261219T014128306272"
+        "20261220T005447759603"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -50104,7 +50104,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=433500",
       "source_retrieved_at": [
-        "20261219T014128489444"
+        "20261220T005448146484"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -50372,11 +50372,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=091180",
       "source_retrieved_at": [
-        "20261219T014128499067"
+        "20261220T005448266318"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.10102179996717209,
       "rs_price_63": 0.162241756357706,
       "rs_price_126": 0.061707125995325574,
@@ -50640,7 +50640,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=139230",
       "source_retrieved_at": [
-        "20261219T014129253358"
+        "20261220T005448640967"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -50908,7 +50908,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=364970",
       "source_retrieved_at": [
-        "20261219T014129455632"
+        "20261220T005449042892"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -51176,7 +51176,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=228800",
       "source_retrieved_at": [
-        "20261219T014129466382"
+        "20261220T005449166546"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -51444,7 +51444,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=466920",
       "source_retrieved_at": [
-        "20261219T014130387192"
+        "20261220T005449493585"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -51712,7 +51712,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=463250",
       "source_retrieved_at": [
-        "20261219T014130603012"
+        "20261220T005449897479"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -51980,11 +51980,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=300950",
       "source_retrieved_at": [
-        "20261219T014130604064"
+        "20261220T005450020320"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.015702206149035836,
       "rs_price_63": 0.14653547212333162,
       "rs_price_126": 0.2046740611716289,
@@ -52248,7 +52248,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=449450",
       "source_retrieved_at": [
-        "20261219T014131337666"
+        "20261220T005450390841"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -52516,11 +52516,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266360",
       "source_retrieved_at": [
-        "20261219T014131735446"
+        "20261220T005450784808"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.06522575265152586,
       "rs_price_63": 0.14106125828685356,
       "rs_price_126": 0.16479676055813197,
@@ -52784,7 +52784,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=421320",
       "source_retrieved_at": [
-        "20261219T014131756200"
+        "20261220T005450905805"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -53052,7 +53052,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=307510",
       "source_retrieved_at": [
-        "20261219T014132301121"
+        "20261220T005451294185"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -53320,11 +53320,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=102970",
       "source_retrieved_at": [
-        "20261219T014132889316"
+        "20261220T005451671371"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.10066168873107673,
       "rs_price_63": 0.07198242894439832,
       "rs_price_126": 0.022892936355647597,
@@ -53588,7 +53588,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=483020",
       "source_retrieved_at": [
-        "20261219T014132905186"
+        "20261220T005451794897"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -53856,11 +53856,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=244580",
       "source_retrieved_at": [
-        "20261219T014133232286"
+        "20261220T005452179641"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.14440272459809678,
       "rs_price_63": 0.28192127533715206,
       "rs_price_126": 0.21238019151926868,
@@ -54124,7 +54124,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=261070",
       "source_retrieved_at": [
-        "20261219T014134060425"
+        "20261220T005452559925"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -54401,11 +54401,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=117680",
       "source_retrieved_at": [
-        "20261219T014426743497"
+        "20261220T005729016071"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.141532762190562,
       "rs_price_63": 0.10058949773656545,
       "rs_price_126": 0.21099935924545354,
@@ -54678,11 +54678,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=140710",
       "source_retrieved_at": [
-        "20261219T014427875457"
+        "20261220T005729910302"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.01486824548368415,
       "rs_price_63": 0.2813899404573963,
       "rs_price_126": 0.42972532569657773,
@@ -54955,11 +54955,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=102960",
       "source_retrieved_at": [
-        "20261219T014428353475"
+        "20261220T005730228872"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.13401490212973743,
       "rs_price_63": -5.3196302044478116e-05,
       "rs_price_126": -0.02386994760270611,
@@ -55232,11 +55232,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266390",
       "source_retrieved_at": [
-        "20261219T014428748544"
+        "20261220T005730509582"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.07312300675487937,
       "rs_price_63": 0.14284409710000523,
       "rs_price_126": 0.1966740611716289,
@@ -55509,11 +55509,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266410",
       "source_retrieved_at": [
-        "20261219T014428996633"
+        "20261220T005730761211"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.01207669632073527,
       "rs_price_63": 0.15862683512175646,
       "rs_price_126": 0.36273270876189745,
@@ -55786,11 +55786,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266370",
       "source_retrieved_at": [
-        "20261219T014429295626"
+        "20261220T005731123553"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.04185913768425187,
       "rs_price_63": 0.0013511375121096902,
       "rs_price_126": -0.026487444526540727,
@@ -56063,11 +56063,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=266420",
       "source_retrieved_at": [
-        "20261219T014429893735"
+        "20261220T005731359466"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": 0.057859550790771985,
       "rs_price_63": 0.22388505432084793,
       "rs_price_126": 0.24755377229778552,
@@ -56340,11 +56340,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=395150",
       "source_retrieved_at": [
-        "20261219T014429931161"
+        "20261220T005731603088"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
-      "issuer_status": "fresh",
+      "issuer_status": "failed",
       "rs_price_21": -0.04577172189403922,
       "rs_price_63": 0.22424672837232373,
       "rs_price_126": 0.31726486020310596,
@@ -56617,7 +56617,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0209D0",
       "source_retrieved_at": [
-        "20261219T014430443248"
+        "20261220T005731973289"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -56896,7 +56896,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=471990",
       "source_retrieved_at": [
-        "20261219T014431037266"
+        "20261220T005732264349"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -57173,7 +57173,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=329200",
       "source_retrieved_at": [
-        "20261219T014431047634"
+        "20261220T005732514961"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -57450,7 +57450,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=315270",
       "source_retrieved_at": [
-        "20261219T014431201704"
+        "20261220T005732515851"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -57727,7 +57727,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=365000",
       "source_retrieved_at": [
-        "20261219T014432178912"
+        "20261220T005733153258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -58004,7 +58004,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=322400",
       "source_retrieved_at": [
-        "20261219T014432194752"
+        "20261220T005733466036"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -58277,7 +58277,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=314700",
       "source_retrieved_at": [
-        "20261219T014432205782"
+        "20261220T005733466803"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -58554,7 +58554,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=454320",
       "source_retrieved_at": [
-        "20261219T014433311867"
+        "20261220T005734012511"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -58827,7 +58827,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=367770",
       "source_retrieved_at": [
-        "20261219T014433328055"
+        "20261220T005734315053"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -59100,7 +59100,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=446700",
       "source_retrieved_at": [
-        "20261219T014433338904"
+        "20261220T005734350649"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -59373,7 +59373,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0141S0",
       "source_retrieved_at": [
-        "20261219T014434459279"
+        "20261220T005734873258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -59645,7 +59645,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=464600",
       "source_retrieved_at": [
-        "20261219T014434487044"
+        "20261220T005735201386"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -59922,7 +59922,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0150K0",
       "source_retrieved_at": [
-        "20261219T014434487564"
+        "20261220T005735211697"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -60198,7 +60198,7 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://finance.naver.com/item/main.naver?code=0219B0",
       "source_retrieved_at": [
-        "20261219T014435214271"
+        "20261220T005735551798"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -60472,11 +60472,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ARKG.K",
       "source_retrieved_at": [
-        "20261219T014134155274",
-        "20261219T014135341229",
-        "20261219T014136382683",
-        "20261219T014137562712",
-        "20261219T014138675495"
+        "20261220T005452599100",
+        "20261220T005453556183",
+        "20261220T005454595782",
+        "20261220T005455556007",
+        "20261220T005456515431"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -60744,11 +60744,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SOXX.O",
       "source_retrieved_at": [
-        "20261219T014134235327",
-        "20261219T014135348908",
-        "20261219T014136366458",
-        "20261219T014137573658",
-        "20261219T014138753449"
+        "20261220T005453100037",
+        "20261220T005454093833",
+        "20261220T005455089428",
+        "20261220T005456048044",
+        "20261220T005457146422"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -61016,11 +61016,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XSD",
       "source_retrieved_at": [
-        "20261219T014135189228",
-        "20261219T014136378344",
-        "20261219T014137569845",
-        "20261219T014138756148",
-        "20261219T014139856615"
+        "20261220T005453461163",
+        "20261220T005454564315",
+        "20261220T005455526598",
+        "20261220T005456521254",
+        "20261220T005457438158"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -61293,11 +61293,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PSI",
       "source_retrieved_at": [
-        "20261219T014139880706",
-        "20261219T014141061131",
-        "20261219T014142257324",
-        "20261219T014143434781",
-        "20261219T014144448580"
+        "20261220T005457512638",
+        "20261220T005458468969",
+        "20261220T005459416866",
+        "20261220T005500339322",
+        "20261220T005501295493"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -61570,11 +61570,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GNOM.O",
       "source_retrieved_at": [
-        "20261219T014139881143",
-        "20261219T014141051248",
-        "20261219T014142258990",
-        "20261219T014143433634",
-        "20261219T014144440002"
+        "20261220T005458106247",
+        "20261220T005459074519",
+        "20261220T005500030559",
+        "20261220T005500997688",
+        "20261220T005501914689"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -61842,11 +61842,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SKYY.O",
       "source_retrieved_at": [
-        "20261219T014141071844",
-        "20261219T014142254609",
-        "20261219T014143455696",
-        "20261219T014144654849",
-        "20261219T014145844912"
+        "20261220T005458362796",
+        "20261220T005459317410",
+        "20261220T005500250085",
+        "20261220T005501208637",
+        "20261220T005502175721"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -62123,11 +62123,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/QTEC.O",
       "source_retrieved_at": [
-        "20261219T014145457008",
-        "20261219T014146655436",
-        "20261219T014147847074",
-        "20261219T014148851267",
-        "20261219T014150054438"
+        "20261220T005502221452",
+        "20261220T005503185677",
+        "20261220T005504146523",
+        "20261220T005505104443",
+        "20261220T005506062408"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -62395,11 +62395,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLK",
       "source_retrieved_at": [
-        "20261219T014145457446",
-        "20261219T014146665449",
-        "20261219T014147852026",
-        "20261219T014148847827",
-        "20261219T014150041934"
+        "20261220T005502873909",
+        "20261220T005503800557",
+        "20261220T005504722902",
+        "20261220T005505676398",
+        "20261220T005506598206"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -62672,11 +62672,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IGV",
       "source_retrieved_at": [
-        "20261219T014147038158",
-        "20261219T014148237770",
-        "20261219T014149422592",
-        "20261219T014150726538",
-        "20261219T014151742902"
+        "20261220T005503137583",
+        "20261220T005504060995",
+        "20261220T005505018693",
+        "20261220T005505943718",
+        "20261220T005506871861"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -62949,11 +62949,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CARZ.O",
       "source_retrieved_at": [
-        "20261219T014151036175",
-        "20261219T014152238039",
-        "20261219T014153238361",
-        "20261219T014154248241",
-        "20261219T014155244015"
+        "20261220T005506992394",
+        "20261220T005507951816",
+        "20261220T005508893166",
+        "20261220T005509823907",
+        "20261220T005510745538"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -63221,11 +63221,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHS",
       "source_retrieved_at": [
-        "20261219T014151051868",
-        "20261219T014152228951",
-        "20261219T014153236868",
-        "20261219T014154234475",
-        "20261219T014155230333"
+        "20261220T005507567645",
+        "20261220T005508489078",
+        "20261220T005509421342",
+        "20261220T005510338353",
+        "20261220T005511296984"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -63498,11 +63498,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHF",
       "source_retrieved_at": [
-        "20261219T014152747445",
-        "20261219T014153754156",
-        "20261219T014154760065",
-        "20261219T014155753268",
-        "20261219T014156835948"
+        "20261220T005507837745",
+        "20261220T005508802719",
+        "20261220T005509757012",
+        "20261220T005510682067",
+        "20261220T005511604225"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -63562,11 +63562,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ECON.K",
       "source_retrieved_at": [
-        "20261219T014435603808",
-        "20261219T014436799258",
-        "20261219T014437796856",
-        "20261219T014438793128",
-        "20261219T014439781558"
+        "20261220T005736065359",
+        "20261220T005736996656",
+        "20261220T005737928397",
+        "20261220T005738870928",
+        "20261220T005739790233"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -63626,11 +63626,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TDIV.O",
       "source_retrieved_at": [
-        "20261219T014435969483",
-        "20261219T014436973356",
-        "20261219T014437983117",
-        "20261219T014438987037",
-        "20261219T014440000540"
+        "20261220T005736093712",
+        "20261220T005737050073",
+        "20261220T005738003499",
+        "20261220T005738955893",
+        "20261220T005739877982"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -63903,11 +63903,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FDN",
       "source_retrieved_at": [
-        "20261219T014156235225",
-        "20261219T014157236223",
-        "20261219T014158434099",
-        "20261219T014159421081",
-        "20261219T014200429030"
+        "20261220T005511704087",
+        "20261220T005512656653",
+        "20261220T005513591419",
+        "20261220T005514513712",
+        "20261220T005515479503"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -64184,11 +64184,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IBB.O",
       "source_retrieved_at": [
-        "20261219T014156243995",
-        "20261219T014157247070",
-        "20261219T014158442309",
-        "20261219T014159448759",
-        "20261219T014200447142"
+        "20261220T005512227905",
+        "20261220T005513145280",
+        "20261220T005514107378",
+        "20261220T005515058962",
+        "20261220T005516019617"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -64465,11 +64465,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SEA",
       "source_retrieved_at": [
-        "20261219T014157864113",
-        "20261219T014158872401",
-        "20261219T014159888839",
-        "20261219T014200905937",
-        "20261219T014201919232"
+        "20261220T005512562346",
+        "20261220T005513520607",
+        "20261220T005514452051",
+        "20261220T005515377523",
+        "20261220T005516294497"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -64737,11 +64737,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ROBO.K",
       "source_retrieved_at": [
-        "20261219T014201625987",
-        "20261219T014202625563",
-        "20261219T014203625986",
-        "20261219T014204621111",
-        "20261219T014205630462"
+        "20261220T005516409351",
+        "20261220T005517335343",
+        "20261220T005518267004",
+        "20261220T005519193611",
+        "20261220T005520155297"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -65014,11 +65014,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PJP",
       "source_retrieved_at": [
-        "20261219T014201626400",
-        "20261219T014202638508",
-        "20261219T014203649035",
-        "20261219T014204656499",
-        "20261219T014205651049"
+        "20261220T005516982502",
+        "20261220T005517914660",
+        "20261220T005518872613",
+        "20261220T005519827484",
+        "20261220T005520786738"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -65286,11 +65286,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XBI",
       "source_retrieved_at": [
-        "20261219T014202922999",
-        "20261219T014204130356",
-        "20261219T014205141556",
-        "20261219T014206373053",
-        "20261219T014207381021"
+        "20261220T005517216309",
+        "20261220T005518177948",
+        "20261220T005519111026",
+        "20261220T005520037849",
+        "20261220T005520958143"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -65563,11 +65563,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHE",
       "source_retrieved_at": [
-        "20261219T014206627085",
-        "20261219T014207641271",
-        "20261219T014208640749",
-        "20261219T014209829347",
-        "20261219T014210845526"
+        "20261220T005521089826",
+        "20261220T005522017683",
+        "20261220T005522960552",
+        "20261220T005523939391",
+        "20261220T005524871895"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -65835,11 +65835,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLV",
       "source_retrieved_at": [
-        "20261219T014206652530",
-        "20261219T014207643915",
-        "20261219T014208649042",
-        "20261219T014209824400",
-        "20261219T014210829488"
+        "20261220T005521745979",
+        "20261220T005522680178",
+        "20261220T005523632549",
+        "20261220T005524582832",
+        "20261220T005525511299"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -66112,11 +66112,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PNQI.O",
       "source_retrieved_at": [
-        "20261219T014208387081",
-        "20261219T014209412048",
-        "20261219T014210414384",
-        "20261219T014211414909",
-        "20261219T014212411518"
+        "20261220T005521919122",
+        "20261220T005522844566",
+        "20261220T005523807002",
+        "20261220T005524765554",
+        "20261220T005525697713"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -66384,11 +66384,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHE",
       "source_retrieved_at": [
-        "20261219T014211833438",
-        "20261219T014212825451",
-        "20261219T014213834837",
-        "20261219T014214840577",
-        "20261219T014215838308"
+        "20261220T005525833649",
+        "20261220T005526764562",
+        "20261220T005527710152",
+        "20261220T005528633653",
+        "20261220T005529561753"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -66661,11 +66661,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SLX",
       "source_retrieved_at": [
-        "20261219T014212033670",
-        "20261219T014213047143",
-        "20261219T014214051604",
-        "20261219T014215053469",
-        "20261219T014216044023"
+        "20261220T005526478144",
+        "20261220T005527450575",
+        "20261220T005528373622",
+        "20261220T005529298084",
+        "20261220T005530247516"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -66942,11 +66942,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/COPX.K",
       "source_retrieved_at": [
-        "20261219T014213623819",
-        "20261219T014214631138",
-        "20261219T014215634643",
-        "20261219T014216646690",
-        "20261219T014217664176"
+        "20261220T005526631893",
+        "20261220T005527593558",
+        "20261220T005528560572",
+        "20261220T005529512063",
+        "20261220T005530473596"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -67219,11 +67219,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IXG",
       "source_retrieved_at": [
-        "20261219T014216850965",
-        "20261219T014217853419",
-        "20261219T014218876419",
-        "20261219T014219886987",
-        "20261219T014220886554"
+        "20261220T005530494196",
+        "20261220T005531424462",
+        "20261220T005532355219",
+        "20261220T005533322465",
+        "20261220T005534284558"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -67491,11 +67491,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GRID.O",
       "source_retrieved_at": [
-        "20261219T014217049976",
-        "20261219T014218045754",
-        "20261219T014219048962",
-        "20261219T014220038480",
-        "20261219T014221042544"
+        "20261220T005531212625",
+        "20261220T005532177408",
+        "20261220T005533097655",
+        "20261220T005534067129",
+        "20261220T005534990682"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -67768,11 +67768,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/QCLN.O",
       "source_retrieved_at": [
-        "20261219T014218884260",
-        "20261219T014219909625",
-        "20261219T014220912279",
-        "20261219T014222114858",
-        "20261219T014223118395"
+        "20261220T005531451085",
+        "20261220T005532406641",
+        "20261220T005533344623",
+        "20261220T005534277330",
+        "20261220T005535241183"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -68045,11 +68045,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IYZ",
       "source_retrieved_at": [
-        "20261219T014221911887",
-        "20261219T014222915554",
-        "20261219T014223928332",
-        "20261219T014224949037",
-        "20261219T014225960841"
+        "20261220T005535226882",
+        "20261220T005536183826",
+        "20261220T005537156004",
+        "20261220T005538090518",
+        "20261220T005539009122"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -68317,11 +68317,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLF",
       "source_retrieved_at": [
-        "20261219T014222127446",
-        "20261219T014223130074",
-        "20261219T014224322229",
-        "20261219T014225318173",
-        "20261219T014226313615"
+        "20261220T005535917603",
+        "20261220T005536883736",
+        "20261220T005537804846",
+        "20261220T005538763562",
+        "20261220T005539716981"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -68589,11 +68589,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XTL",
       "source_retrieved_at": [
-        "20261219T014224320166",
-        "20261219T014225333124",
-        "20261219T014226338346",
-        "20261219T014227362719",
-        "20261219T014228369963"
+        "20261220T005536175404",
+        "20261220T005537101530",
+        "20261220T005538061987",
+        "20261220T005538993439",
+        "20261220T005539922583"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -68861,11 +68861,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KIE",
       "source_retrieved_at": [
-        "20261219T014226957632",
-        "20261219T014227962924",
-        "20261219T014228961551",
-        "20261219T014229957599",
-        "20261219T014230962283"
+        "20261220T005539971440",
+        "20261220T005540929969",
+        "20261220T005542069113",
+        "20261220T005542994882",
+        "20261220T005543916319"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -69138,11 +69138,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PEJ",
       "source_retrieved_at": [
-        "20261219T014227324861",
-        "20261219T014228359347",
-        "20261219T014229346148",
-        "20261219T014230353977",
-        "20261219T014231551695"
+        "20261220T005540857745",
+        "20261220T005541789132",
+        "20261220T005542715217",
+        "20261220T005543639515",
+        "20261220T005544743789"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -69410,11 +69410,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLE",
       "source_retrieved_at": [
-        "20261219T014229388763",
-        "20261219T014230385904",
-        "20261219T014231546216",
-        "20261219T014232551954",
-        "20261219T014233555270"
+        "20261220T005540864925",
+        "20261220T005541816000",
+        "20261220T005542909825",
+        "20261220T005543868054",
+        "20261220T005544790050"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -69687,11 +69687,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PICK.K",
       "source_retrieved_at": [
-        "20261219T014231984768",
-        "20261219T014233018845",
-        "20261219T014234026948",
-        "20261219T014235024756",
-        "20261219T014236038205"
+        "20261220T005544893670",
+        "20261220T005545853097",
+        "20261220T005546812112",
+        "20261220T005547779471",
+        "20261220T005548711893"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -69964,11 +69964,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IAI",
       "source_retrieved_at": [
-        "20261219T014232750428",
-        "20261219T014233759730",
-        "20261219T014234767650",
-        "20261219T014235769949",
-        "20261219T014236786280"
+        "20261220T005545670535",
+        "20261220T005546638082",
+        "20261220T005547569463",
+        "20261220T005548521361",
+        "20261220T005549482945"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -70236,11 +70236,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KRE",
       "source_retrieved_at": [
-        "20261219T014234548693",
-        "20261219T014235549597",
-        "20261219T014236558399",
-        "20261219T014237562302",
-        "20261219T014238573519"
+        "20261220T005545763026",
+        "20261220T005546722017",
+        "20261220T005547638901",
+        "20261220T005548571116",
+        "20261220T005549500305"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -70513,11 +70513,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IYT",
       "source_retrieved_at": [
-        "20261219T014237043632",
-        "20261219T014238058345",
-        "20261219T014239057566",
-        "20261219T014240235888",
-        "20261219T014241226666"
+        "20261220T005549641948",
+        "20261220T005550562473",
+        "20261220T005551483453",
+        "20261220T005552502485",
+        "20261220T005553453923"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -70785,11 +70785,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/KBE",
       "source_retrieved_at": [
-        "20261219T014237790588",
-        "20261219T014238805854",
-        "20261219T014240003677",
-        "20261219T014241006692",
-        "20261219T014242187410"
+        "20261220T005550439339",
+        "20261220T005551360713",
+        "20261220T005552285759",
+        "20261220T005553275875",
+        "20261220T005554234870"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -71062,11 +71062,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/VOX",
       "source_retrieved_at": [
-        "20261219T014239581902",
-        "20261219T014240602513",
-        "20261219T014241605209",
-        "20261219T014242596602",
-        "20261219T014243595515"
+        "20261220T005550453165",
+        "20261220T005551382883",
+        "20261220T005552306685",
+        "20261220T005553230398",
+        "20261220T005554186472"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -71334,11 +71334,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XOP",
       "source_retrieved_at": [
-        "20261219T014242232470",
-        "20261219T014243372464",
-        "20261219T014244600298",
-        "20261219T014245614941",
-        "20261219T014246784730"
+        "20261220T005554412654",
+        "20261220T005555366540",
+        "20261220T005556324839",
+        "20261220T005557249842",
+        "20261220T005558207320"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -71611,11 +71611,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/AMLP.K",
       "source_retrieved_at": [
-        "20261219T014243365652",
-        "20261219T014244608223",
-        "20261219T014245620916",
-        "20261219T014246796480",
-        "20261219T014247813918"
+        "20261220T005555105563",
+        "20261220T005556035884",
+        "20261220T005556997448",
+        "20261220T005558129875",
+        "20261220T005559049663"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -71883,11 +71883,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLI",
       "source_retrieved_at": [
-        "20261219T014244598591",
-        "20261219T014245604156",
-        "20261219T014246793907",
-        "20261219T014247785147",
-        "20261219T014248973204"
+        "20261220T005555195704",
+        "20261220T005556150484",
+        "20261220T005557074194",
+        "20261220T005558102436",
+        "20261220T005559026736"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -72155,11 +72155,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLY",
       "source_retrieved_at": [
-        "20261219T014247792609",
-        "20261219T014248979990",
-        "20261219T014249975396",
-        "20261219T014250977849",
-        "20261219T014251996211"
+        "20261220T005559141348",
+        "20261220T005600066459",
+        "20261220T005601060571",
+        "20261220T005601992053",
+        "20261220T005602956823"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -72432,11 +72432,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IXP",
       "source_retrieved_at": [
-        "20261219T014248984550",
-        "20261219T014249984691",
-        "20261219T014250997599",
-        "20261219T014252204878",
-        "20261219T014253198762"
+        "20261220T005559948894",
+        "20261220T005601153736",
+        "20261220T005602071799",
+        "20261220T005603028433",
+        "20261220T005603995093"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -72709,11 +72709,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/BIZD.K",
       "source_retrieved_at": [
-        "20261219T014249973464",
-        "20261219T014250974170",
-        "20261219T014251993874",
-        "20261219T014253016802",
-        "20261219T014254011402"
+        "20261220T005559975930",
+        "20261220T005601095799",
+        "20261220T005602050810",
+        "20261220T005603007581",
+        "20261220T005603941017"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -72773,11 +72773,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/INCO.K",
       "source_retrieved_at": [
-        "20261219T014440490805",
-        "20261219T014441492717",
-        "20261219T014442500242",
-        "20261219T014443507184",
-        "20261219T014444710785"
+        "20261220T005740476717",
+        "20261220T005741436727",
+        "20261220T005742532929",
+        "20261220T005743683627",
+        "20261220T005744736890"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -73045,11 +73045,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XTN",
       "source_retrieved_at": [
-        "20261219T014253026365",
-        "20261219T014254034978",
-        "20261219T014255246394",
-        "20261219T014256242444",
-        "20261219T014257399787"
+        "20261220T005603924347",
+        "20261220T005604849729",
+        "20261220T005605806840",
+        "20261220T005606731441",
+        "20261220T005607682572"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -73317,11 +73317,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XRT",
       "source_retrieved_at": [
-        "20261219T014254196125",
-        "20261219T014255251011",
-        "20261219T014256247365",
-        "20261219T014257381072",
-        "20261219T014258388394"
+        "20261220T005604900166",
+        "20261220T005605855822",
+        "20261220T005606778221",
+        "20261220T005607706496",
+        "20261220T005608624102"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -73598,11 +73598,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FIW",
       "source_retrieved_at": [
-        "20261219T014255017832",
-        "20261219T014256205696",
-        "20261219T014257401428",
-        "20261219T014258399729",
-        "20261219T014259587625"
+        "20261220T005604923242",
+        "20261220T005605885758",
+        "20261220T005606811123",
+        "20261220T005607738072",
+        "20261220T005608668117"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -73875,11 +73875,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/HAP",
       "source_retrieved_at": [
-        "20261219T014258410618",
-        "20261219T014259598150",
-        "20261219T014300585257",
-        "20261219T014301592842",
-        "20261219T014302591408"
+        "20261220T005608645437",
+        "20261220T005609574379",
+        "20261220T005610532896",
+        "20261220T005611491068",
+        "20261220T005612418080"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -74147,11 +74147,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLP",
       "source_retrieved_at": [
-        "20261219T014259385531",
-        "20261219T014300380003",
-        "20261219T014301583682",
-        "20261219T014302587717",
-        "20261219T014303584818"
+        "20261220T005609584403",
+        "20261220T005610517016",
+        "20261220T005611477178",
+        "20261220T005612437156",
+        "20261220T005613383972"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -74424,11 +74424,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PSP",
       "source_retrieved_at": [
-        "20261219T014300585776",
-        "20261219T014301585312",
-        "20261219T014302589277",
-        "20261219T014303591687",
-        "20261219T014304591765"
+        "20261220T005609627446",
+        "20261220T005610554957",
+        "20261220T005611506103",
+        "20261220T005612432854",
+        "20261220T005613359504"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -74701,11 +74701,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/RXI",
       "source_retrieved_at": [
-        "20261219T014303595347",
-        "20261219T014304601192",
-        "20261219T014305788126",
-        "20261219T014306796388",
-        "20261219T014307791841"
+        "20261220T005613375307",
+        "20261220T005614300706",
+        "20261220T005615260199",
+        "20261220T005616181835",
+        "20261220T005617099582"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -74978,11 +74978,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/VEGI.K",
       "source_retrieved_at": [
-        "20261219T014304589413",
-        "20261219T014305598998",
-        "20261219T014306804344",
-        "20261219T014308009211",
-        "20261219T014309008596"
+        "20261220T005614284880",
+        "20261220T005615215030",
+        "20261220T005616174028",
+        "20261220T005617137814",
+        "20261220T005618073601"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -75259,11 +75259,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ENFR.K",
       "source_retrieved_at": [
-        "20261219T014305792437",
-        "20261219T014306822953",
-        "20261219T014307989218",
-        "20261219T014308980253",
-        "20261219T014309984272"
+        "20261220T005614357349",
+        "20261220T005615283859",
+        "20261220T005616215916",
+        "20261220T005617174722",
+        "20261220T005618091704"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -75536,11 +75536,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SOCL.O",
       "source_retrieved_at": [
-        "20261219T014308808717",
-        "20261219T014309812035",
-        "20261219T014310817588",
-        "20261219T014311809288",
-        "20261219T014312800680"
+        "20261220T005618059223",
+        "20261220T005619024991",
+        "20261220T005619955683",
+        "20261220T005620880623",
+        "20261220T005621800281"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -75813,11 +75813,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GNR",
       "source_retrieved_at": [
-        "20261219T014310020602",
-        "20261219T014311024803",
-        "20261219T014312202695",
-        "20261219T014313213375",
-        "20261219T014314416239"
+        "20261220T005619050637",
+        "20261220T005619976998",
+        "20261220T005620902347",
+        "20261220T005621855147",
+        "20261220T005622809420"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -76085,11 +76085,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XHB",
       "source_retrieved_at": [
-        "20261219T014310992007",
-        "20261219T014312196169",
-        "20261219T014313197894",
-        "20261219T014314414637",
-        "20261219T014315421673"
+        "20261220T005619051036",
+        "20261220T005619980519",
+        "20261220T005620907452",
+        "20261220T005621824234",
+        "20261220T005622745247"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -76357,11 +76357,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLB",
       "source_retrieved_at": [
-        "20261219T014313815615",
-        "20261219T014314812388",
-        "20261219T014315818055",
-        "20261219T014316992245",
-        "20261219T014317995574"
+        "20261220T005622730106",
+        "20261220T005623695719",
+        "20261220T005624619759",
+        "20261220T005625538703",
+        "20261220T005626494143"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -76634,11 +76634,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/MLPX.K",
       "source_retrieved_at": [
-        "20261219T014315421251",
-        "20261219T014316440779",
-        "20261219T014317444915",
-        "20261219T014318448751",
-        "20261219T014319646196"
+        "20261220T005623682048",
+        "20261220T005624643192",
+        "20261220T005625606639",
+        "20261220T005626568226",
+        "20261220T005627497244"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -76911,11 +76911,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CGW",
       "source_retrieved_at": [
-        "20261219T014316436275",
-        "20261219T014317443458",
-        "20261219T014318441250",
-        "20261219T014319448673",
-        "20261219T014320452993"
+        "20261220T005623735478",
+        "20261220T005624697104",
+        "20261220T005625650989",
+        "20261220T005626572690",
+        "20261220T005627495938"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -77188,11 +77188,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ITB",
       "source_retrieved_at": [
-        "20261219T014319203648",
-        "20261219T014320217076",
-        "20261219T014321224167",
-        "20261219T014322227684",
-        "20261219T014323226248"
+        "20261220T005627452524",
+        "20261220T005628415020",
+        "20261220T005629357298",
+        "20261220T005630280190",
+        "20261220T005631197636"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -77465,11 +77465,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/EMIF.O",
       "source_retrieved_at": [
-        "20261219T014320698204",
-        "20261219T014321710553",
-        "20261219T014322705349",
-        "20261219T014323911593",
-        "20261219T014324912695"
+        "20261220T005628423806",
+        "20261220T005629359536",
+        "20261220T005630282392",
+        "20261220T005631203993",
+        "20261220T005632121412"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -77737,11 +77737,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ICLN.O",
       "source_retrieved_at": [
-        "20261219T014321459168",
-        "20261219T014322452344",
-        "20261219T014323662201",
-        "20261219T014324887995",
-        "20261219T014325896286"
+        "20261220T005628457400",
+        "20261220T005629385437",
+        "20261220T005630347626",
+        "20261220T005631272531",
+        "20261220T005632228665"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -78014,11 +78014,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CUT",
       "source_retrieved_at": [
-        "20261219T014324225822",
-        "20261219T014325230997",
-        "20261219T014326231700",
-        "20261219T014327224599",
-        "20261219T014328217579"
+        "20261220T005632128675",
+        "20261220T005633083644",
+        "20261220T005634006501",
+        "20261220T005634943564",
+        "20261220T005635905752"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -78291,11 +78291,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GUNR.K",
       "source_retrieved_at": [
-        "20261219T014326108221",
-        "20261219T014327122695",
-        "20261219T014328139734",
-        "20261219T014329138969",
-        "20261219T014330149967"
+        "20261220T005633093865",
+        "20261220T005634059582",
+        "20261220T005634979602",
+        "20261220T005635901374",
+        "20261220T005636830394"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -78568,11 +78568,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/EMLP.K",
       "source_retrieved_at": [
-        "20261219T014326901766",
-        "20261219T014327897724",
-        "20261219T014328901549",
-        "20261219T014329906237",
-        "20261219T014330903610"
+        "20261220T005633192100",
+        "20261220T005634116356",
+        "20261220T005635074809",
+        "20261220T005636002305",
+        "20261220T005636966150"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -78845,11 +78845,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBW",
       "source_retrieved_at": [
-        "20261219T014329234529",
-        "20261219T014330228576",
-        "20261219T014331352981",
-        "20261219T014332359238",
-        "20261219T014333385585"
+        "20261220T005636877398",
+        "20261220T005637798984",
+        "20261220T005638725793",
+        "20261220T005639647731",
+        "20261220T005640601733"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -79117,11 +79117,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/LIT",
       "source_retrieved_at": [
-        "20261219T014331346669",
-        "20261219T014332365754",
-        "20261219T014333377209",
-        "20261219T014334372007",
-        "20261219T014335568056"
+        "20261220T005637793573",
+        "20261220T005638759131",
+        "20261220T005639714140",
+        "20261220T005640633543",
+        "20261220T005641703437"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -79394,11 +79394,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/MOO",
       "source_retrieved_at": [
-        "20261219T014331907807",
-        "20261219T014332931132",
-        "20261219T014333935455",
-        "20261219T014334933318",
-        "20261219T014335927388"
+        "20261220T005637927635",
+        "20261220T005638882955",
+        "20261220T005639831904",
+        "20261220T005640794509",
+        "20261220T005641751632"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -79671,11 +79671,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBD",
       "source_retrieved_at": [
-        "20261219T014334569777",
-        "20261219T014335571918",
-        "20261219T014336581357",
-        "20261219T014337572341",
-        "20261219T014338577975"
+        "20261220T005641741802",
+        "20261220T005642702089",
+        "20261220T005643764103",
+        "20261220T005644684951",
+        "20261220T005645645258"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -79948,11 +79948,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/WOOD.O",
       "source_retrieved_at": [
-        "20261219T014336565068",
-        "20261219T014337555646",
-        "20261219T014338556163",
-        "20261219T014339559317",
-        "20261219T014340594353"
+        "20261220T005642643424",
+        "20261220T005643770766",
+        "20261220T005644691206",
+        "20261220T005645612439",
+        "20261220T005646571969"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -80225,11 +80225,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IHI",
       "source_retrieved_at": [
-        "20261219T014337118807",
-        "20261219T014338115057",
-        "20261219T014339129211",
-        "20261219T014340323713",
-        "20261219T014341514565"
+        "20261220T005642858481",
+        "20261220T005643818913",
+        "20261220T005644778170",
+        "20261220T005645741913",
+        "20261220T005646662307"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -80502,11 +80502,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/OIH",
       "source_retrieved_at": [
-        "20261219T014339601386",
-        "20261219T014340627952",
-        "20261219T014341789146",
-        "20261219T014342781885",
-        "20261219T014343776950"
+        "20261220T005646576384",
+        "20261220T005647501714",
+        "20261220T005648455956",
+        "20261220T005649381131",
+        "20261220T005650333735"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -80779,11 +80779,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SLVP.K",
       "source_retrieved_at": [
-        "20261219T014341788313",
-        "20261219T014342796227",
-        "20261219T014343817297",
-        "20261219T014344810869",
-        "20261219T014345840347"
+        "20261220T005647496075",
+        "20261220T005648460718",
+        "20261220T005649560942",
+        "20261220T005650537867",
+        "20261220T005651467958"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -81056,11 +81056,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/AIRR.O",
       "source_retrieved_at": [
-        "20261219T014342519572",
-        "20261219T014343518230",
-        "20261219T014344544300",
-        "20261219T014345549845",
-        "20261219T014346554770"
+        "20261220T005647622023",
+        "20261220T005648588644",
+        "20261220T005649564635",
+        "20261220T005650528448",
+        "20261220T005651447688"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -81328,11 +81328,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XES",
       "source_retrieved_at": [
-        "20261219T014344784321",
-        "20261219T014345779833",
-        "20261219T014346992522",
-        "20261219T014348001484",
-        "20261219T014349011542"
+        "20261220T005651303034",
+        "20261220T005652258437",
+        "20261220T005653175712",
+        "20261220T005654102439",
+        "20261220T005655035702"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -81609,11 +81609,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FCG",
       "source_retrieved_at": [
-        "20261219T014346997042",
-        "20261219T014347992322",
-        "20261219T014348992170",
-        "20261219T014349993176",
-        "20261219T014351193926"
+        "20261220T005652400011",
+        "20261220T005653362212",
+        "20261220T005654319941",
+        "20261220T005655276761",
+        "20261220T005656237552"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -81886,11 +81886,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/IEZ",
       "source_retrieved_at": [
-        "20261219T014347560241",
-        "20261219T014348564726",
-        "20261219T014349555836",
-        "20261219T014350575396",
-        "20261219T014351576678"
+        "20261220T005652403738",
+        "20261220T005653327444",
+        "20261220T005654278823",
+        "20261220T005655202756",
+        "20261220T005656137537"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -82163,11 +82163,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SGDM.K",
       "source_retrieved_at": [
-        "20261219T014350021872",
-        "20261219T014351200840",
-        "20261219T014352196069",
-        "20261219T014353202086",
-        "20261219T014354200572"
+        "20261220T005655971374",
+        "20261220T005656902840",
+        "20261220T005657860423",
+        "20261220T005658799060",
+        "20261220T005659712931"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -82440,11 +82440,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GII",
       "source_retrieved_at": [
-        "20261219T014352197363",
-        "20261219T014353210457",
-        "20261219T014354224628",
-        "20261219T014355225215",
-        "20261219T014356226921"
+        "20261220T005657095740",
+        "20261220T005658018811",
+        "20261220T005658979909",
+        "20261220T005659904217",
+        "20261220T005700869963"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -82717,11 +82717,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SIL",
       "source_retrieved_at": [
-        "20261219T014352764263",
-        "20261219T014353791438",
-        "20261219T014355002443",
-        "20261219T014356005720",
-        "20261219T014357018113"
+        "20261220T005657178403",
+        "20261220T005658097906",
+        "20261220T005659017236",
+        "20261220T005659945645",
+        "20261220T005700868919"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -82998,11 +82998,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ITA",
       "source_retrieved_at": [
-        "20261219T014355214502",
-        "20261219T014356216258",
-        "20261219T014357430572",
-        "20261219T014358426342",
-        "20261219T014359619553"
+        "20261220T005700841417",
+        "20261220T005701765882",
+        "20261220T005702849425",
+        "20261220T005703770610",
+        "20261220T005704722626"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -83275,11 +83275,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TOLZ.K",
       "source_retrieved_at": [
-        "20261219T014357437862",
-        "20261219T014358442616",
-        "20261219T014359622783",
-        "20261219T014400622751",
-        "20261219T014401612453"
+        "20261220T005701826592",
+        "20261220T005702894394",
+        "20261220T005703863129",
+        "20261220T005704789927",
+        "20261220T005705708601"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -83552,11 +83552,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GDX",
       "source_retrieved_at": [
-        "20261219T014358215535",
-        "20261219T014359203225",
-        "20261219T014400400669",
-        "20261219T014401391547",
-        "20261219T014402394596"
+        "20261220T005701834961",
+        "20261220T005702896258",
+        "20261220T005703861776",
+        "20261220T005704788009",
+        "20261220T005705710071"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -83829,11 +83829,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/GDXJ.K",
       "source_retrieved_at": [
-        "20261219T014400639236",
-        "20261219T014401639248",
-        "20261219T014402627028",
-        "20261219T014403623002",
-        "20261219T014404619724"
+        "20261220T005705651163",
+        "20261220T005706584609",
+        "20261220T005707499089",
+        "20261220T005708424565",
+        "20261220T005709380088"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -84106,11 +84106,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PBJ",
       "source_retrieved_at": [
-        "20261219T014402632398",
-        "20261219T014403639361",
-        "20261219T014404653347",
-        "20261219T014405672009",
-        "20261219T014406873393"
+        "20261220T005706642892",
+        "20261220T005707599365",
+        "20261220T005708521056",
+        "20261220T005709478337",
+        "20261220T005710436439"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -84383,11 +84383,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/PPA",
       "source_retrieved_at": [
-        "20261219T014403423085",
-        "20261219T014404424839",
-        "20261219T014405421562",
-        "20261219T014406417295",
-        "20261219T014407423291"
+        "20261220T005706671655",
+        "20261220T005707596491",
+        "20261220T005708523638",
+        "20261220T005709476837",
+        "20261220T005710402741"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -84660,11 +84660,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/FAN",
       "source_retrieved_at": [
-        "20261219T014405667852",
-        "20261219T014406876344",
-        "20261219T014407880306",
-        "20261219T014408894420",
-        "20261219T014409893751"
+        "20261220T005710342138",
+        "20261220T005711265502",
+        "20261220T005712222205",
+        "20261220T005713143551",
+        "20261220T005714073770"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -84932,11 +84932,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLU",
       "source_retrieved_at": [
-        "20261219T014407901293",
-        "20261219T014408904707",
-        "20261219T014409896978",
-        "20261219T014410904593",
-        "20261219T014411901456"
+        "20261220T005711365822",
+        "20261220T005712323823",
+        "20261220T005713276194",
+        "20261220T005714201192",
+        "20261220T005715126373"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -85204,11 +85204,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XAR",
       "source_retrieved_at": [
-        "20261219T014408429212",
-        "20261219T014409637772",
-        "20261219T014410647989",
-        "20261219T014411659592",
-        "20261219T014412674080"
+        "20261220T005711404023",
+        "20261220T005712366881",
+        "20261220T005713324726",
+        "20261220T005714258401",
+        "20261220T005715209412"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -85485,11 +85485,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/UFO.O",
       "source_retrieved_at": [
-        "20261219T014410908782",
-        "20261219T014411911168",
-        "20261219T014412918141",
-        "20261219T014414099999",
-        "20261219T014415299165"
+        "20261220T005715001256",
+        "20261220T005715924399",
+        "20261220T005716886772",
+        "20261220T005717816033",
+        "20261220T005718784595"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -85762,11 +85762,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/SILJ.K",
       "source_retrieved_at": [
-        "20261219T014412900616",
-        "20261219T014413895206",
-        "20261219T014414898548",
-        "20261219T014415896730",
-        "20261219T014416929253"
+        "20261220T005716087952",
+        "20261220T005717015747",
+        "20261220T005717941885",
+        "20261220T005718860975",
+        "20261220T005719777304"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -86034,11 +86034,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/URA",
       "source_retrieved_at": [
-        "20261219T014413671907",
-        "20261219T014414692213",
-        "20261219T014415689140",
-        "20261219T014416692172",
-        "20261219T014417688213"
+        "20261220T005716170523",
+        "20261220T005717126806",
+        "20261220T005718051633",
+        "20261220T005719007199",
+        "20261220T005719963800"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -86306,11 +86306,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/NLR",
       "source_retrieved_at": [
-        "20261219T014416309787",
-        "20261219T014417318868",
-        "20261219T014418508870",
-        "20261219T014419706296",
-        "20261219T014420702059"
+        "20261220T005719725094",
+        "20261220T005720644818",
+        "20261220T005721564356",
+        "20261220T005722495756",
+        "20261220T005723424192"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -86578,11 +86578,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TAN",
       "source_retrieved_at": [
-        "20261219T014418125541",
-        "20261219T014419128766",
-        "20261219T014420145737",
-        "20261219T014421342056",
-        "20261219T014422345038"
+        "20261220T005720746112",
+        "20261220T005721682753",
+        "20261220T005722635639",
+        "20261220T005723587425",
+        "20261220T005724570432"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -86642,11 +86642,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CHIQ.K",
       "source_retrieved_at": [
-        "20261219T014440784745",
-        "20261219T014441983214",
-        "20261219T014442990194",
-        "20261219T014444181631",
-        "20261219T014445203718"
+        "20261220T005740716204",
+        "20261220T005741644736",
+        "20261220T005742607037",
+        "20261220T005743635256",
+        "20261220T005744762750"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -86919,11 +86919,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/REMX.K",
       "source_retrieved_at": [
-        "20261219T014418700656",
-        "20261219T014419709344",
-        "20261219T014420702996",
-        "20261219T014421704800",
-        "20261219T014422710043"
+        "20261220T005720929369",
+        "20261220T005721890419",
+        "20261220T005722815452",
+        "20261220T005723741770",
+        "20261220T005724703767"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -87191,11 +87191,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLC",
       "source_retrieved_at": [
-        "20261219T014421711263",
-        "20261219T014422725793",
-        "20261219T014423711817",
-        "20261219T014424720229",
-        "20261219T014425729642"
+        "20261220T005724382088",
+        "20261220T005725312935",
+        "20261220T005726248762",
+        "20261220T005727165673",
+        "20261220T005728086556"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -87463,11 +87463,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/XLRE.K",
       "source_retrieved_at": [
-        "20261219T014423345921",
-        "20261219T014424352264",
-        "20261219T014425364877",
-        "20261219T014426357495",
-        "20261219T014427346361"
+        "20261220T005725499558",
+        "20261220T005726435017",
+        "20261220T005727387651",
+        "20261220T005728341695",
+        "20261220T005729269656"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -87735,11 +87735,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/BUG.O",
       "source_retrieved_at": [
-        "20261219T014423733695",
-        "20261219T014424728620",
-        "20261219T014425744855",
-        "20261219T014426741490",
-        "20261219T014427734801"
+        "20261220T005725629766",
+        "20261220T005726594822",
+        "20261220T005727563363",
+        "20261220T005728529222",
+        "20261220T005729583286"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88017,11 +88017,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/DTCR.O",
       "source_retrieved_at": [
-        "20261219T014435269350",
-        "20261219T014436272730",
-        "20261219T014437276304",
-        "20261219T014438295328",
-        "20261219T014439295303"
+        "20261220T005735783562",
+        "20261220T005736705763",
+        "20261220T005737669449",
+        "20261220T005738594970",
+        "20261220T005739520001"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88083,11 +88083,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/ECON.K",
       "source_retrieved_at": [
-        "20261219T014435603808",
-        "20261219T014436799258",
-        "20261219T014437796856",
-        "20261219T014438793128",
-        "20261219T014439781558"
+        "20261220T005736065359",
+        "20261220T005736996656",
+        "20261220T005737928397",
+        "20261220T005738870928",
+        "20261220T005739790233"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88147,11 +88147,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/TDIV.O",
       "source_retrieved_at": [
-        "20261219T014435969483",
-        "20261219T014436973356",
-        "20261219T014437983117",
-        "20261219T014438987037",
-        "20261219T014440000540"
+        "20261220T005736093712",
+        "20261220T005737050073",
+        "20261220T005738003499",
+        "20261220T005738955893",
+        "20261220T005739877982"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88211,11 +88211,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/INCO.K",
       "source_retrieved_at": [
-        "20261219T014440490805",
-        "20261219T014441492717",
-        "20261219T014442500242",
-        "20261219T014443507184",
-        "20261219T014444710785"
+        "20261220T005740476717",
+        "20261220T005741436727",
+        "20261220T005742532929",
+        "20261220T005743683627",
+        "20261220T005744736890"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88275,11 +88275,11 @@
       "basis": "provider_price_adjustment_unverified",
       "source_url": "https://m.stock.naver.com/worldstock/etf/CHIQ.K",
       "source_retrieved_at": [
-        "20261219T014440784745",
-        "20261219T014441983214",
-        "20261219T014442990194",
-        "20261219T014444181631",
-        "20261219T014445203718"
+        "20261220T005740716204",
+        "20261220T005741644736",
+        "20261220T005742607037",
+        "20261220T005743635256",
+        "20261220T005744762750"
       ],
       "adjustment_verified": false,
       "total_return_verified": false,
@@ -88311,7 +88311,7 @@
   "catalog_summary": {
     "KR": {
       "source_url": "https://finance.naver.com/api/sise/etfItemList.nhn",
-      "observed_at": "2026-12-19T01:41:15.877699+00:00",
+      "observed_at": "2026-12-20T00:54:36.873222+00:00",
       "source_asof": null,
       "source_asof_note": "응답에 목록 기준일 없음; 조회 시각과 시세 기준일을 동일시하지 않음",
       "listed_count": 1199,
@@ -88584,7 +88584,7 @@
   },
   "issuer_checks": {
     "attempted": 45,
-    "fresh": 20,
+    "fresh": 0,
     "quarantined_ids": []
   }
 }
