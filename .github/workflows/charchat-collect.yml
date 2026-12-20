@@ -1,0 +1,66 @@
+name: charchat-collect
+
+# 티즈·탑툰챗 캐릭터별 누적 대화 지표를 공개 API 에서 30분마다 받아 charchat-data 브랜치에 쌓는다.
+# (캐릭터채팅 대화수 > 티즈·탑툰챗·비교·수익·가치 탭의 원자료. 코드: charchat_pipeline/teaz_collect.py)
+# main 에 올리지 않는다 — 30분마다 main 이 바뀌면 Netlify 가 매번 다시 배포한다.
+on:
+  schedule:
+    # cron 은 UTC. 정각·30분은 GitHub 스케줄러가 혼잡해 자주 밀리므로 비정각으로 잡는다.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:        # 액션 탭에서 수동 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: charchat-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout data (charchat-data)
+        uses: actions/checkout@v4
+        with:
+          ref: charchat-data
+          path: data
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Collect
+        id: collect
+        run: |
+          code=0
+          python -u charchat_pipeline/teaz_collect.py --data data/teaz || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to charchat-data
+        if: steps.collect.outputs.code != '2'
+        run: |
+          cd data
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add teaz
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -q -m "data: 티즈·탑툰챗 스냅샷 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST"
+          for attempt in 1 2 3; do
+            git pull --rebase -q origin charchat-data && git push -q origin HEAD:charchat-data && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Report partial failure
+        if: steps.collect.outputs.code != '0'
+        run: |
+          echo "::error::수집 일부 실패(종료 코드 ${{ steps.collect.outputs.code }}) — 위 Collect 단계 출력 참고"
+          exit 1
