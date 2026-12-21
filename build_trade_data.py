@@ -19,7 +19,6 @@ import os
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -50,6 +49,7 @@ COUNTRY_TOP = 6          # 품목마다 수출·수입 각각 보관할 상위 �
 NATION_TOP = 40          # 국가·지역 화면에 보관할 상위 국가 수(최근 12개월 수출+수입 기준)
 STALE_DAYS = 7           # 국가별 확정치는 새 달이 들어온 뒤에는 이 간격으로만 다시 받는다
 COUNTRY_GIVE_UP = 3      # 품목별 국가 분해가 이만큼 연달아 실패하면 그 회차에서는 중단
+TIME_BUDGET = 15 * 60    # 이 시간(초)이 지나면 새 요청을 멈추고 받은 데까지 저장한다(작업 제한 시간은 30분)
 PAGE_SIZE = 1000
 MAX_PAGES = 60
 OK_CODES = ("00", "0", "000")
@@ -130,17 +130,27 @@ def parse_response(xml_text: str, hs: str) -> dict:
     return exact or detail
 
 
-def fetch(key: str, hs: str, start: str, end: str, timeout: int = 30, retries: int = 2) -> dict:
-    query = urllib.parse.urlencode({"serviceKey": key, "strtYymm": start, "endYymm": end, "hsSgn": hs})
-    last_error = None
+def request(url: str, params: dict, parse, timeout: int, retries: int = 2):
+    """조회 한 번. 연결 끊김·시간 초과·깨진 응답은 쉬었다가 다시 시도하고, 끝내 안 되면 ValueError.
+
+    서버가 응답 없이 연결을 끊으면 URLError가 아니라 http.client.RemoteDisconnected가 그대로 올라온다.
+    모든 조회가 이 함수를 거치게 해, 한 번의 끊김이 수집 전체를 멈추지 않게 한다.
+    """
+    query, last_error = urllib.parse.urlencode(params), None
     for attempt in range(retries + 1):
+        if attempt:
+            time.sleep(3 * attempt)
         try:
-            with urllib.request.urlopen(f"{API_URL}?{query}", timeout=timeout) as response:
-                return parse_response(response.read().decode("utf-8", "replace"), hs)
-        except (urllib.error.URLError, TimeoutError, ET.ParseError) as error:
+            with urllib.request.urlopen(f"{url}?{query}", timeout=timeout) as response:
+                return parse(response.read().decode("utf-8", "replace"))
+        except (OSError, http.client.HTTPException, ET.ParseError) as error:
             last_error = error
-            time.sleep(2 * (attempt + 1))
     raise ValueError(f"요청 실패: {last_error}")
+
+
+def fetch(key: str, hs: str, start: str, end: str, timeout: int = 30) -> dict:
+    return request(API_URL, {"serviceKey": key, "strtYymm": start, "endYymm": end, "hsSgn": hs},
+                   lambda text: parse_response(text, hs), timeout)
 
 
 def parse_rows(xml_text: str) -> tuple:
@@ -156,17 +166,8 @@ def parse_rows(xml_text: str) -> tuple:
     return rows, int(total) if total.isdigit() else None
 
 
-def request_page(url: str, key: str, params: dict, timeout: int = 60, retries: int = 2) -> tuple:
-    query = urllib.parse.urlencode({"serviceKey": key, **params})
-    last_error = None
-    for attempt in range(retries + 1):
-        try:
-            with urllib.request.urlopen(f"{url}?{query}", timeout=timeout) as response:
-                return parse_rows(response.read().decode("utf-8", "replace"))
-        except (OSError, http.client.HTTPException, ET.ParseError) as error:   # 연결 끊김·시간 초과·깨진 응답
-            last_error = error
-            time.sleep(2 * (attempt + 1))
-    raise ValueError(f"요청 실패: {last_error}")
+def request_page(url: str, key: str, params: dict, timeout: int = 60) -> tuple:
+    return request(url, {"serviceKey": key, **params}, parse_rows, timeout)
 
 
 def request_rows(url: str, key: str, params: dict, pager=None) -> list:
@@ -417,6 +418,11 @@ def describe(error: Exception) -> str:
     return str(error) if type(error) is ValueError else f"{type(error).__name__}: {error}"
 
 
+def received_nothing(result: dict, fields: dict) -> bool:
+    """이번 회차에 새로 받은 것이 하나도 없는지. 보관값만으로 만든 결과를 성공으로 넘기지 않으려고 본다."""
+    return len(result["errors"]) >= len(result["items"]) and not fields
+
+
 def status_doc(result: dict, now: dt.datetime, fields: dict | None = None) -> dict:
     """최근 수집 시도 요약(성공 여부·최신월·실패 품목·구역별 상태). 실패해도 남겨 원인을 확인할 수 있게 한다.
 
@@ -442,12 +448,21 @@ def status_doc(result: dict, now: dt.datetime, fields: dict | None = None) -> di
     }
 
 
-def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetcher=None, pause: float = 0.2, rows_fetcher=None, fields: dict | None = None) -> dict:
-    """fetcher는 품목별 월별 실적, rows_fetcher는 나머지 API의 행을 받아 오는 함수(시험에서 바꿔 끼운다)."""
+def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetcher=None, pause: float = 0.2, rows_fetcher=None, fields: dict | None = None,
+          clock=time.monotonic, budget: float = TIME_BUDGET) -> dict:
+    """fetcher는 품목별 월별 실적, rows_fetcher는 나머지 API의 행을 받아 오는 함수(시험에서 바꿔 끼운다).
+
+    budget초가 지나면 새 요청을 하지 않는다. 남은 품목은 실패로 적고 직전 값을 유지하며, 다음 회차에 이어 받는다.
+    """
     fetcher, rows_fetcher = fetcher or fetch, rows_fetcher or request_rows
-    seen = fields if fields is not None else {}
+    seen, started = fields if fields is not None else {}, clock()
+
+    def check_budget() -> None:
+        if clock() - started > budget:
+            raise ValueError(f"응답이 느려 {budget / 60:.0f}분에서 멈춤 · 다음 수집에서 이어 받음")
 
     def rows_of(section: str, url: str, params: dict) -> list:
+        check_budget()
         rows = rows_fetcher(url, key, params)
         for row in rows[:20]:
             seen[section] = sorted(set(seen.get(section, [])) | set(row))
@@ -455,6 +470,16 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
 
     section_errors, country_failures, sections = [], 0, {}
     end = latest_month(now)
+    # 요청 수가 적고 공표 시점이 중요한 구역(잠정치 → 국가별)을 먼저 받는다. 뒤에 두면 품목 수집이 느린 날 시간이 모자라 빠진다.
+    later_errors = []
+    for name, builder in (("prelim", lambda before: build_prelim(before, key, now, rows_of, pause)),
+                          ("nations", lambda before: build_nations(before, key, end, now, rows_of, pause))):
+        before = (previous or {}).get(name)
+        try:
+            sections[name], failed_sections = builder(before)
+        except Exception as error:   # 새 구역의 예기치 않은 오류가 품목 월별 실적까지 막지 않게 하고, 직전 값을 유지한다
+            sections[name], failed_sections = before, [{"section": name, "error": describe(error)}]
+        later_errors = failed_sections + later_errors
     months = month_range(month_add(end, -(HISTORY_MONTHS - 1)), end)
     old = {item["id"]: item for item in (previous or {}).get("items") or []}
     out_items, errors = [], []
@@ -465,9 +490,10 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         fresh, failed = {}, None
         for chunk_start, chunk_end in chunks(start, end):
             try:
+                check_budget()
                 fresh.update(fetcher(key, item["hs"], chunk_start, chunk_end))
-            except ValueError as error:
-                failed = str(error)
+            except Exception as error:   # 한 품목의 예기치 않은 오류가 나머지 품목과 저장까지 막지 않게 한다
+                failed = describe(error)
                 break
             if pause:
                 time.sleep(pause)
@@ -481,21 +507,13 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         if stale(countries, end, now) and not failed and country_failures < COUNTRY_GIVE_UP:
             try:
                 countries, country_failures = build_item_countries(item, key, end, now, rows_of, pause), 0
-            except Exception as error:   # 새 구역의 예기치 않은 오류가 품목 월별 실적까지 막지 않게 한다
+            except Exception as error:   # 위와 같은 이유. 직전 국가 분해를 유지한다
                 country_failures += 1
                 section_errors.append({"section": "item_countries", "id": item["id"], "hs": item["hs"], "error": describe(error)})
         if countries:
             entry["countries"] = countries
         out_items.append(entry)
-    for name, builder in (("nations", lambda before: build_nations(before, key, end, now, rows_of, pause)),
-                          ("prelim", lambda before: build_prelim(before, key, now, rows_of, pause))):
-        before = (previous or {}).get(name)
-        try:
-            sections[name], failed_sections = builder(before)
-        except Exception as error:   # 위와 같은 이유. 직전 값을 유지한다.
-            sections[name], failed_sections = before, [{"section": name, "error": describe(error)}]
-        section_errors.extend(failed_sections)
-    section_errors = [dict(error, error=scrub(error["error"], key)) for error in section_errors]
+    section_errors = [dict(error, error=scrub(error["error"], key)) for error in section_errors + later_errors]
     observed = [m for it in out_items for m, v in zip(it["months"], it["exp"]) if v is not None]
     return {
         "schema_version": SCHEMA_VERSION,
@@ -528,8 +546,10 @@ def main(argv=None) -> int:
     now = dt.datetime.now(KST)
     fields = {}
     result = build(items, previous, key, now, fields=fields)
-    Path(args.status).write_text(json.dumps(status_doc(result, now, fields), ensure_ascii=False, indent=1), encoding="utf-8")
-    if not result["latest_month"]:
+    status, nothing = status_doc(result, now, fields), received_nothing(result, fields)
+    status["ok"] = status["ok"] and not nothing
+    Path(args.status).write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+    if nothing or not result["latest_month"]:
         # 한 건도 받지 못했으면 기존 파일을 지키고 실패로 끝낸다.
         for error in result["errors"][:5]:
             print(f"  {error['id']}({error['hs']}): {error['error']}", file=sys.stderr)

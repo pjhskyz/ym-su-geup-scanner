@@ -1,7 +1,9 @@
 import datetime as dt
 import json
 import os
+import socketserver
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -48,6 +50,23 @@ def fake_rows(calls, fail=()):
                     (("US", "미국", 60, 5), ("CN", "중국", 40, 20), ("JP", "일본", 0, 30))]
         return [prelim_row(m, days, 1000 * int(m[4:])) for m in months for days in ("01~10", "01~20", "01~31")]
     return rows
+
+
+def dropping_server(drops, body):
+    """처음 drops번은 응답 없이 연결을 끊고, 그다음부터 body를 주는 로컬 서버(관세청 서버가 끊는 상황 재현)."""
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            while self.rfile.readline().strip():
+                pass
+            self.server.hits += 1
+            if self.server.hits > drops:
+                data = body.encode("utf-8")
+                self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(data) + data)
+
+    server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+    server.hits = 0
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 class TradeDataTest(unittest.TestCase):
@@ -172,6 +191,85 @@ class TradeDataTest(unittest.TestCase):
                 status.unlink()
                 self.assertEqual(T.main(args), 0)
             self.assertFalse(status.exists(), "키가 없으면 상태 파일도 만들지 않는다")
+
+    # ---- 연결 끊김·시간 제한 ----
+    def test_dropped_connection_is_retried_then_reported(self):
+        body = xml([("2026.11", "854232", 1200, 12, 210, 2)])
+        for call in (lambda url: T.fetch("k", "854232", "202611", "202611"), lambda url: T.request_page(url, "k", {})):
+            for drops, recovers in ((2, True), (99, False)):
+                server = dropping_server(drops, body)
+                url = f"http://127.0.0.1:{server.server_address[1]}/x"
+                try:
+                    with mock.patch.object(T, "API_URL", url), mock.patch.object(T.time, "sleep", lambda s: None):
+                        if recovers:
+                            self.assertTrue(call(url), "두 번 끊겨도 세 번째에 받으면 정상")
+                        else:
+                            with self.assertRaisesRegex(ValueError, "요청 실패: Remote end closed"):
+                                call(url)
+                    self.assertEqual(server.hits, 3)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+
+    def test_unexpected_item_error_does_not_stop_the_rest(self):
+        now = dt.datetime(2026, 12, 16, tzinfo=T.KST)
+        items = [{"id": "a", "label": "A", "hs": "1111"}, {"id": "b", "label": "B", "hs": "2222"}]
+
+        def fetcher(key, hs, start, end):
+            if hs == "1111":
+                raise ConnectionResetError("끊김 k!")
+            return {m: {"exp": 1.0, "imp": 1.0, "exp_wgt": 1.0, "imp_wgt": 1.0} for m in T.month_range(start, end)}
+
+        result = T.build(items, None, "k!", now, fetcher, pause=0, rows_fetcher=fake_rows([]))
+        self.assertEqual(result["errors"], [{"id": "a", "hs": "1111", "error": "ConnectionResetError: 끊김 ***"}])
+        self.assertEqual((result["items"][1]["exp"][-1], result["latest_month"], result["section_errors"]), (1.0, "202611", []))
+
+    def test_time_budget_saves_what_arrived_and_next_run_continues(self):
+        now = dt.datetime(2026, 12, 16, tzinfo=T.KST)
+        items = [{"id": f"i{n}", "label": f"품목{n}", "hs": f"{n}{n}{n}{n}"} for n in range(1, 5)]
+        ticks, order = [0], []
+
+        def fetcher(key, hs, start, end):
+            ticks[0] += 100
+            order.append(hs)
+            return {m: {"exp": 1.0, "imp": 1.0, "exp_wgt": 1.0, "imp_wgt": 1.0} for m in T.month_range(start, end)}
+
+        def rows(url, key, params):
+            order.append(url)
+            return fake_rows([])(url, key, params)
+
+        old = T.build(items, None, "k", dt.datetime(2026, 11, 23, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=rows)
+        ticks[0] = 0
+        order.clear()
+        first = T.build(items, old, "k", now, fetcher, pause=0, rows_fetcher=rows, clock=lambda: ticks[0], budget=150)
+        self.assertIn(order[0], T.PRELIM_URLS.values(), "공표 시점이 중요한 잠정치를 먼저 받는다")
+        self.assertEqual([e["id"] for e in first["errors"]], ["i3", "i4"])
+        self.assertTrue(all("이어 받음" in e["error"] for e in first["errors"]))
+        self.assertEqual([item["exp"][-1] for item in first["items"]], [1.0, 1.0, None, None], "못 받은 품목은 빈칸으로 두고 직전 달까지 유지")
+        self.assertEqual(first["items"][3]["exp"][-2], 1.0)
+        self.assertEqual(first["prelim"]["latest"]["month"], "202612")
+        second = T.build(items, first, "k", now, fetcher, pause=0, rows_fetcher=rows)
+        self.assertEqual((second["errors"], [item["exp"][-1] for item in second["items"]]), ([], [1.0] * 4))
+
+    def test_main_fails_and_keeps_file_when_nothing_new_arrived(self):
+        with tempfile.TemporaryDirectory() as folder:
+            items, out, status = Path(folder, "items.json"), Path(folder, "trade.json"), Path(folder, "status.json")
+            items.write_text(json.dumps({"items": [{"id": "a", "label": "A", "hs": "1111"}]}), encoding="utf-8")
+            args = ["--items", str(items), "--output", str(out), "--status", str(status)]
+            working = lambda k, hs, start, end: {m: {"exp": 1.0, "imp": 2.0, "exp_wgt": 3.0, "imp_wgt": 4.0} for m in T.month_range(start, end)}
+
+            def broken(*_):
+                raise ValueError("요청 실패: Remote end closed connection without response")
+
+            def run(fetch, rows):
+                with mock.patch.dict(os.environ, {"DATA_GO_KR_KEY": "k!"}), mock.patch.object(T, "fetch", fetch), mock.patch.object(T, "request_rows", rows), mock.patch.object(T.time, "sleep", lambda s: None):
+                    return T.main(args), json.loads(status.read_text(encoding="utf-8"))["ok"]
+
+            self.assertEqual(run(working, fake_rows([])), (0, True))
+            kept = out.read_bytes()
+            self.assertEqual(run(broken, broken), (1, False), "보관값만 남은 회차를 성공으로 넘기지 않는다")
+            self.assertEqual(out.read_bytes(), kept, "이전 파일을 그대로 둔다")
+            self.assertEqual(run(broken, fake_rows([])), (0, True), "일부라도 새로 받으면 저장한다")
 
     # ---- 공용 응답 처리 ----
     def test_parse_rows_reads_items_total_and_nodata(self):
