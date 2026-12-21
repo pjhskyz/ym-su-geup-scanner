@@ -475,7 +475,7 @@ ${field(k, 'paid_share', '유료 비중', inp.paid_share, src('paid_share'), '%'
 <div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}</b> · ${esc(srcInfo('hts'))} · ${esc(srcInfo('self'))}</span></div>
 <div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${why ? `<span class="rs-warn">${esc(why)}</span>` : ''}${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
 ${view}
-<footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? ' · 수익 모델 가정·모회사 시장 자료는 HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹은 HTS 자료에만 있음' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
+<footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? (data.market_src === 'self' ? ' · 모회사 주가·시총·PER·PBR 은 네이버 일봉 자체 수집' + (data.market_asof ? `(${esc(mdhm(data.market_asof))})` : '') + ' · 수익 모델 가정·컨센서스·DART 실적은' : ' · 수익 모델 가정·모회사 시장 자료는') + ' HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹은 HTS 자료에만 있음' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
   }
 
   function paint() {

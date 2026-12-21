@@ -4,6 +4,7 @@ view.json 은 HTS-Web /api/teaz 와 같은 모양이라 teaz.js 가 그대로 �
   - 합계 이력: 자체 수집 이전은 hts_seed.json(HTS 가 쌓은 이력), 이후는 series.json(30분 스냅샷)
   - 캐릭터별 24h · MoM: recent.json(최근 30시간) · daily.json(날짜별 첫 스냅샷)
   - 수익 모델 가정·모회사 시장 자료·서비스 정보: hts_static.json(HTS 가 열릴 때마다 갱신된 마지막 값)
+  - 모회사 주가 · 시총 · PER · PBR: market_px.json(teaz_market.py 가 네이버 일봉을 직접 받음)이 더 새로우면 그 값
 HTS 에만 있는 실시간 랭킹은 만들지 않는다(화면은 대신 전체 캐릭터 표를 보인다).
 사용: python charchat_pipeline/teaz_build.py --data <charchat-data/teaz> [--now 2026-12-20T21:00:00+09:00]
 """
@@ -270,6 +271,41 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
     return out
 
 
+def overlay_market(market: dict | None, own: dict | None) -> tuple[dict, bool]:
+    """HTS 가 마지막으로 준 모회사 시장 자료 위에 자체 수집 일봉(market_px.json)을 덮는다.
+    자체 일봉의 마지막 날짜가 HTS 것보다 같거나 새로우면 주가 · 현재가 · 전일 종가를 바꾸고,
+    시가총액 · PBR 은 주가 비율로, PER · 포워드 PER 은 EPS 로(없으면 주가 비율로) 다시 계산한다."""
+    m = json.loads(json.dumps(market or {}))
+    m.setdefault("companies", {})
+    used = False
+    for svc, o in ((own or {}).get("companies") or {}).items():
+        px = o.get("px") or []
+        if not px or not o.get("price"):
+            continue
+        co = m["companies"].setdefault(svc, {"service": svc, "code": o.get("code")})
+        old_px = co.get("px") or []
+        if old_px and str(old_px[-1].get("t")) > str(px[-1]["t"]):
+            continue
+        old_price, price = co.get("price"), float(o["price"])
+        co["px"], co["price"] = px, price
+        q = co.get("quote")
+        if isinstance(q, dict):
+            q["prev_close"] = o.get("prev_close")
+            r = price / old_price if old_price else None
+            if r and q.get("mcap_eok") is not None:
+                q["mcap_eok"] = round(q["mcap_eok"] * r, 0)
+            if r and q.get("pbr") is not None:
+                q["pbr"] = round(q["pbr"] * r, 2)
+            for per, eps in (("per", "eps"), ("fwd_per", "fwd_eps")):
+                if q.get(eps):
+                    q[per] = round(price / q[eps], 2) if q[eps] > 0 else None
+                elif r and q.get(per) is not None:
+                    q[per] = round(q[per] * r, 2)
+        co["px_src"] = "self"
+        used = True
+    return m, used
+
+
 def compare_row(s: dict) -> dict:
     g, lt, L = s["growth"], s["lifetime"], s["latest"]
     return {"mom_pct": g.get("mom_pct"), "d24_pct": rnd(g["d24"] / (L["count"] - g["d24"]) * 100, 2) if g.get("d24") and L["count"] and L["count"] > g["d24"] else None,
@@ -301,6 +337,8 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
         s["intervals"] = intervals(pts, ((seed.get("svc") or {}).get(svc) or {}).get("intervals"), first_ours)
         built[svc] = s
 
+    own_px = load(data_dir / "market_px.json", {})
+    market, own_used = overlay_market(static.get("market"), own_px)
     services = {k: built[k] for k in ("teaz", "toptoon") if k in built}
     regions = {k: {f: built[k][f] for f in ("service", "meta", "asof", "latest", "growth", "lifetime", "series", "daily", "top5")}
                for k in ("toptoon_jp", "toptoon_na", "toptoon_tw") if k in built}
@@ -310,7 +348,8 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
         "compare": {"caveat": static.get("compare_caveat") or "지표 단위가 다르다 — 티즈 message_count(대화방별 메시지) vs 탑툰챗 chatCount(채팅). 원값 비율로 비교하지 않는다.",
                     "rows": {k: compare_row(v) for k, v in services.items()}},
         "pricing": static.get("pricing") or {}, "tax": static.get("tax", 0.22),
-        "market": static.get("market") or {}, "market_asof": static.get("market_asof"),
+        "market": market, "market_asof": own_px.get("built") if own_used else static.get("market_asof"),
+        "market_src": "self" if own_used else "hts",
         "errors": latest.get("errors") or {},
         "hts_static_asof": static.get("asof"),
     }
