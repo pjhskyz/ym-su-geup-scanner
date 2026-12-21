@@ -92,12 +92,12 @@ class OverlayTest(unittest.TestCase):
 class LoopTest(unittest.TestCase):
     def test_next_slot(self):
         t = dt.datetime(2026, 12, 21, 11, 20, 5, tzinfo=KST)
-        self.assertEqual(L.next_slot(t), t.replace(minute=37, second=0))
-        self.assertEqual(L.next_slot(t.replace(minute=37, second=0)), t.replace(hour=12, minute=7, second=0))
-        self.assertEqual(L.next_slot(t.replace(minute=50)), t.replace(hour=12, minute=7, second=0))
-        self.assertEqual(L.next_slot(t.replace(hour=23, minute=40)), dt.datetime(2026, 12, 22, 0, 7, tzinfo=KST))
-        self.assertEqual(L.next_slot(t.replace(minute=0, second=0)), t.replace(minute=7, second=0))
-
+        self.assertEqual(L.next_slot(t), t.replace(minute=30, second=0))
+        self.assertEqual(L.next_slot(t.replace(minute=30, second=0)), t.replace(hour=12, minute=0, second=0))
+        self.assertEqual(L.next_slot(t.replace(minute=50)), t.replace(hour=12, minute=0, second=0))
+        self.assertEqual(L.next_slot(t.replace(hour=23, minute=40)), dt.datetime(2026, 12, 22, 0, 0, tzinfo=KST))
+        self.assertEqual(L.next_slot(t.replace(minute=0, second=0)), t.replace(minute=30, second=0))
+        self.assertEqual(L.next_slot(t.replace(minute=59, second=59)), t.replace(hour=12, minute=0, second=0))
 
 if __name__ == "__main__":
     unittest.main()

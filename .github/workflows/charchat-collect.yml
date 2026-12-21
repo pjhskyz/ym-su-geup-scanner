@@ -6,7 +6,7 @@ name: charchat-collect
 # main 에 올리지 않는다 — 30분마다 main 이 바뀌면 Netlify 가 매번 다시 배포한다.
 on:
   schedule:
-    # cron 은 UTC. 정각·30분은 GitHub 스케줄러가 혼잡해 자주 밀리므로 비정각으로 잡는다.
+    # cron 은 UTC. 이 예약은 대기열을 채워 두는 용도다(비정각이라 덜 밀린다). 실제 수집 시각은 작업 안에서 정각·30분에 맞춘다.
     - cron: '7,37 * * * *'
   workflow_dispatch:        # 액션 탭에서 수동 실행
     inputs:
@@ -45,7 +45,7 @@ jobs:
           python-version: '3.12'
 
       - name: Collect (30분마다 약 5시간 30분 되풀이)
-        # GitHub 예약 실행은 자주 건너뛰므로(실제 3시간쯤에 한 번) 작업 하나가 살아 있으면서 매시 07분·37분에 직접 수집한다.
+        # GitHub 예약 실행은 자주 건너뛰므로(실제 3시간쯤에 한 번) 작업 하나가 살아 있으면서 매시 정각·30분에 직접 수집한다.
         # 다음 예약 실행은 concurrency 대기열에서 기다리다가 이 작업이 끝나면 바로 이어 달린다.
         # 수집 → 모회사 일봉(60분에 한 번) → view.json → charchat-data 에 올리기. 코드: charchat_pipeline/collect_loop.py
         run: |
