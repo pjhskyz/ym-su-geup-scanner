@@ -4,7 +4,7 @@
 (2026-12-21 기준 02:07 · 05:33 · 08:47). 그래서 작업 하나가 약 5시간 30분 동안 살아 있으면서 직접 시간을 맞춰 수집한다.
 워크플로의 concurrency 설정 때문에 다음 예약 실행은 대기열에서 기다리다가 이 작업이 끝나면 바로 이어 달린다.
 
-한 번 수집 = teaz_collect.py(원자료) → teaz_market.py(모회사 일봉, 60분에 한 번) → teaz_build.py(view.json) → charchat-data 에 올리기
+한 번 수집 = teaz_collect.py(원자료) → teaz_market.py(모회사 일봉, 매시간 · 55분 안에 받았으면 건너뜀) → teaz_build.py(view.json) → charchat-data 에 올리기
 사용: python charchat_pipeline/collect_loop.py --data data/teaz --hours 5.5
        python charchat_pipeline/collect_loop.py --data data/teaz --once      한 번만
 """
@@ -74,7 +74,7 @@ def once(data_dir: Path, repo: Path | None) -> int:
     if code == 2:
         print("::error::티즈·탑툰챗 전부 수집 실패 — 이번 회차 건너뜀", flush=True)
         return 2
-    if run([py, "-u", str(HERE / "teaz_market.py"), "--data", str(data_dir), "--min-age", "60"]) != 0:
+    if run([py, "-u", str(HERE / "teaz_market.py"), "--data", str(data_dir), "--min-age", "55"]) != 0:
         print("::warning::모회사 일봉 일부 실패 — 직전 값 유지", flush=True)
     if run([py, "-u", str(HERE / "teaz_build.py"), "--data", str(data_dir)]) != 0:
         print("::error::view.json 만들기 실패", flush=True)

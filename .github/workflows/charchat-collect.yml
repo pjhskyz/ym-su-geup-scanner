@@ -47,7 +47,7 @@ jobs:
       - name: Collect (30분마다 약 5시간 30분 되풀이)
         # GitHub 예약 실행은 자주 건너뛰므로(실제 3시간쯤에 한 번) 작업 하나가 살아 있으면서 매시 정각·30분에 직접 수집한다.
         # 다음 예약 실행은 concurrency 대기열에서 기다리다가 이 작업이 끝나면 바로 이어 달린다.
-        # 수집 → 모회사 일봉(60분에 한 번) → view.json → charchat-data 에 올리기. 코드: charchat_pipeline/collect_loop.py
+        # 수집 → 모회사 일봉(매시간) → view.json → charchat-data 에 올리기. 코드: charchat_pipeline/collect_loop.py
         run: |
           git -C data config user.name 'github-actions[bot]'
           git -C data config user.email 'github-actions[bot]@users.noreply.github.com'
