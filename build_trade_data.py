@@ -17,6 +17,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import sys
 import time
 import urllib.parse
@@ -49,6 +50,9 @@ COUNTRY_TOP = 6          # 품목마다 수출·수입 각각 보관할 상위 �
 NATION_TOP = 40          # 국가·지역 화면에 보관할 상위 국가 수(최근 12개월 수출+수입 기준)
 STALE_DAYS = 7           # 국가별 확정치는 새 달이 들어온 뒤에는 이 간격으로만 다시 받는다
 COUNTRY_GIVE_UP = 3      # 품목별 국가 분해가 이만큼 연달아 실패하면 그 회차에서는 중단
+REQUEST_INTERVAL = 2.0   # 요청 시작 간격(초). 관세청 서버는 짧은 시간에 10회쯤 몰리면 10초 붙잡았다가 응답 없이 끊는다(2026-12 확인)
+API_HOST = "apis.data.go.kr"
+ALERT_DAYS = 4           # 서버에 연결조차 안 되는 회차는 마지막 수집이 이 기간 안이면 경고만 남기고, 넘으면 실패로 알린다
 TIME_BUDGET = 15 * 60    # 이 시간(초)이 지나면 새 요청을 멈추고 받은 데까지 저장한다(작업 제한 시간은 30분)
 PAGE_SIZE = 1000
 MAX_PAGES = 60
@@ -130,7 +134,32 @@ def parse_response(xml_text: str, hs: str) -> dict:
     return exact or detail
 
 
-def request(url: str, params: dict, parse, timeout: int, retries: int = 2):
+_last_request = float("-inf")
+
+
+def pace() -> None:
+    """직전 요청에서 REQUEST_INTERVAL초가 지나도록 기다린다. 쪽 나눔·재시도까지 모든 요청이 거친다."""
+    global _last_request
+    wait = _last_request + REQUEST_INTERVAL - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_request = time.monotonic()
+
+
+def reachable(tries: int = 3) -> bool:
+    """API 서버에 연결되는지. GitHub 서버 가운데 일부는 국내 공공기관 망에 아예 연결되지 않는다."""
+    for attempt in range(tries):
+        if attempt:
+            time.sleep(5)
+        try:
+            socket.create_connection((API_HOST, 443), timeout=10).close()
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def request(url: str, params: dict, parse, timeout: int, retries: int = 3):
     """조회 한 번. 연결 끊김·시간 초과·깨진 응답은 쉬었다가 다시 시도하고, 끝내 안 되면 ValueError.
 
     서버가 응답 없이 연결을 끊으면 URLError가 아니라 http.client.RemoteDisconnected가 그대로 올라온다.
@@ -139,7 +168,8 @@ def request(url: str, params: dict, parse, timeout: int, retries: int = 2):
     query, last_error = urllib.parse.urlencode(params), None
     for attempt in range(retries + 1):
         if attempt:
-            time.sleep(3 * attempt)
+            time.sleep(5 * attempt)
+        pace()
         try:
             with urllib.request.urlopen(f"{url}?{query}", timeout=timeout) as response:
                 return parse(response.read().decode("utf-8", "replace"))
@@ -275,12 +305,12 @@ def prelim_latest(rows: list, months: list) -> dict | None:
     return None
 
 
-def build_prelim(previous: dict | None, key: str, now: dt.datetime, rows_of, pause: float = 0.2) -> tuple:
+def build_prelim(previous: dict | None, key: str, now: dt.datetime, rows_of) -> tuple:
     """주요 품목·주요 국가 수출 잠정치 구역과 오류 목록. 달력상 이번 달까지 본다."""
     end = f"{now.year:04d}{now.month:02d}"
     months = month_range(month_add(end, -(HISTORY_MONTHS - 1)), end)
     before_months = (previous or {}).get("months") or []
-    section, errors = {"months": months, "fetched_at": now.astimezone(KST).isoformat(timespec="seconds")}, []
+    section, errors = {"months": months}, []
     for kind, url in PRELIM_URLS.items():
         before = (previous or {}).get(kind)
         has_history = any(v is not None for row in before or [] for span in PRELIM_SPANS for v in row.get(span) or [])
@@ -288,11 +318,11 @@ def build_prelim(previous: dict | None, key: str, now: dt.datetime, rows_of, pau
         try:
             for chunk_start, chunk_end in chunks(month_add(end, -(PRELIM_REFRESH_MONTHS - 1)) if has_history else months[0], end):
                 fresh.update(parse_prelim(rows_of("prelim_" + kind, url, {"strtYymm": chunk_start, "endYymm": chunk_end})))
-                if pause:
-                    time.sleep(pause)
         except ValueError as error:
             errors.append({"section": "prelim_" + kind, "error": str(error)})
         section[kind] = merge_prelim(before, before_months, fresh, months, PRELIM_NAMES[kind])
+    failed = len(errors) == len(PRELIM_URLS)   # 둘 다 못 받았으면 수집 시각을 앞당겨 적지 않는다
+    section["fetched_at"] = (previous or {}).get("fetched_at") if failed else now.astimezone(KST).isoformat(timespec="seconds")
     section["latest"] = prelim_latest(section["item"], months) or prelim_latest(section["country"], months)
     return section, errors
 
@@ -339,7 +369,7 @@ def top_countries(table: dict, flow_keys: tuple, published: set, count: int) -> 
     return [code for code in sorted(score, key=lambda c: (-score[c], c)) if score[code] > 0][:count]
 
 
-def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, rows_of, pause: float = 0.2) -> tuple:
+def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, rows_of) -> tuple:
     """국가·지역별 전체 수출입 구역과 오류 목록. 새로 받을 때가 아니면 보관본을 그대로 돌려준다."""
     if not stale(previous, end, now):
         return previous, []
@@ -348,8 +378,6 @@ def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, r
     try:
         for chunk_start, chunk_end in chunks(months[0], end):
             rows.extend(rows_of("nations", NATION_URL, {"strtYymm": chunk_start, "endYymm": chunk_end}))
-            if pause:
-                time.sleep(pause)
         table, published = country_table(rows)
         if not published:
             raise ValueError("국가별 실적 행이 없습니다" + (": " + ", ".join(sorted(rows[0]))[:150] if rows else ""))
@@ -363,14 +391,12 @@ def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, r
             "countries": len(table), "rows": out}, []
 
 
-def build_item_countries(item: dict, key: str, end: str, now: dt.datetime, rows_of, pause: float = 0.2) -> dict:
+def build_item_countries(item: dict, key: str, end: str, now: dt.datetime, rows_of) -> dict:
     """한 품목의 국가별 분해: 전체 합과 수출·수입 각각 상위 국가의 월별 금액. 실패하면 ValueError."""
     months = month_range(month_add(end, -(COUNTRY_MONTHS - 1)), end)
     rows = []
     for chunk_start, chunk_end in chunks(months[0], end):
         rows.extend(rows_of("item_countries", ITEM_COUNTRY_URL, {"strtYymm": chunk_start, "endYymm": chunk_end, "hsSgn": item["hs"]}))
-        if pause:
-            time.sleep(pause)
     table, published = country_table(rows, item["hs"])
     if not published:
         raise ValueError("품목별 국가별 실적 행이 없습니다" + (": " + ", ".join(sorted(rows[0]))[:150] if rows else ""))
@@ -448,7 +474,7 @@ def status_doc(result: dict, now: dt.datetime, fields: dict | None = None) -> di
     }
 
 
-def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetcher=None, pause: float = 0.2, rows_fetcher=None, fields: dict | None = None,
+def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetcher=None, rows_fetcher=None, fields: dict | None = None,
           clock=time.monotonic, budget: float = TIME_BUDGET) -> dict:
     """fetcher는 품목별 월별 실적, rows_fetcher는 나머지 API의 행을 받아 오는 함수(시험에서 바꿔 끼운다).
 
@@ -472,8 +498,8 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
     end = latest_month(now)
     # 요청 수가 적고 공표 시점이 중요한 구역(잠정치 → 국가별)을 먼저 받는다. 뒤에 두면 품목 수집이 느린 날 시간이 모자라 빠진다.
     later_errors = []
-    for name, builder in (("prelim", lambda before: build_prelim(before, key, now, rows_of, pause)),
-                          ("nations", lambda before: build_nations(before, key, end, now, rows_of, pause))):
+    for name, builder in (("prelim", lambda before: build_prelim(before, key, now, rows_of)),
+                          ("nations", lambda before: build_nations(before, key, end, now, rows_of))):
         before = (previous or {}).get(name)
         try:
             sections[name], failed_sections = builder(before)
@@ -495,8 +521,6 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
             except Exception as error:   # 한 품목의 예기치 않은 오류가 나머지 품목과 저장까지 막지 않게 한다
                 failed = describe(error)
                 break
-            if pause:
-                time.sleep(pause)
         if failed:
             errors.append({"id": item["id"], "hs": item["hs"], "error": scrub(failed, key)})
         series = merge_series(before, fresh, months)
@@ -506,7 +530,7 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         # (재시도 대기가 쌓여 작업 제한 시간을 넘기지 않게). 그 품목은 직전 국가 분해를 유지한다.
         if stale(countries, end, now) and not failed and country_failures < COUNTRY_GIVE_UP:
             try:
-                countries, country_failures = build_item_countries(item, key, end, now, rows_of, pause), 0
+                countries, country_failures = build_item_countries(item, key, end, now, rows_of), 0
             except Exception as error:   # 위와 같은 이유. 직전 국가 분해를 유지한다
                 country_failures += 1
                 section_errors.append({"section": "item_countries", "id": item["id"], "hs": item["hs"], "error": describe(error)})
@@ -530,11 +554,20 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
     }
 
 
+def age(previous: dict | None, now: dt.datetime) -> dt.timedelta:
+    """보관 자료를 만든 뒤 지난 시간. 자료가 없거나 시각을 읽지 못하면 아주 오래된 것으로 본다."""
+    try:
+        return now - dt.datetime.fromisoformat((previous or {}).get("generated_at") or "")
+    except (TypeError, ValueError):
+        return dt.timedelta.max
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--items", default="trade_pipeline/items.json")
     parser.add_argument("--output", default="trade_data.json")
     parser.add_argument("--status", default="trade_status.json")
+    parser.add_argument("--skip-if-fresh", type=float, default=0, metavar="HOURS", help="이 시간 안에 빠짐없이 받은 자료가 있으면 건너뛴다(예비 예약용)")
     args = parser.parse_args(argv)
     key = normalize_key(os.environ.get("DATA_GO_KR_KEY", ""))
     if not key:
@@ -544,6 +577,17 @@ def main(argv=None) -> int:
     output = Path(args.output)
     previous = json.loads(output.read_text(encoding="utf-8")) if output.exists() else None
     now = dt.datetime.now(KST)
+    elapsed = age(previous, now)
+    if elapsed < dt.timedelta(hours=args.skip_if_fresh) and not previous.get("errors") and not previous.get("section_errors"):
+        print(f"{previous['generated_at']}에 빠짐없이 받은 자료가 있어 건너뜁니다.", file=sys.stderr)
+        return 0
+    if not reachable():
+        message = f"이 GitHub 서버에서는 {API_HOST}에 연결되지 않아 수출입 수집을 건너뜁니다. 직전 자료({(previous or {}).get('generated_at', '없음')})를 유지합니다."
+        kept = {**(previous or {"items": [], "latest_month": None}), "errors": [{"section": "connect", "error": message}], "section_errors": []}
+        Path(args.status).write_text(json.dumps({**status_doc(kept, now), "ok": False}, ensure_ascii=False, indent=1), encoding="utf-8")
+        overdue = elapsed > dt.timedelta(days=ALERT_DAYS)
+        print(f"::{'error' if overdue else 'warning'} title=수출입 수집::{message}")
+        return 1 if overdue else 0
     fields = {}
     result = build(items, previous, key, now, fields=fields)
     status, nothing = status_doc(result, now, fields), received_nothing(result, fields)
