@@ -1,7 +1,9 @@
 import datetime as dt
 import json
 import os
+import socketserver
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -48,6 +50,23 @@ def fake_rows(calls, fail=()):
                     (("US", "미국", 60, 5), ("CN", "중국", 40, 20), ("JP", "일본", 0, 30))]
         return [prelim_row(m, days, 1000 * int(m[4:])) for m in months for days in ("01~10", "01~20", "01~31")]
     return rows
+
+
+def dropping_server(drops, body):
+    """처음 drops번은 응답 없이 연결을 끊고, 그다음부터 body를 주는 로컬 서버(관세청 서버가 끊는 상황 재현)."""
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            while self.rfile.readline().strip():
+                pass
+            self.server.hits += 1
+            if self.server.hits > drops:
+                data = body.encode("utf-8")
+                self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % len(data) + data)
+
+    server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+    server.hits = 0
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 class TradeDataTest(unittest.TestCase):
@@ -107,7 +126,7 @@ class TradeDataTest(unittest.TestCase):
             return {month: {"exp": 100.0, "imp": 50.0, "exp_wgt": 10.0, "imp_wgt": 5.0} for month in T.month_range(start, end)}
 
         extra = []
-        first = T.build(items, None, "k", now, fetcher, pause=0, rows_fetcher=fake_rows(extra))
+        first = T.build(items, None, "k", now, fetcher, rows_fetcher=fake_rows(extra))
         self.assertEqual((first["target_month"], first["latest_month"]), ("202610", "202610"))
         self.assertEqual(first["section_errors"], [], "품목 실적이 실패해도 나머지 구역은 따로 받는다")
         a, b = first["items"]
@@ -119,13 +138,13 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual(sum(1 for c in calls if c[0] == "1111"), 6, "첫 수집은 12개월 단위로 5년치")
         self.assertEqual(sum(1 for c in calls if c[0] == "2222"), 1, "오류가 나면 그 품목은 바로 중단")
         calls.clear()
-        second = T.build(items, first, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=fake_rows(extra))
+        second = T.build(items, first, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, rows_fetcher=fake_rows(extra))
         self.assertEqual([c for c in calls if c[0] == "1111"], [("1111", "202609", "202611")], "이후에는 최근 3개월만")
         self.assertEqual(second["items"][0]["months"][-1], "202611")
         self.assertEqual(second["items"][0]["exp"][0], 100.0, "창이 한 달 밀려도 보관값 유지")
         changed = [dict(items[0], hs="3333"), items[1]]
         calls.clear()
-        T.build(changed, second, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=fake_rows(extra))
+        T.build(changed, second, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, rows_fetcher=fake_rows(extra))
         self.assertEqual(sum(1 for c in calls if c[0] == "3333"), 6, "HS 코드를 바꾸면 처음부터 다시 받는다")
 
     def test_main_writes_status_and_never_leaks_key(self):
@@ -134,6 +153,7 @@ class TradeDataTest(unittest.TestCase):
             items, out, status = Path(folder, "items.json"), Path(folder, "trade.json"), Path(folder, "status.json")
             items.write_text(json.dumps({"items": [{"id": "a", "label": "A", "hs": "1111"}]}), encoding="utf-8")
             args = ["--items", str(items), "--output", str(out), "--status", str(status)]
+            self.enterContext(mock.patch.object(T, "reachable", lambda: True))
 
             def failing(k, hs, start, end):
                 raise ValueError(f"요청 실패: https://x/?serviceKey={k} 그리고 abc%2Bdef%3D%3D")
@@ -172,6 +192,140 @@ class TradeDataTest(unittest.TestCase):
                 status.unlink()
                 self.assertEqual(T.main(args), 0)
             self.assertFalse(status.exists(), "키가 없으면 상태 파일도 만들지 않는다")
+
+    # ---- 연결 끊김·시간 제한 ----
+    def test_dropped_connection_is_retried_then_reported(self):
+        body = xml([("2026.11", "854232", 1200, 12, 210, 2)])
+        for call in (lambda url: T.fetch("k", "854232", "202611", "202611"), lambda url: T.request_page(url, "k", {})):
+            for drops, recovers in ((3, True), (99, False)):
+                server = dropping_server(drops, body)
+                url = f"http://127.0.0.1:{server.server_address[1]}/x"
+                try:
+                    with mock.patch.object(T, "API_URL", url), mock.patch.object(T.time, "sleep", lambda s: None):
+                        if recovers:
+                            self.assertTrue(call(url), "세 번 끊겨도 네 번째에 받으면 정상")
+                        else:
+                            with self.assertRaisesRegex(ValueError, "요청 실패: Remote end closed"):
+                                call(url)
+                    self.assertEqual(server.hits, 4)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+
+    def test_unexpected_item_error_does_not_stop_the_rest(self):
+        now = dt.datetime(2026, 12, 16, tzinfo=T.KST)
+        items = [{"id": "a", "label": "A", "hs": "1111"}, {"id": "b", "label": "B", "hs": "2222"}]
+
+        def fetcher(key, hs, start, end):
+            if hs == "1111":
+                raise ConnectionResetError("끊김 k!")
+            return {m: {"exp": 1.0, "imp": 1.0, "exp_wgt": 1.0, "imp_wgt": 1.0} for m in T.month_range(start, end)}
+
+        result = T.build(items, None, "k!", now, fetcher, rows_fetcher=fake_rows([]))
+        self.assertEqual(result["errors"], [{"id": "a", "hs": "1111", "error": "ConnectionResetError: 끊김 ***"}])
+        self.assertEqual((result["items"][1]["exp"][-1], result["latest_month"], result["section_errors"]), (1.0, "202611", []))
+
+    def test_time_budget_saves_what_arrived_and_next_run_continues(self):
+        now = dt.datetime(2026, 12, 16, tzinfo=T.KST)
+        items = [{"id": f"i{n}", "label": f"품목{n}", "hs": f"{n}{n}{n}{n}"} for n in range(1, 5)]
+        ticks, order = [0], []
+
+        def fetcher(key, hs, start, end):
+            ticks[0] += 100
+            order.append(hs)
+            return {m: {"exp": 1.0, "imp": 1.0, "exp_wgt": 1.0, "imp_wgt": 1.0} for m in T.month_range(start, end)}
+
+        def rows(url, key, params):
+            order.append(url)
+            return fake_rows([])(url, key, params)
+
+        old = T.build(items, None, "k", dt.datetime(2026, 11, 23, tzinfo=T.KST), fetcher, rows_fetcher=rows)
+        ticks[0] = 0
+        order.clear()
+        first = T.build(items, old, "k", now, fetcher, rows_fetcher=rows, clock=lambda: ticks[0], budget=150)
+        self.assertIn(order[0], T.PRELIM_URLS.values(), "공표 시점이 중요한 잠정치를 먼저 받는다")
+        self.assertEqual([e["id"] for e in first["errors"]], ["i3", "i4"])
+        self.assertTrue(all("이어 받음" in e["error"] for e in first["errors"]))
+        self.assertEqual([item["exp"][-1] for item in first["items"]], [1.0, 1.0, None, None], "못 받은 품목은 빈칸으로 두고 직전 달까지 유지")
+        self.assertEqual(first["items"][3]["exp"][-2], 1.0)
+        self.assertEqual(first["prelim"]["latest"]["month"], "202612")
+        second = T.build(items, first, "k", now, fetcher, rows_fetcher=rows)
+        self.assertEqual((second["errors"], [item["exp"][-1] for item in second["items"]]), ([], [1.0] * 4))
+
+    def test_main_fails_and_keeps_file_when_nothing_new_arrived(self):
+        with tempfile.TemporaryDirectory() as folder:
+            items, out, status = Path(folder, "items.json"), Path(folder, "trade.json"), Path(folder, "status.json")
+            items.write_text(json.dumps({"items": [{"id": "a", "label": "A", "hs": "1111"}]}), encoding="utf-8")
+            args = ["--items", str(items), "--output", str(out), "--status", str(status)]
+            self.enterContext(mock.patch.object(T, "reachable", lambda: True))
+            working = lambda k, hs, start, end: {m: {"exp": 1.0, "imp": 2.0, "exp_wgt": 3.0, "imp_wgt": 4.0} for m in T.month_range(start, end)}
+
+            def broken(*_):
+                raise ValueError("요청 실패: Remote end closed connection without response")
+
+            def run(fetch, rows):
+                with mock.patch.dict(os.environ, {"DATA_GO_KR_KEY": "k!"}), mock.patch.object(T, "fetch", fetch), mock.patch.object(T, "request_rows", rows), mock.patch.object(T.time, "sleep", lambda s: None):
+                    return T.main(args), json.loads(status.read_text(encoding="utf-8"))["ok"]
+
+            self.assertEqual(run(working, fake_rows([])), (0, True))
+            kept = out.read_bytes()
+            self.assertEqual(run(broken, broken), (1, False), "보관값만 남은 회차를 성공으로 넘기지 않는다")
+            self.assertEqual(out.read_bytes(), kept, "이전 파일을 그대로 둔다")
+            self.assertEqual(run(broken, fake_rows([])), (0, True), "일부라도 새로 받으면 저장한다")
+
+    def test_requests_are_paced(self):
+        clock, starts = [100.0], []
+
+        def urlopen(url, timeout):
+            starts.append(clock[0])
+            clock[0] += 0.3
+            raise ConnectionResetError("끊김")
+
+        def sleep(seconds):
+            clock[0] += seconds
+        with mock.patch.object(T, "_last_request", float("-inf")), mock.patch.object(T.time, "monotonic", lambda: clock[0]), \
+                mock.patch.object(T.time, "sleep", sleep), mock.patch.object(T.urllib.request, "urlopen", urlopen):
+            for _ in range(3):
+                with self.assertRaises(ValueError):
+                    T.request("https://x", {}, str, 5, retries=0)
+        self.assertEqual([round(b - a, 6) for a, b in zip(starts, starts[1:])], [T.REQUEST_INTERVAL] * 2)
+
+    def test_prelim_time_is_not_moved_when_both_fail(self):
+        now = dt.datetime(2026, 12, 22, tzinfo=T.KST)
+        before = {"months": [], "item": [], "country": [], "fetched_at": "2026-12-13T23:22:19+09:00"}
+        for failing, expected in ((tuple(T.PRELIM_URLS.values()), before["fetched_at"]), ((T.PRELIM_URLS["item"],), now.isoformat(timespec="seconds"))):
+            section, errors = T.build_prelim(before, "k", now, lambda name, url, params: fake_rows([], fail=failing)(url, "k", params))
+            self.assertEqual((len(errors), section["fetched_at"]), (len(failing), expected))
+
+    def test_unreachable_server_warns_first_and_fails_when_overdue(self):
+        now = dt.datetime.now(T.KST)
+        with tempfile.TemporaryDirectory() as folder:
+            items, out, status = Path(folder, "items.json"), Path(folder, "trade.json"), Path(folder, "status.json")
+            items.write_text(json.dumps({"items": [{"id": "a", "label": "A", "hs": "1111"}]}), encoding="utf-8")
+            args = ["--items", str(items), "--output", str(out), "--status", str(status)]
+            for days, code in ((1, 0), (T.ALERT_DAYS + 1, 1), (None, 1)):
+                out.unlink(missing_ok=True)
+                if days is not None:
+                    out.write_text(json.dumps({"generated_at": (now - dt.timedelta(days=days)).isoformat(), "latest_month": "202611", "items": []}), encoding="utf-8")
+                kept = out.read_bytes() if out.exists() else None
+                with mock.patch.dict(os.environ, {"DATA_GO_KR_KEY": "k"}), mock.patch.object(T, "reachable", lambda: False), mock.patch.object(T, "build", side_effect=AssertionError("요청하지 않는다")):
+                    self.assertEqual(T.main(args), code)
+                doc = json.loads(status.read_text(encoding="utf-8"))
+                self.assertEqual((doc["ok"], doc["errors"][0]["section"]), (False, "connect"))
+                self.assertEqual(out.read_bytes() if out.exists() else None, kept, "자료 파일은 그대로 둔다")
+
+    def test_backup_run_skips_only_after_complete_collection(self):
+        now = dt.datetime.now(T.KST)
+        with tempfile.TemporaryDirectory() as folder:
+            items, out, status = Path(folder, "items.json"), Path(folder, "trade.json"), Path(folder, "status.json")
+            items.write_text(json.dumps({"items": []}), encoding="utf-8")
+            args = ["--items", str(items), "--output", str(out), "--status", str(status)]
+            for hours, errors, flag, runs in ((1, [], True, False), (1, [], False, True), (6, [], True, True), (1, [{"id": "a"}], True, True)):
+                out.write_text(json.dumps({"generated_at": (now - dt.timedelta(hours=hours)).isoformat(), "latest_month": "202611", "items": [], "errors": errors, "section_errors": []}), encoding="utf-8")
+                status.unlink(missing_ok=True)
+                with mock.patch.dict(os.environ, {"DATA_GO_KR_KEY": "k"}), mock.patch.object(T, "reachable", lambda: False):
+                    self.assertEqual(T.main(args + (["--skip-if-fresh", "4"] if flag else [])), 0)
+                self.assertEqual(status.exists(), runs)
 
     # ---- 공용 응답 처리 ----
     def test_parse_rows_reads_items_total_and_nodata(self):
@@ -253,7 +407,7 @@ class TradeDataTest(unittest.TestCase):
         calls = []
         now = dt.datetime(2026, 11, 23, 23, 20, tzinfo=T.KST)
         rows_of = lambda section, url, params: fake_rows(calls)(url, "k", params)
-        section, errors = T.build_prelim(None, "k", now, rows_of, pause=0)
+        section, errors = T.build_prelim(None, "k", now, rows_of)
         self.assertEqual(errors, [])
         self.assertEqual((section["months"][0], section["months"][-1], len(section["months"])), ("202111", "202611", T.HISTORY_MONTHS))
         self.assertEqual(section["latest"], {"month": "202611", "span": "m"})
@@ -261,11 +415,11 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual(section["item"][1]["d10"][-1], (11000 + 1) * 1000)
         self.assertEqual(len(calls), 12, "처음에는 두 API를 5년치(1년 단위)로 받는다")
         calls.clear()
-        again, errors = T.build_prelim(section, "k", dt.datetime(2026, 12, 2, tzinfo=T.KST), rows_of, pause=0)
+        again, errors = T.build_prelim(section, "k", dt.datetime(2026, 12, 2, tzinfo=T.KST), rows_of)
         self.assertEqual([c[1]["strtYymm"] for c in calls], ["202512", "202612", "202512", "202612"], "이후에는 최근 13개월만")
         self.assertEqual((again["months"][0], again["item"][0]["d10"][0]), ("202112", 12000 * 1000), "창이 밀려도 보관값을 유지한다")
         broken, errors = T.build_prelim(again, "k", dt.datetime(2026, 12, 2, tzinfo=T.KST),
-                                        lambda section, url, params: fake_rows([], fail=(T.PRELIM_URLS["country"],))(url, "k", params), pause=0)
+                                        lambda section, url, params: fake_rows([], fail=(T.PRELIM_URLS["country"],))(url, "k", params))
         self.assertEqual([e["section"] for e in errors], ["prelim_country"])
         self.assertEqual(broken["country"], again["country"], "실패한 쪽은 직전 값을 유지한다")
 
@@ -292,19 +446,19 @@ class TradeDataTest(unittest.TestCase):
         calls = []
         now = dt.datetime(2026, 11, 23, 23, 20, tzinfo=T.KST)
         rows_of = lambda section, url, params: fake_rows(calls)(url, "k", params)
-        nations, errors = T.build_nations(None, "k", "202610", now, rows_of, pause=0)
+        nations, errors = T.build_nations(None, "k", "202610", now, rows_of)
         self.assertEqual((errors, len(calls), nations["latest_month"], nations["countries"]), ([], 6, "202610", 5))
         self.assertEqual([(r["code"], r["kind"]) for r in nations["rows"]], [("ALL", "total"), ("EU27", "region"), ("ASEAN10", "region"), ("CN", "country"), ("US", "country"), ("DE", "country"), ("VN", "country"), ("ZZ", "country")])
         by = {r["code"]: r for r in nations["rows"]}
         self.assertEqual((by["ALL"]["exp"][-1], by["ALL"]["imp"][-1], by["EU27"]["exp"][-1], by["ASEAN10"]["imp"][-1]), (581, 361, 50, 20))
         self.assertEqual(len(by["CN"]["exp"]), T.HISTORY_MONTHS)
         calls.clear()
-        same, errors = T.build_nations(nations, "k", "202610", now + dt.timedelta(days=3), rows_of, pause=0)
+        same, errors = T.build_nations(nations, "k", "202610", now + dt.timedelta(days=3), rows_of)
         self.assertEqual((same is nations, calls), (True, []), "새 달이 들어온 뒤 7일 안에는 다시 받지 않는다")
         kept, errors = T.build_nations(nations, "k", "202611", now + dt.timedelta(days=30),
-                                       lambda section, url, params: fake_rows([], fail=(T.NATION_URL,))(url, "k", params), pause=0)
+                                       lambda section, url, params: fake_rows([], fail=(T.NATION_URL,))(url, "k", params))
         self.assertEqual((kept is nations, [e["section"] for e in errors]), (True, ["nations"]), "실패하면 직전 값을 유지한다")
-        empty, errors = T.build_nations(None, "k", "202610", now, lambda section, url, params: [{"year": "총계", "weird": "1"}], pause=0)
+        empty, errors = T.build_nations(None, "k", "202610", now, lambda section, url, params: [{"year": "총계", "weird": "1"}])
         self.assertEqual(empty, None)
         self.assertIn("weird", errors[0]["error"], "해석하지 못한 응답은 항목명을 남긴다")
 
@@ -313,7 +467,7 @@ class TradeDataTest(unittest.TestCase):
         items = [{"id": f"i{n}", "label": f"품목{n}", "hs": f"{n}{n}{n}{n}"} for n in range(1, 6)]
         fetcher = lambda key, hs, start, end: {m: {"exp": 100.0, "imp": 50.0, "exp_wgt": 10.0, "imp_wgt": 5.0} for m in T.month_range(start, end)}
         calls, fields = [], {}
-        first = T.build(items, None, "k", now, fetcher, pause=0, rows_fetcher=fake_rows(calls), fields=fields)
+        first = T.build(items, None, "k", now, fetcher, rows_fetcher=fake_rows(calls), fields=fields)
         self.assertEqual(first["section_errors"], [])
         c = first["items"][0]["countries"]
         self.assertEqual((c["hs"], c["latest_month"], len(c["months"]), c["months"][0], c["countries"]), ("1111", "202610", T.COUNTRY_MONTHS, "202411", 3))
@@ -324,12 +478,12 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual(sorted(fields), ["item_countries", "nations", "prelim_country", "prelim_item"])
         self.assertIn("hsCd", fields["item_countries"])
         calls.clear()
-        second = T.build(items, first, "k", now + dt.timedelta(days=2), fetcher, pause=0, rows_fetcher=fake_rows(calls))
+        second = T.build(items, first, "k", now + dt.timedelta(days=2), fetcher, rows_fetcher=fake_rows(calls))
         self.assertEqual([url for url, _ in calls if url in (T.ITEM_COUNTRY_URL, T.NATION_URL)], [], "국가별 확정치는 매번 다시 받지 않는다")
         self.assertEqual(second["items"][0]["countries"], c)
         self.assertEqual(sum(1 for url, _ in calls if url in T.PRELIM_URLS.values()), 4, "잠정치는 매번 확인한다")
         calls.clear()
-        third = T.build(items, second, "k!", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=fake_rows(calls, fail=("2222", "3333", "4444", T.NATION_URL)))
+        third = T.build(items, second, "k!", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, rows_fetcher=fake_rows(calls, fail=("2222", "3333", "4444", T.NATION_URL)))
         self.assertEqual([e.get("id") for e in third["section_errors"]], ["i2", "i3", "i4", None])
         self.assertTrue(all("k!" not in e["error"] and "***" in e["error"] for e in third["section_errors"]), "오류 문구에서 인증키를 가린다")
         self.assertEqual(third["items"][0]["countries"]["latest_month"], "202611")
@@ -337,17 +491,17 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual(third["items"][4]["countries"]["latest_month"], "202610", "연달아 세 번 실패하면 남은 품목은 이번에 시도하지 않는다")
         self.assertEqual([p["hsSgn"] for url, p in calls if url == T.ITEM_COUNTRY_URL], ["1111", "1111", "2222", "3333", "4444"])
         self.assertEqual(third["nations"], second["nations"])
-        renamed = T.build([dict(items[0], hs="9999")], third, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=fake_rows([]))
+        renamed = T.build([dict(items[0], hs="9999")], third, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), fetcher, rows_fetcher=fake_rows([]))
         self.assertEqual(renamed["items"][0]["countries"]["hs"], "9999", "HS 코드를 바꾸면 국가 분해도 새로 받는다")
 
         def crashing(url, key, params):
             raise KeyError("뜻밖의 응답")
 
-        crashed = T.build(items[:1], third, "k", dt.datetime(2027, 1, 16, tzinfo=T.KST), fetcher, pause=0, rows_fetcher=crashing)
+        crashed = T.build(items[:1], third, "k", dt.datetime(2027, 1, 16, tzinfo=T.KST), fetcher, rows_fetcher=crashing)
         self.assertEqual([e["section"] for e in crashed["section_errors"]], ["item_countries", "nations", "prelim"])
         self.assertTrue(all(e["error"].startswith("KeyError") for e in crashed["section_errors"]))
         self.assertEqual((crashed["latest_month"], crashed["nations"], crashed["prelim"]), ("202612", third["nations"], third["prelim"]), "새 구역이 터져도 품목 월별 실적은 발행하고 직전 값을 유지한다")
-        self.assertEqual(T.status_doc(T.build(items[:1], None, "k", now, fetcher, pause=0, rows_fetcher=crashing), now)["sections"]["prelim"], {"latest": None, "fetched_at": None})
+        self.assertEqual(T.status_doc(T.build(items[:1], None, "k", now, fetcher, rows_fetcher=crashing), now)["sections"]["prelim"], {"latest": None, "fetched_at": None})
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
- "attempted_at": "2026-12-13T23:22:19+09:00",
+ "attempted_at": "2026-12-22T09:23:53+09:00",
  "ok": true,
- "latest_month": "202610",
+ "latest_month": "202611",
  "items": 23,
  "failed": 0,
  "errors": [],
@@ -9,18 +9,18 @@
   "prelim": {
    "latest": {
     "month": "202612",
-    "span": "d10"
+    "span": "d20"
    },
-   "fetched_at": "2026-12-13T23:22:19+09:00"
+   "fetched_at": "2026-12-22T09:23:53+09:00"
   },
   "nations": {
-   "latest_month": "202610",
+   "latest_month": "202611",
    "countries": 251,
-   "fetched_at": "2026-12-09T09:50:04+09:00"
+   "fetched_at": "2026-12-22T09:23:53+09:00"
   },
   "item_countries": {
    "items": 23,
-   "latest_month": "202610"
+   "latest_month": "202611"
   }
  },
  "section_failed": 0,
@@ -57,6 +57,28 @@
    "priodDt",
    "priodMon",
    "priodYear"
+  ],
+  "nations": [
+   "balPayments",
+   "expCnt",
+   "expDlr",
+   "impCnt",
+   "impDlr",
+   "statCd",
+   "statCdCntnKor1",
+   "year"
+  ],
+  "item_countries": [
+   "balPayments",
+   "expDlr",
+   "expWgt",
+   "hsCd",
+   "impDlr",
+   "impWgt",
+   "statCd",
+   "statCdCntnKor1",
+   "statKor",
+   "year"
   ]
  }
 }
