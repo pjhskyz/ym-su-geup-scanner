@@ -1,0 +1,42 @@
+name: diag-datagokr
+on:
+  push:
+    branches: [claude/diag-datagokr]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4]
+    steps:
+      - name: probe
+        run: |
+          cat > p.py <<'P'
+          import socket, ssl, time, http.client, urllib.request
+          H = "apis.data.go.kr"
+          print("ip", urllib.request.urlopen("https://api.ipify.org", timeout=10).read().decode().rsplit(".", 2)[0] + ".x.x")
+          print("dns", sorted({a[4][0] for a in socket.getaddrinfo(H, 443, type=socket.SOCK_STREAM)}))
+          def probe(path):
+              t = time.time(); stage = "tcp"
+              try:
+                  s = socket.create_connection((H, 443), timeout=12); a = time.time() - t; stage = "tls"
+                  s = ssl.create_default_context().wrap_socket(s, server_hostname=H); b = time.time() - t; stage = "http"
+                  s.sendall(f"GET {path} HTTP/1.1\r\nHost: {H}\r\nConnection: close\r\n\r\n".encode())
+                  d = s.recv(4096); s.close()
+                  return f"ok tcp={a:.2f} tls={b:.2f} total={time.time()-t:.2f} {d[:15]!r}" if d else f"FAIL {stage}: closed without response {time.time()-t:.2f}s"
+              except Exception as e:
+                  return f"FAIL {stage}: {type(e).__name__} {e} {time.time()-t:.2f}s"
+          for i in range(12):
+              print(i, "customs", probe("/1220000/Itemtrade/getItemtradeList"), flush=True)
+          for i in range(4):
+              print(i, "kofia  ", probe("/1160100/service/GetKofiaStatisticsInfoService/getSecuritiesMarketTotalCapitalInfo"), flush=True)
+          for h in ("www.data.go.kr", "www.customs.go.kr"):
+              t = time.time()
+              try: socket.create_connection((h, 443), timeout=12).close(); print(h, "tcp ok", round(time.time()-t, 2))
+              except Exception as e: print(h, "FAIL", e)
+          P
+          python3 p.py
