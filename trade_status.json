@@ -1,68 +1,84 @@
 {
- "attempted_at": "2026-12-22T08:47:56+09:00",
- "ok": false,
- "latest_month": "202610",
+ "attempted_at": "2026-12-22T09:23:53+09:00",
+ "ok": true,
+ "latest_month": "202611",
  "items": 23,
- "failed": 23,
- "errors": [
-  {
-   "id": "memory",
-   "hs": "854232",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "id": "logic_ic",
-   "hs": "854231",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "id": "semi_equip",
-   "hs": "848620",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "id": "cosmetics",
-   "hs": "3304",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "id": "ramen",
-   "hs": "190230",
-   "error": "응답이 느려 15분에서 멈춤 · 다음 수집에서 이어 받음"
-  }
- ],
+ "failed": 0,
+ "errors": [],
  "sections": {
   "prelim": {
    "latest": {
     "month": "202612",
-    "span": "d10"
+    "span": "d20"
    },
-   "fetched_at": "2026-12-22T08:47:56+09:00"
+   "fetched_at": "2026-12-22T09:23:53+09:00"
   },
   "nations": {
-   "latest_month": "202610",
+   "latest_month": "202611",
    "countries": 251,
-   "fetched_at": "2026-12-09T09:50:04+09:00"
+   "fetched_at": "2026-12-22T09:23:53+09:00"
   },
   "item_countries": {
    "items": 23,
-   "latest_month": "202610"
+   "latest_month": "202611"
   }
  },
- "section_failed": 3,
- "section_errors": [
-  {
-   "section": "nations",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "section": "prelim_item",
-   "error": "요청 실패: <urlopen error timed out>"
-  },
-  {
-   "section": "prelim_country",
-   "error": "요청 실패: <urlopen error timed out>"
-  }
- ],
- "fields": {}
+ "section_failed": 0,
+ "section_errors": [],
+ "fields": {
+  "prelim_item": [
+   "itemUsdAmt00",
+   "itemUsdAmt01",
+   "itemUsdAmt02",
+   "itemUsdAmt03",
+   "itemUsdAmt04",
+   "itemUsdAmt05",
+   "itemUsdAmt06",
+   "itemUsdAmt07",
+   "itemUsdAmt08",
+   "itemUsdAmt09",
+   "itemUsdAmt10",
+   "priodDt",
+   "priodMon",
+   "priodYear"
+  ],
+  "prelim_country": [
+   "itemUsdAmt00",
+   "itemUsdAmt01",
+   "itemUsdAmt02",
+   "itemUsdAmt03",
+   "itemUsdAmt04",
+   "itemUsdAmt05",
+   "itemUsdAmt06",
+   "itemUsdAmt07",
+   "itemUsdAmt08",
+   "itemUsdAmt09",
+   "itemUsdAmt10",
+   "priodDt",
+   "priodMon",
+   "priodYear"
+  ],
+  "nations": [
+   "balPayments",
+   "expCnt",
+   "expDlr",
+   "impCnt",
+   "impDlr",
+   "statCd",
+   "statCdCntnKor1",
+   "year"
+  ],
+  "item_countries": [
+   "balPayments",
+   "expDlr",
+   "expWgt",
+   "hsCd",
+   "impDlr",
+   "impWgt",
+   "statCd",
+   "statCdCntnKor1",
+   "statKor",
+   "year"
+  ]
+ }
 }
