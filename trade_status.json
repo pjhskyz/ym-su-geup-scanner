@@ -1,22 +1,17 @@
 {
- "attempted_at": "2026-12-25T05:01:53+09:00",
- "ok": false,
+ "attempted_at": "2026-12-25T07:10:34+09:00",
+ "ok": true,
  "latest_month": "202611",
  "items": 23,
- "failed": 1,
- "errors": [
-  {
-   "section": "connect",
-   "error": "이 GitHub 서버에서는 apis.data.go.kr에 연결되지 않아 수출입 수집을 건너뜁니다. 직전 자료(2026-12-24T07:08:43+09:00)를 유지합니다."
-  }
- ],
+ "failed": 0,
+ "errors": [],
  "sections": {
   "prelim": {
    "latest": {
     "month": "202612",
     "span": "d20"
    },
-   "fetched_at": "2026-12-24T07:08:43+09:00"
+   "fetched_at": "2026-12-25T07:10:34+09:00"
   },
   "nations": {
    "latest_month": "202611",
@@ -30,5 +25,38 @@
  },
  "section_failed": 0,
  "section_errors": [],
- "fields": {}
+ "fields": {
+  "prelim_item": [
+   "itemUsdAmt00",
+   "itemUsdAmt01",
+   "itemUsdAmt02",
+   "itemUsdAmt03",
+   "itemUsdAmt04",
+   "itemUsdAmt05",
+   "itemUsdAmt06",
+   "itemUsdAmt07",
+   "itemUsdAmt08",
+   "itemUsdAmt09",
+   "itemUsdAmt10",
+   "priodDt",
+   "priodMon",
+   "priodYear"
+  ],
+  "prelim_country": [
+   "itemUsdAmt00",
+   "itemUsdAmt01",
+   "itemUsdAmt02",
+   "itemUsdAmt03",
+   "itemUsdAmt04",
+   "itemUsdAmt05",
+   "itemUsdAmt06",
+   "itemUsdAmt07",
+   "itemUsdAmt08",
+   "itemUsdAmt09",
+   "itemUsdAmt10",
+   "priodDt",
+   "priodMon",
+   "priodYear"
+  ]
+ }
 }
