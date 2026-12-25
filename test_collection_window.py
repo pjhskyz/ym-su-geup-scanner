@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from collection_window import KST, collection_decision, has_current_snapshot, run_collection_window, session_schedule
+from collection_window import KST, collection_decision, has_current_snapshot, krx_holiday, run_collection_window, session_schedule
 
 
 def at(value):
@@ -178,6 +178,47 @@ class CollectionDecisionTests(unittest.TestCase):
         entry = snapshot()
         entry["metadata"]["updated_at"] = "2026-11-17T16:30:00+09:00"
         self.assertFalse(has_current_snapshot(at("2026-11-17T17:00:00"), entry))
+
+
+class HolidayTests(unittest.TestCase):
+    CALENDAR = {"holidays": {"2027-02-08": "설날 다음날", "2027-02-09": "설날 대체 휴일"}}
+
+    def test_christmas_requests_skip_but_manual_force_runs(self):
+        for event in ["schedule", "workflow_dispatch"]:
+            for time in ["15:45:00", "16:00:27", "16:20:19"]:
+                result = collection_decision(at(f"2026-12-25T{time}"), event)
+                self.assertFalse(result.allowed)
+                self.assertEqual(result.wait_seconds, 0)
+                self.assertIn("휴장일(성탄절)", result.reason)
+        self.assertTrue(collection_decision(at("2026-12-25T16:00:00"), "workflow_dispatch", True).allowed)
+
+    def test_neighbouring_trading_days_still_collect(self):
+        for day in ["2026-12-24", "2026-12-28", "2026-12-30", "2027-01-04", "2027-02-10"]:
+            with self.subTest(day=day):
+                self.assertTrue(collection_decision(at(f"{day}T16:00:00"), "schedule", calendar=self.CALENDAR).allowed)
+
+    def test_year_end_closure_moves_to_previous_weekday(self):
+        for day in ["2022-12-30", "2023-12-29", "2026-12-31", "2027-12-31", "2028-12-29"]:
+            self.assertEqual(krx_holiday(at(f"{day}T16:00:00")), "연말 휴장")
+        for day in ["2022-12-29", "2023-12-28", "2028-12-28"]:
+            self.assertIsNone(krx_holiday(at(f"{day}T16:00:00")))
+
+    def test_moving_holidays_come_from_calendar_and_unknown_ones_still_run(self):
+        now = at("2027-02-08T16:00:00")
+        self.assertFalse(collection_decision(now, "schedule", calendar=self.CALENDAR).allowed)
+        for calendar in [None, [], {}, {"holidays": []}, {"holidays": {"2027-02-08": None}}]:
+            self.assertTrue(collection_decision(now, "schedule", calendar=calendar).allowed)
+
+    def test_runner_reads_calendar_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path, output = Path(temp, "alert_data.json"), Path(temp, "output")
+            path.write_text(json.dumps(self.CALENDAR), encoding="utf-8")
+            clock = FakeClock(at("2027-02-09T15:45:00"))
+            result = run_collection_window("workflow_dispatch", clock=clock, sleep=clock.sleep, snapshot_path=None,
+                                           calendar_path=str(path), output_path=str(output), log=lambda _: None)
+            self.assertFalse(result.allowed)
+            self.assertEqual(clock.sleeps, [])
+            self.assertIn("allowed=false\n", output.read_text(encoding="utf-8"))
 
 
 class CollectionRunnerTests(unittest.TestCase):

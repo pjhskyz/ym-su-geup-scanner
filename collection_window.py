@@ -7,7 +7,7 @@ import math
 import os
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
 from zoneinfo import ZoneInfo
@@ -30,6 +30,29 @@ LATE_CLOSE_SESSIONS = {
         "published_at": "2026-11-13",
     },
 }
+
+# 날짜가 고정된 KRX 휴장일. 설·추석·대체공휴일·선거일처럼 해마다 달라지는 날은
+# 매일 갱신되는 alert_data.json의 holidays에서 읽는다(파일이 없으면 이 표만 쓴다).
+FIXED_HOLIDAYS = {
+    "0101": "신정", "0301": "삼일절", "0501": "노동절", "0505": "어린이날", "0717": "제헌절",
+    "0815": "광복절", "1003": "개천절", "1009": "한글날", "1225": "성탄절",
+}
+
+
+def krx_holiday(now: datetime, calendar: object = None) -> str | None:
+    """평일 휴장일이면 이름을, 아니면 None. 모르는 휴장일은 None이라 기존처럼 실패 알림이 간다."""
+    day = now.astimezone(KST).date()
+    if day.weekday() >= 5:
+        return None
+    # 12/31이 주말이면 직전 평일이 연말 휴장일이다.
+    year_end = day.replace(month=12, day=31)
+    while year_end.weekday() >= 5:
+        year_end -= timedelta(days=1)
+    if day == year_end:
+        return "연말 휴장"
+    holidays = calendar.get("holidays") if isinstance(calendar, dict) else None
+    name = holidays.get(day.isoformat()) if isinstance(holidays, dict) else None
+    return FIXED_HOLIDAYS.get(day.strftime("%m%d")) or (name if isinstance(name, str) and name else None)
 
 
 def session_schedule(asof: str) -> dict:
@@ -101,12 +124,12 @@ def load_snapshot(path: str | None) -> object:
 
 
 def collection_decision(
-    now: datetime, event_name: str, force: bool = False, *, snapshot: object = None
+    now: datetime, event_name: str, force: bool = False, *, snapshot: object = None, calendar: object = None
 ) -> CollectionDecision:
     """Return a KST decision; delayed schedules obey the same window as dispatch.
 
     ``allowed`` takes effect after any required wait. Only explicit manual force
-    may bypass the weekday, session-window and duplicate-snapshot guards.
+    may bypass the weekday, holiday, session-window and duplicate-snapshot guards.
     """
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("Collection time must include a timezone")
@@ -118,6 +141,9 @@ def collection_decision(
         return CollectionDecision(True, 0, "명시적인 수동 강제 수집")
     if now.weekday() >= 5:
         return CollectionDecision(False, 0, "주말의 일반 요청: 수집 건너뜀")
+    holiday = krx_holiday(now, calendar)
+    if holiday:
+        return CollectionDecision(False, 0, f"한국 증시 휴장일({holiday}): 수집 건너뜀")
     schedule = session_schedule(now.strftime("%Y%m%d"))
     collect_from, collect_until = time_pair(schedule["primary"]), time_pair(schedule["cutoff"])
     current_time = (now.hour, now.minute)
@@ -145,12 +171,14 @@ def run_collection_window(
     clock: Callable[[], datetime] = kst_now,
     sleep: Callable[[float], None] = time.sleep,
     snapshot_path: str | None = "scanner_data.json",
+    calendar_path: str | None = "alert_data.json",
     output_path: str | None = None,
     summary_path: str | None = None,
     log: Callable[[str], None] = print,
 ) -> CollectionDecision:
     requested_at = clock()
-    decision = collection_decision(requested_at, event_name, force, snapshot=load_snapshot(snapshot_path))
+    calendar = load_snapshot(calendar_path)
+    decision = collection_decision(requested_at, event_name, force, snapshot=load_snapshot(snapshot_path), calendar=calendar)
     requested_at = requested_at.astimezone(KST)
     schedule = session_schedule(requested_at.strftime("%Y%m%d"))
     collect_from = time_pair(schedule["primary"])
@@ -171,7 +199,7 @@ def run_collection_window(
     if decision.allowed:
         # The runner or sleep may be delayed past the report cutoff, and another
         # run may have published the snapshot while this request was waiting.
-        decision = collection_decision(finished_at, event_name, force, snapshot=load_snapshot(snapshot_path))
+        decision = collection_decision(finished_at, event_name, force, snapshot=load_snapshot(snapshot_path), calendar=calendar)
         if decision.wait_seconds:
             decision = CollectionDecision(False, 0, "대기 후 시계가 수집 예정 시각 이전: 수집 건너뜀")
         elif decision.allowed and wait_seconds:

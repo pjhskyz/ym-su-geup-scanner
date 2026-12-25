@@ -53,3 +53,12 @@ test('explicit null exact rank never falls back to legacy bucket 250', () => {
   assert.deepEqual(L.rankSeries(source,'frgn'),[null,null,null]);
   assert.deepEqual(L.rankSeries({...source,_raw:{}},'inst'),[2,1,250]);
 });
+test('KRX holidays match the collector rule and never flag a trading day', () => {
+  const moving = {'2027-02-08':'설날 다음날'};
+  assert.equal(L.krxHoliday('20261225'), '성탄절');
+  assert.equal(L.krxHoliday('20261231'), '연말 휴장');
+  assert.equal(L.krxHoliday('20281229'), '연말 휴장');
+  assert.equal(L.krxHoliday('20270208', moving), '설날 다음날');
+  assert.equal(L.krxHoliday('20270208'), null);
+  for (const day of ['20261224','20261226','20261228','20261230','20281228','20270815','',undefined]) assert.equal(L.krxHoliday(day, moving), null);
+});

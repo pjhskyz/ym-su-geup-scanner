@@ -50,5 +50,16 @@
       exited: before.filter(item => !nowRanks.has(item.row.code)).map(item => ({ ...item, previousRank: item.rank, rank: null, status: 'exited' }))
     };
   }
-  return { isNumber, clean, number, amount, metric, rankSeries, strongBoth, top, compare };
+  // collection_window.py의 krx_holiday와 같은 규칙. day는 YYYYMMDD, holidays는 alert_data.json의 {YYYY-MM-DD: 이름}.
+  const FIXED_HOLIDAYS = { '0101': '신정', '0301': '삼일절', '0501': '노동절', '0505': '어린이날', '0717': '제헌절', '0815': '광복절', '1003': '개천절', '1009': '한글날', '1225': '성탄절' };
+  function krxHoliday(day, holidays) {
+    if (!/^\d{8}$/.test(day || '')) return null;
+    const iso = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}`, weekday = date => date.getUTCDay() % 6 !== 0;
+    if (!weekday(new Date(iso + 'T00:00:00Z'))) return null;
+    const yearEnd = new Date(`${day.slice(0, 4)}-12-31T00:00:00Z`);
+    while (!weekday(yearEnd)) yearEnd.setUTCDate(yearEnd.getUTCDate() - 1);
+    if (yearEnd.toISOString().slice(0, 10) === iso) return '연말 휴장';
+    return FIXED_HOLIDAYS[day.slice(4)] || holidays?.[iso] || null;
+  }
+  return { isNumber, clean, number, amount, metric, rankSeries, strongBoth, top, compare, krxHoliday };
 });
