@@ -1,9 +1,9 @@
 {
- "attempted_at": "2026-12-24T16:01:11+09:00",
- "finished_at": "2026-12-24T16:03:14+09:00",
- "status": "success",
- "code": null,
+ "attempted_at": "2026-12-25T16:01:11+09:00",
+ "finished_at": "2026-12-25T16:01:18+09:00",
+ "status": "failed",
+ "code": "source_not_ready",
  "asof": "20261224",
- "error": null,
- "run_url": "https://github.com/pjhskyz/ym-su-geup-scanner/actions/runs/51531722327"
+ "error": "당일 거래일 자료 미반영 또는 휴장일 — 마지막 정상 자료를 유지합니다.",
+ "run_url": "https://github.com/pjhskyz/ym-su-geup-scanner/actions/runs/51743823371"
 }
