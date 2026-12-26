@@ -196,3 +196,65 @@ test('추적 품목 목록과 함께 동작한다', () => {
   assert.ok(data.items.length > 0);
   for (const i of data.items) assert.equal(L.toHs(i.hs), i.hs, i.label);
 });
+
+test('선택한 월·방향·구간에서 TRASS만 완료로 세고, 빠진 동일 길이 HS를 세 개씩 묶는다', () => {
+  const items = ['190230','854232','854231','121221','401110','3304','0901','1902301010'].map(hs=>({hs,label:hs}));
+  const pub = {sources:{x:{label:'TRASS',url:'https://example.org/rounded'}},
+    entries:[{hs:'3304',flow:'exp',month:'202612',span:'d10',source:'x',amount:3,rounded:true}]};
+  const rows = [{hs:'190230',flow:'exp',span:'d10'}, {hs:'3304',flow:'exp',span:'d20'}, {hs:'0901',flow:'imp',span:'d10'}]
+    .map(r=>({...r,amount:0,month:'202612'}));
+  const store = L.combined(pub, L.merge(null,rows,'2026-12-26'),NOW);
+  const cover = (flow,span,month='202612')=>L.coverage(items,store,flow,month,span);
+  const view = cover('exp','d10');
+  assert.equal(view.done,1);
+  assert.equal(view.publicOnly,1);
+  assert.deepEqual(view.groups,[['1902301010'],['854232','854231','121221'],['401110'],['3304','0901']]);
+  assert.equal(cover('imp','d10').status.find(x=>x.hs==='0901').done,true);
+  assert.equal(cover('imp','d20').done,0);
+  assert.equal(cover('exp','d10','202611').done,0);
+  assert.equal(cover('exp','d20').publicOnly,0);
+});
+
+const worldHead = ['순번','품목코드','품목명','국가명','금액(달러)','금액(원화)','중량(Kg)'];
+const worldRows = [
+  ['1','190230','품목 A','중국','1,001','9,999','1.01'],
+  ['2','854232','품목 B','중국','5','123','0.11'],
+  ['3','190230','품목 A','미국','2','456','0.10'],
+];
+const world = (rows=worldRows, settings={}, title='수입 · 국가: 전체 · 검색결과 3건 · 2026년 12월 1일~20일') =>
+  L.readTable([[title],worldHead,...rows],opts({flow:'imp',worldCount:'3',...settings}));
+
+test('국가 전체 원표의 누계는 달러 열과 kg 열만 품목별로 합산하고 국가명은 저장하지 않는다', () => {
+  const r = world();
+  assert.deepEqual(r.errors,[]);
+  assert.deepEqual(r.entries,[
+    {hs:'190230',name:'품목 A',amount:1003,weight:1.11,month:'202612',span:'d20',flow:'imp'},
+    {hs:'854232',name:'품목 B',amount:5,weight:0.11,month:'202612',span:'d20',flow:'imp'},
+  ]);
+  const out = world(worldRows,{flow:'exp'},'수출 · 2026년 12월 1일~20일');
+  assert.equal(out.entries[0].flow,'exp');
+  assert.equal(world(worldRows,{worldCount:''}).entries.length,0);
+});
+
+test('국가 전체 원표의 누락, 순번·중복, 국가 지정, 소계, HS·기간·방향·단위 오류는 통째로 보류한다', () => {
+  const bad = (i,j,x) => world(worldRows.map((r,n)=>r.map((v,k)=>n===i && k===j ? x : v)));
+  const cases = [world(worldRows.slice(0,2)),world(worldRows.slice(0,2),{worldCount:'2'}),
+    world(worldRows,{},'국가: 중국'),world(worldRows,{span:'d10'}),world(worldRows,{month:'202611'}),
+    world(worldRows,{flow:'exp'}),world(worldRows,{unit:1000}),world(worldRows,{span:'m'},''),
+    bad(1,0,3),bad(2,3,'중국'),bad(2,3,'소계'),bad(0,1,'1902301010'),bad(0,1,'3304'),
+    bad(0,4,'-5'),bad(0,4,'1,0'),bad(0,4,''),bad(0,6,'0.001'),bad(1,6,'')];
+  for (const r of cases) {
+    assert.equal(r.entries.length,0,JSON.stringify(r));
+    assert.ok(r.errors.length);
+  }
+});
+
+test('새해 첫날은 작년 12월 전체이며 다음 구간 전까지 월 확정치와 분리한다', () => {
+  const jan = Date.UTC(2026,11,31,15,5);
+  assert.deepEqual(L.latestDue(jan),{month:'202612',span:'m'});
+  const m = world(worldRows,{span:'m',now:jan},'수입 · 2026년 12월 1일~31일');
+  assert.deepEqual(m.errors,[]);
+  const data = L.combined(null,L.merge(null,m.entries,'2027-01-01'),jan);
+  assert.equal(L.timeline({hs:'190230',months:[]},data,'imp').confirmed,false);
+  assert.equal(L.timeline({hs:'190230',months:['202612'],imp:[1020]},data,'imp').confirmed,true);
+});

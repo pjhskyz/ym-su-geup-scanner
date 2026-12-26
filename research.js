@@ -375,7 +375,7 @@
     const ref = p.sources?.[pick.month+pick.span], rest = L.prelimExcluding(p, pick, '반도체');
     const detailed = items.some(r=>r.index) || countries.some(r=>r.index);
     const errors = (trade.section_errors || []).filter(e=>String(e.section).startsWith('prelim_import'));
-    const warn = state.trade.flow === 'imp' && errors.length ? errors.some(e=>/403|401/.test(e.error)) ? '수입 세부 API 접근 제한' : '일부 수입 세부 자료 수집 지연' : '';
+    const warn = state.trade.flow === 'imp' && errors.length ? errors.some(e=>/403|401/.test(e.error)) ? '관세청 주요 품목군·국가별 수입 API 권한 대기' : '관세청 주요 품목군·국가별 수입 자료 지연' : '';
     const tools = detailed ? `<button type="button" class="rs-link" data-rs="prelim-more" aria-expanded="${!!s.open}">주요 품목·국가 ${s.open ? '접기 ▴' : '보기 ▾'}</button>` : '';
     const info = `<div class="tp-summary"><div>전체 ${flow} <b>${L.usdLabel(total.amount)}</b></div><div>전년 동기 ${pct(total.yoy,1)}</div><div>전월 동기 ${pct(total.mom,1)}</div>
       ${L.isNumber(rest?.amount) ? `<div>반도체 제외 ${L.usdLabel(rest.amount)} · ${pct(rest.yoy,1)}</div>` : ''}
@@ -432,6 +432,13 @@
       <div class="rs-tablebox"><table class="rs-table"><thead><tr><th>기준월</th><th class="n">1~10일</th><th class="n">1~20일</th><th class="n">월 잠정</th><th class="n">월 확정</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
   }
 
+  function prelimDetails(c) {
+    if (!c.source?.member) return `<small>${releaseSource(c.source)}</small>`;
+    const full = x => x.toLocaleString('ko-KR', {maximumFractionDigits: 4});
+    return `<details class="tp-exact"><summary>TRASS · 상세 수치</summary>
+      <small>${full(c.amount)} 달러</small>${L.isNumber(c.weight) ? `<small>${full(c.weight)} kg</small>` : ''}</details>`;
+  }
+
   function prelimBlock(item) {
     if (!P || !TP) return '';
     const p = itemPrelim(item), due = P.latestDue(Date.now()), refs = contextGroups(item) + releaseHistory(item);
@@ -449,7 +456,7 @@
         const delta = L.isNumber(c.increment) ? `<small>${c.span==='d20'?'11~20일':'21일~말일'} ${prelimAmount(c.increment,c.approxIncrement)}</small>` : '';
         return `<div class="${p.span === c.span ? 'tp-active' : ''}"><span>${label}${c.span==='m'?' 잠정':' 누계'}</span><b>${prelimAmount(c.amount,c.source?.rounded)}</b>
           <small>YoY ${pct(c.yoy,1)} · MoM ${pct(c.mom,1)}</small>${delta}${L.isNumber(c.unit) ? `<small>단가 ${num(c.unit,2)} $/kg</small>` : ''}
-          <small>${releaseSource(c.source)}</small></div>`;
+          ${prelimDetails(c)}</div>`;
       }).join('')}</div>${refs}`;
   }
 
@@ -572,7 +579,11 @@
     if (!chip || !button) return;
     const found = (trade.items || []).map(itemPrelim).filter(p=>p && !p.confirmed), latest = found.map(p => p.month + P.SPANS.indexOf(p.span)).sort().pop();
     chip.hidden = !found.length; button.hidden = !TP.canEdit();
-    if (latest) { const span = P.SPANS[Number(latest.slice(6))], count = found.filter(p => p.month + P.SPANS.indexOf(p.span) === latest).length; chip.textContent = `품목별 잠정 ${P.spanLabel(latest.slice(0, 6), span)} · ${count}/${trade.items.length}개`; }
+    if (latest) {
+      const month = latest.slice(0, 6), span = P.SPANS[Number(latest.slice(6))];
+      const rows = found.filter(p => p.month === month && p.span === span), member = rows.filter(p => p.source?.member).length;
+      chip.textContent = `${flowName()} 잠정 ${P.spanLabel(month, span)} · ${rows.length}/${trade.items.length}개 · ${member ? 'TRASS ' + member + '개' : '공개 자료'}`;
+    }
   }
   function tradeDigest(trade) {
     if (!trade || !(trade.items || []).length) return pendingCard('수출입 모니터', '품목별 수출입 금액과 전년 대비 증감은 관세청 통계 인증키를 등록한 뒤 표시됩니다.', 'trade');

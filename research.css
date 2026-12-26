@@ -199,3 +199,11 @@
 .tp-history summary{cursor:pointer;line-height:1.7}
 .tp-history summary:hover{color:var(--txt)}
 .tp-history .rs-tablebox{margin-top:6px}
+.tp-exact{margin-top:4px;font-size:11.5px;color:var(--txt-dim);line-height:1.55}
+.tp-exact summary{cursor:pointer;width:fit-content}
+.tp-exact summary:hover,.tp-exact[open] summary{color:var(--accent)}
+#view-research .tp-exact small{color:var(--txt);font-family:var(--mono);overflow-wrap:anywhere}
+.tp-codes .tp-group-codes{margin:6px 0 12px}
+.tp-codes .tp-group-codes button{font-family:var(--mono);color:var(--accent);overflow-wrap:anywhere}
+.tp-codes details{margin-top:8px;font-size:12px;color:var(--txt-dim)}
+.tp-codes summary{cursor:pointer;line-height:1.8}

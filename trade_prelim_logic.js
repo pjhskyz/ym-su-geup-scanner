@@ -126,6 +126,51 @@
     return {kind: null};
   }
 
+  // TRASS 잠정치의 ‘국가 전체’ 표. 전체 검색 건수를 별도로 대조한 경우에만 국가별 행을 더한다.
+  function readWorldTable(grid, o) {
+    const fail = message => ({entries: [], errors: [message], notes: [], dropped: 0});
+    const header = '순번|품목코드|품목명|국가명|금액(달러)|금액(원화)|중량(kg)';
+    const start = grid.findIndex(row => row.map(x => text(x).replace(/\s/g, '').toLowerCase()).join('|').replace(/\|+$/, '') === header);
+    if (start < 0) return fail('TRASS 국가 전체 표의 순번·품목코드·품목명·국가명·달러·원화·kg 열을 확인해 주세요.');
+    const title = grid.slice(0, start).map(row => row.map(text).join(' ')).join(' ');
+    const month = toMonth(title), span = toSpan(title), direction = title.replace(/수출입/g, '');
+    const stated = title.match(/검색\s*결과\s*[:：]?\s*([\d,]+)\s*건/);
+    if ((month && month !== o.month) || (span && span !== o.span)) return fail('원표와 선택한 기준 구간이 다릅니다.');
+    if (!FLOWS.includes(o.flow) || (/수출/.test(direction) !== /수입/.test(direction) && /수출/.test(direction) !== (o.flow === 'exp'))) return fail('원표와 선택한 수출입 구분을 확인해 주세요.');
+    if (o.unit !== 'auto' && o.unit !== 1) return fail('TRASS 원표는 금액 단위를 달러로 설정해 주세요.');
+    if (!isPublished(o.month, o.span, o.now ?? Date.now())) return fail('아직 공표되지 않은 구간입니다.');
+    if (/국가(?:명)?\s*[:：]\s*(?!전체|전세계|전\s+세계|world)\S/i.test(title)) return fail('전체 국가로 조회한 표만 합산할 수 있습니다.');
+    const rows = grid.slice(start + 1).filter(row => row.some(v => text(v)));
+    const count = Number(o.worldCount);
+    if (!Number.isSafeInteger(count) || count < 1 || count !== rows.length || (stated && toNumber(stated[1]) !== count)) return fail('국가 전체 검색결과 건수와 표의 행 수가 다릅니다. 모든 페이지를 한 표로 넣어 주세요.');
+    const totals = new Map(), seen = new Set();
+    const parse = (v, weight = false) => {
+      const s = text(v);
+      if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s)) return null;
+      const n = toNumber(v);
+      return weight ? Math.round(n * 100) : n;
+    };
+    for (let i = 0; i < count; i++) {
+      const row = rows[i], seq = toNumber(row[0]), hs = text(row[1]), country = text(row[3]);
+      if (seq !== i + 1 || row.slice(7).some(v => text(v))) return fail('순번이 연속되지 않거나 열 수가 다릅니다. 첫 행부터 확인해 주세요.');
+      if (!/^(?:\d\d){1,5}$/.test(hs) || !(o.codes || []).includes(hs)) return fail('추적 목록과 정확히 일치하는 HS 코드만 합산할 수 있습니다.');
+      if (!country || TOTAL.test(country) || /^(전\s*세계|world|계|소계|합계|총계|subtotal|grand total)$/i.test(country)) return fail('국가명이 비어 있거나 합계 행이 포함되어 있습니다.');
+      const key = hs + '|' + country.replace(/\s/g, '').toLowerCase();
+      if (seen.has(key)) return fail('같은 HS 코드와 국가가 두 번 나왔습니다.');
+      seen.add(key);
+      const usd = parse(row[4]), grams10 = parse(row[6], true);
+      if (!Number.isSafeInteger(usd) || !Number.isSafeInteger(grams10)) return fail('달러 또는 kg 값이 비어 있거나 형식이 맞지 않습니다.');
+      const t = totals.get(hs) || {hs, name: text(row[2]), flow: o.flow, month: o.month, span: o.span, amount: 0, units: 0};
+      t.amount += usd; t.units += grams10;
+      if (!Number.isSafeInteger(t.amount) || !Number.isSafeInteger(t.units)) return fail('금액 또는 중량 합계가 너무 큽니다.');
+      totals.set(hs, t);
+    }
+    if (totals.size > 3 || new Set([...totals.keys()].map(hs => hs.length)).size !== 1) return fail('같은 자리수의 HS 코드 최대 3개를 한 표로 넣어 주세요.');
+    const entries = [...totals.values()].map(({units, ...row}) => ({...row, weight: units / 100}));
+    const reason = refuse(entries, o.now ?? Date.now());
+    return reason ? fail(reason) : {entries, notes: ['국가 전체 ' + count + '행 검산 완료 · 품목별 달러 및 kg 합계만 저장합니다.'], errors: [], dropped: 0};
+  }
+
   // rows: 표의 칸(2차원 배열). o: {month, span, flow, unit('auto'|1|1000|1e6), hs(표에 품목코드가 없을 때), codes(추적 품목의 HS 목록), now}
   // 돌려주는 값: {entries, notes, errors, dropped}
   function readTable(rows, o) {
@@ -135,7 +180,11 @@
     const width = grid.reduce((max, row) => Math.max(max, row.length), 0);
     if (!grid.length || !width) return fail('표가 비어 있습니다.');
     if (!isMonth(o.month) || !SPANS.includes(o.span)) return fail('기준 구간을 골라 주세요.');
+    if (o.worldCount) return readWorldTable(grid, o);
     const year = o.month.slice(0, 4);
+    if (grid.some(row => text(row[0]) === '순번' && text(row[3]) === '국가명' && text(row[5]).includes('원화'))) {
+      return fail('국가 전체로 조회한 원표는 검색결과 건수를 먼저 입력해 주세요.');
+    }
 
     // 첫 자료 줄: 품목코드나 기간으로 읽히는 칸과 숫자가 함께 있는 첫 줄. 그 위 최대 3줄을 머리글로 본다.
     const isMonthLike = v => Boolean(toMonth(v)) && !/[가-힣]{2,}/.test(text(v).replace(/년|월|일|잠정|확정/g, ''));
@@ -308,11 +357,27 @@
         for (const span of SPANS) {
           const v = row?.[span];
           if (!Array.isArray(v) || refuse([{hs, flow, month, span, amount: v[0], weight: v[1]}], now)) continue;
-          put(hs, node.name, flow, month, span, v[0], v[1], {label: 'TRASS'});
+          put(hs, node.name, flow, month, span, v[0], v[1], {label: 'TRASS', member: true});
         }
       }
     }
     return {codes};
+  }
+
+  // 공개 통계는 회원 원표의 수집 완료로 세지 않는다. 다중조회는 같은 자리수로 최대 3개까지 가능하다.
+  function coverage(items, store, flow, month, span) {
+    const groups = [], status = items.map(({hs, label}) => {
+      const cell = store?.codes?.[hs]?.[flow]?.[month]?.[span];
+      const available = isNumber(cell?.[0]), done = available && cell[2]?.member === true;
+      return {hs, label, done, publicOnly: available && !done};
+    });
+    const missing = status.filter(r => !r.done).map(r => r.hs);
+    const lengths = [...new Set(missing.map(hs => hs.length))].sort((a,b) => b - a);
+    for (const size of lengths) {
+      const codes = missing.filter(hs => hs.length === size);
+      for (let i = 0; i < codes.length; i += 3) groups.push(codes.slice(i, i + 3));
+    }
+    return {status, groups, done: status.length - missing.length, publicOnly: status.filter(r => r.publicOnly).length};
   }
 
   // 기간 비교는 같은 HS·방향·구간에서만 한다. 월 전체에만 확정치를 비교 기준으로 허용한다.
@@ -381,5 +446,5 @@
     });
   }
 
-  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, timeline, withTotals, compare};
+  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, coverage, timeline, withTotals, compare};
 });
