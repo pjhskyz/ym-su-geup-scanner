@@ -1,8 +1,8 @@
 {
- "attempted_at": "2026-12-26T04:56:48+09:00",
+ "attempted_at": "2026-12-26T14:15:33+09:00",
  "ok": true,
  "latest_month": "202611",
- "items": 23,
+ "items": 28,
  "failed": 0,
  "errors": [],
  "sections": {
@@ -11,7 +11,11 @@
     "month": "202612",
     "span": "d20"
    },
-   "fetched_at": "2026-12-26T04:56:48+09:00"
+   "fetched_at": "2026-12-26T14:15:33+09:00"
+  },
+  "prelim_import": {
+   "latest": null,
+   "fetched_at": null
   },
   "nations": {
    "latest_month": "202611",
@@ -19,12 +23,21 @@
    "fetched_at": "2026-12-22T09:23:53+09:00"
   },
   "item_countries": {
-   "items": 23,
+   "items": 28,
    "latest_month": "202611"
   }
  },
- "section_failed": 0,
- "section_errors": [],
+ "section_failed": 2,
+ "section_errors": [
+  {
+   "section": "prelim_import_item",
+   "error": "HTTP 403 · API 활용신청 확인"
+  },
+  {
+   "section": "prelim_import_country",
+   "error": "HTTP 403 · API 활용신청 확인"
+  }
+ ],
  "fields": {
   "prelim_item": [
    "itemUsdAmt00",
@@ -57,6 +70,18 @@
    "priodDt",
    "priodMon",
    "priodYear"
+  ],
+  "item_countries": [
+   "balPayments",
+   "expDlr",
+   "expWgt",
+   "hsCd",
+   "impDlr",
+   "impWgt",
+   "statCd",
+   "statCdCntnKor1",
+   "statKor",
+   "year"
   ]
  }
 }

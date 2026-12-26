@@ -77,19 +77,19 @@
   }
   function yoySeries(values) { return (values || []).map((v, i) => pctChange(v, i >= 12 ? values[i - 12] : null)); }
   function unitSeries(amount, weight) { return (amount || []).map((v, i) => (isNumber(v) && isNumber((weight || [])[i]) && weight[i] > 0 ? v / weight[i] : null)); }
-  // ---- 수출 잠정치(10일 단위 누계) ----
+  // ---- 수출입 잠정치(10일 단위 누계) ----
   const PRELIM_SPANS = ['d10', 'd20', 'm'];
   function prelimSpanLabel(span) { return {d10: '1~10일', d20: '1~20일', m: '월 전체'}[span] || '—'; }
   // 볼 (월, 구간)을 고른다. span이 없으면 수집기가 표시한 최신 구간, 있으면 그 구간 값이 있는 가장 최근 월.
   function prelimPick(prelim, span) {
     const months = (prelim && prelim.months) || [];
-    const total = prelim && ((prelim.item && prelim.item[0]) || (prelim.country && prelim.country[0]));
-    if (!total || !months.length) return null;
+    const totals = prelim ? [prelim.item?.[0], prelim.country?.[0]].filter(Boolean) : [];
+    if (!totals.length || !months.length) return null;
     if (!span) {
       const latest = prelim.latest, index = latest ? months.indexOf(latest.month) : -1;
-      return index >= 0 && PRELIM_SPANS.includes(latest.span) && isNumber((total[latest.span] || [])[index]) ? {index, month: latest.month, span: latest.span} : null;
+      return index >= 0 && PRELIM_SPANS.includes(latest.span) && totals.some(t => isNumber(t[latest.span]?.[index])) ? {index, month: latest.month, span: latest.span} : null;
     }
-    const last = PRELIM_SPANS.includes(span) ? lastValid(total[span] || []) : null;
+    const last = PRELIM_SPANS.includes(span) ? lastValid(months.map((_, i) => totals.find(t => isNumber(t[span]?.[i]))?.[span]?.[i])) : null;
     return last ? {index: last.index, month: months[last.index], span} : null;
   }
   // kind: 'item' | 'country'. 같은 구간끼리만 비교한다(전년 동기 = 12개월 전, 전월 동기 = 1개월 전). 비중은 첫 행(전체) 대비.

@@ -153,3 +153,49 @@
 #view-research .rs-t,#view-research .rs-tile small{font-size:11px}
 #view-research .rs-stats b,#view-research .rs-tile b{font-size:18px}
 #view-research .rs-table th{font-size:12px;padding:10px 12px}#view-research .rs-table td{padding:9px 12px;font-size:13px}
+
+/* 품목별 10일 잠정치(TRASS) 표시와 올리기 창 (trade_prelim.js) */
+#rsPrelimUpload[hidden],#rsPrelimChip[hidden],#rsTrassPanel[hidden]{display:none}
+#rsWithReleases[aria-pressed=true]{color:var(--accent);background:rgba(31,209,163,.09);border-color:rgba(31,209,163,.55)}
+.rs-sub .rs-warn{color:var(--gold)}
+#rsWithReleases:disabled{opacity:.56;cursor:default}
+.tp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+.tp-row label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--txt-dim)}
+.tp-row select.search{width:auto;min-width:130px;max-width:100%}
+.tp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tp-chips button{background:var(--panel);border:1px solid var(--line2);color:var(--txt);font-family:var(--sans);font-size:12px;padding:5px 9px;border-radius:6px;cursor:pointer}
+.tp-chips button:hover{border-color:var(--accent)}
+.tp-chips button.done{color:var(--txt-dim);border-color:var(--line)}
+.tp-chips i{font-style:normal;font-family:var(--mono);color:var(--txt-dim)}
+.tp-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tp-drop{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:96px;padding:14px 16px;border:1px dashed var(--line2);border-radius:8px;cursor:pointer;color:var(--txt-dim);font-size:12px;overflow-wrap:anywhere}
+.tp-drop b{color:var(--txt);font-size:13px}.tp-drop:hover,.tp-drop.over,.tp-drop:focus-visible{border-color:var(--accent)}
+.tp-inputs .tp-paste{width:100%;min-height:96px;resize:vertical;font-family:var(--mono);line-height:1.5}
+.tp-preview{max-height:320px;margin-top:10px}
+.tp-msg{font-size:12px;line-height:1.6;color:var(--txt-dim);margin-top:8px}
+.tp-msg.bad,.tp-bad{color:var(--gold)}.tp-msg.good,.tp-ok{color:var(--accent)}
+.tp-last{font-size:11.5px}
+.btn.tp-save{border-color:var(--accent);color:var(--txt)}
+@media(max-width:820px){.tp-inputs{grid-template-columns:1fr}}
+
+/* 10일 통계와 월 확정치 */
+.tp-heading h2 small{margin-left:8px;font-size:12px;font-weight:400;color:var(--txt-dim)}
+.tp-summary,.tp-title{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap}
+.tp-summary,.tp-refs,.tp-muted,.tp-title small{font-size:12px;color:var(--txt-dim);line-height:1.65}
+.tp-summary b{font:600 16px var(--mono);margin-left:4px;color:var(--txt)}
+.tp-summary small,.tp-title small{color:var(--gold);font-size:11px}
+.tp-summary button{margin-left:auto}
+.tp-refs,.tp-muted{border-left:2px solid var(--line);padding:4px 10px;margin:7px 0}
+.tp-refs strong{font-weight:500;color:var(--txt-faint)}
+#view-research .tp-cards>div{min-width:140px;flex:1 1 140px;padding:9px 11px}
+#view-research .tp-cards>div.tp-active{border-color:rgba(31,209,163,.6);background:rgba(31,209,163,.055)}
+#view-research .tp-cards .tp-active>b,.rs-itemlist td small.tp-line{color:var(--accent)}
+#view-research .tp-cards small,#view-research .tp-cards small span{display:inline;font-size:11.5px}
+#view-research .tp-cards small{display:block;line-height:1.5}
+#view-research .tp-cards .tp-empty{background:transparent;color:var(--txt-faint);border-style:dashed}
+#view-research .tp-cards a{font-size:11px}
+@media(max-width:600px){.tp-heading h2 small{margin-left:4px}.tp-summary{gap:5px 10px}.tp-summary button{margin-left:0}.tp-heading .seg button{padding:6px 8px}.tp-heading .rs-tools{max-width:100%}}
+.tp-history{margin:6px 0 10px;font-size:12px;color:var(--txt-dim)}
+.tp-history summary{cursor:pointer;line-height:1.7}
+.tp-history summary:hover{color:var(--txt)}
+.tp-history .rs-tablebox{margin-top:6px}

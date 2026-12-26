@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-26",
+  "sources": {
+    "kcs-202612-d20": {
+      "label": "관세청 수출입 현황",
+      "url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?bbsId=1362&mi=2891&nttSn=10187206&nttSnUrl=2f68250c7607dd15f4737470ff0e8eca"
+    },
+    "kcs-202612-d10": {
+      "label": "관세청 수출입 현황",
+      "url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?bbsId=1362&mi=2891&nttSn=10186263&nttSnUrl=5a9a536e238b87bf015e68cd2a0317ef"
+    },
+    "kcs-202611-m": {
+      "label": "관세청 수출입 현황",
+      "url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?bbsId=1362&mi=2891&nttSn=10185204&nttSnUrl=b03a9d261f991a110951aee142529601"
+    },
+    "ramyeon": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/ramyeon/"
+    },
+    "dram": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/dram/"
+    },
+    "nand": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/nand/"
+    },
+    "skincare": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/skincare/"
+    },
+    "make-up": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/make-up/"
+    },
+    "ym85a333df": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/85a333dfc8fd43940711d2d0b76dadd7efbf351f/k-ramen-dashboard/index.html"
+    },
+    "ym96702538": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/9670253899352f3db811521baa8b4c96e59b9fc5/k-ramen-dashboard/index.html"
+    },
+    "ym10bf344c": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/10bf344c0109c0b7f1534649dc394c1ed4da19ed/k-ramen-dashboard/index.html"
+    },
+    "ymebba8655": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/ebba8655c57866276a0ccb984c95094f6dbd9104/k-ramen-dashboard/index.html"
+    },
+    "ym7cd9b0f8": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/7cd9b0f8fe92c3ecbe91f17df5738775d9b84ff0/k-ramen-dashboard/index.html"
+    },
+    "ym37943d4a": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/37943d4af7406524d5586c3b379b852c513f7e60/k-ramen-dashboard/index.html"
+    },
+    "ymc9d9cad6": {
+      "label": "YM리서치 라면 대시보드",
+      "url": "https://github.com/pjhskyz/ymresearch/blob/c9d9cad69153fe1f510962d1805c3d68e3db225f/k-ramen-dashboard/index.html"
+    }
+  },
+  "entries": [
+    {"hs":"TOTAL","flow":"imp","month":"202612","span":"d20","amount":50098000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","flow":"imp","month":"202611","span":"d20","amount":50272000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","flow":"imp","month":"202512","span":"d20","amount":39204000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","flow":"imp","month":"202612","span":"d10","amount":26539000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","flow":"imp","month":"202611","span":"d10","amount":24598000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","flow":"imp","month":"202512","span":"d10","amount":20624000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","flow":"imp","month":"202611","span":"m","amount":73029000000,"rounded":true,"source":"kcs-202611-m"},
+    {"hs":"TOTAL","flow":"imp","month":"202610","span":"m","amount":72765000000,"rounded":true,"source":"kcs-202611-m"},
+    {"hs":"TOTAL","flow":"imp","month":"202511","span":"m","amount":51285000000,"rounded":true,"source":"kcs-202611-m"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202612","span":"d10","amount":56200000,"rounded":true,"source":"ramyeon"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202612","span":"d20","amount":106700000,"rounded":true,"source":"ramyeon"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202612","span":"d10","amount":7176000000,"rounded":true,"source":"dram"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202612","span":"d20","amount":15136000000,"rounded":true,"source":"dram"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202612","span":"d10","amount":1489000000,"rounded":true,"source":"nand"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202612","span":"d20","amount":2477000000,"rounded":true,"source":"nand"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202612","span":"d10","amount":235000000,"rounded":true,"source":"skincare"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202612","span":"d20","amount":428500000,"rounded":true,"source":"skincare"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202612","span":"d10","amount":27800000,"rounded":true,"source":"make-up"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202612","span":"d20","amount":58400000,"rounded":true,"source":"make-up"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202611","span":"d20","amount":115213833,"weight":27326172.13,"source":"ym85a333df"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202610","span":"m","amount":172979123,"weight":41274256.03,"source":"ym96702538"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202611","span":"d10","amount":50158680,"weight":11991543.79,"source":"ym96702538"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202609","span":"m","amount":169263130,"weight":40106977.33,"source":"ym10bf344c"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202610","span":"d20","amount":110042670,"weight":26467088.03,"source":"ym10bf344c"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202610","span":"d10","amount":44160390,"weight":10504843.23,"source":"ymebba8655"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202609","span":"d20","amount":118905931,"weight":28088960.35,"source":"ym7cd9b0f8"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202608","span":"m","amount":156627873,"weight":37312215.58,"source":"ym37943d4a"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202609","span":"d10","amount":64672742,"weight":15237751.71,"source":"ym37943d4a"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202608","span":"d20","amount":103092185,"weight":24506121.76,"source":"ymc9d9cad6"}
+  ]
+}

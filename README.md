@@ -127,7 +127,7 @@ ETF별 순자산총액과 기준일, 비교 시작일 순자산을 곱한 **비�
 | 시장 히트맵 | `/#heatmap` | `research_data.json` | 사용 가능 |
 | 시장 수급 변화 | `/#breadth` | `research_data.json`, `disparity_data.json`, `etf_data.json` | 사용 가능 |
 | 컨센서스 누적 분석 | `/#consensus` | `consensus_data.json` (넣어 준 CSV를 누적) | 원자료 CSV를 넣으면 동작 |
-| 수출입 분석 | `/#trade` | `trade_data.json` (관세청 품목별·국가별 수출입실적, 수출 10일 단위 잠정치) | 인증키를 등록하면 동작 |
+| 수출입 분석 | `/#trade` | `trade_data.json` (관세청 품목별·국가별 수출입실적, 수출·수입 10일 단위 잠정치) | 인증키를 등록하면 동작 |
 | 자산운용사 ETF 비중 변화 | `/#holdings` | `holdings_data.json` (기존 ETF 구성변동 화면) | 사용 가능 |
 | 캐릭터채팅 대화수 | `/#charchat` | `charchat_data.json` (모아봄 플랫폼별 랭킹·주간 트렌드, 맥미니 크롬에서 수집) | 사용 가능 |
 | 캐릭터채팅 > 티즈·탑툰챗·비교·수익·가치 | `/#charchat-teaz` · `-toptoon` · `-compare` · `-value` | HTS-Web [8000] 캐릭터챗 트래커 `/api/teaz` 를 Netlify `/hts/teaz` 로 중계 | 사용 가능 |
@@ -184,7 +184,7 @@ python -m unittest test_teaz_collect test_teaz_build
 
 ### 수출입 분석 켜기
 
-1. [공공데이터포털](https://www.data.go.kr/)에서 아래 관세청 API 다섯 개를 **같은 계정으로** 활용신청합니다(무료, 개발계정 API마다 하루 10,000건). 인증키 하나를 함께 씁니다.
+1. [공공데이터포털](https://www.data.go.kr/)에서 아래 관세청 API 일곱 개를 **같은 계정으로** 활용신청합니다(무료, 개발계정 API마다 하루 10,000건). 인증키 하나를 함께 씁니다.
 2. GitHub 저장소 Settings → Secrets and variables → Actions에 `DATA_GO_KR_KEY`로 등록합니다. Encoding 키와 Decoding 키 어느 쪽이든 됩니다.
 3. Actions의 `build-research-sources` → Run workflow.
 
@@ -195,6 +195,8 @@ python -m unittest test_teaz_collect test_teaz_build
 | 관세청_국가별 수출입실적(GW) | `nationtrade/getNationtradeList` | 국가·지역 탭 |
 | 관세청_수출 주요품목별 10일 단위 잠정치 통계 | `prlstMmUtPrviExpAcrs/getPrlstMmUtPrviExpAcrs` | 수출 잠정치(주요 품목) |
 | 관세청_수출 주요국가별 10일 단위 잠정치 통계 | `cntyMmUtPrviExpAcrs/getCntyMmUtPrviExpAcrs` | 수출 잠정치(주요 국가) |
+| [관세청 수입 주요품목별 잠정치](https://www.data.go.kr/data/15157901/openapi.do) | `prlstMmUtPrviImpAcrs/getPrlstMmUtPrviImpAcrs` | 수입 잠정치(주요 품목) |
+| [관세청 수입 주요국가별 잠정치](https://www.data.go.kr/data/15157909/openapi.do) | `cntyMmUtPrviImpAcrs/getCntyMmUtPrviImpAcrs` | 수입 잠정치(주요 국가) |
 
 수집 주기(평일 23:20 KST, 잠정치 공표일 전후 1~3·11~13·21~23일은 10:10 KST에 한 번 더. 예비 회차 02:40·13:40 KST는 4시간 안에 빠짐없이 받은 자료가 있으면 건너뜀):
 
@@ -206,15 +208,28 @@ python -m unittest test_teaz_collect test_teaz_build
 
 - 추적 품목과 관련 종목은 `trade_pipeline/items.json`에서 고칩니다. HS 코드는 2~10자리. 코드를 바꾸면 그 품목은 월별 실적과 국가 분해를 처음부터 다시 받습니다.
 - 확정치는 금액 USD·중량 kg, 통관 기준입니다. 매월 15일경 전월 실적이 공표되며 이후 정정될 수 있습니다. 수출은 최종 목적국, 수입은 원산국 기준입니다.
-- 잠정치는 **수출만** 제공되고 수출신고 수리일 기준입니다. 관세청이 정한 주요 품목 10개(반도체·철강제품·승용차·석유제품·무선통신기기·선박·자동차부품·컴퓨터 주변기기·정밀기기·가전제품)와 주요 국가 10개(중국·미국·유럽연합·베트남·홍콩·일본·대만·인도·싱가포르·말레이시아)만 있어 추적 품목 23개와 분류가 다릅니다. 원자료 단위 천 달러를 달러로 바꿔 저장합니다.
-- 전년 동기·전월 동기 대비는 **같은 구간 누계끼리** 비교합니다(예: 11월 1~20일 ↔ 전년 11월 1~20일). YoY·MoM과 마찬가지로 조업일수 보정 전입니다.
-- 국가·지역 탭은 전체(모든 국가 합), 유럽연합 27개국 합산, 아세안 10개국 합산, 최근 12개월 수출+수입 합계 상위 40개국을 보관합니다. 지역 합산은 회원국 실적을 직접 더한 값입니다.
-- 품목 상세의 국가별 실적은 수출·수입 각각 최근 12개월 누계 상위 6개국과 그 외 국가입니다. 비중은 국가별 합계 대비입니다.
-- 실적이 공표된 달에 기록이 없는 국가는 그 달 실적을 0으로 봅니다. 공표 전인 달은 비워 둡니다.
+- 수출·수입 잠정치 API는 관세청 주요 품목군과 주요 국가에 한정됩니다. 수입 잠정치 활용신청이 없으면 해당 구역을 별도로 경고하며 기존 월 확정치와 수출은 계속 갱신합니다. 신청 승인 후에는 기존 인증키로 다시 수집합니다.
 - 관세청 서버는 짧은 시간에 요청이 10회쯤 몰리면 응답 없이 연결을 끊습니다(2026년 12월 확인). 그래서 요청을 2초 간격으로 보내고, 끊기거나 늦으면 요청마다 네 번까지 시도합니다. 그래도 안 되면 그 품목·구역(국가별·잠정치)만 직전 값을 유지하고 화면에 실패 건수를 표시합니다. 새로 받은 것이 하나도 없으면 기존 파일을 유지하고 워크플로가 실패합니다.
 - GitHub 서버 가운데 일부는 관세청·공공데이터포털에 아예 연결되지 않습니다. 이때는 1분 안에 멈추고 직전 자료를 유지하며 실행 기록에 경고만 남깁니다. 마지막 수집에서 4일이 넘도록 받지 못하면 워크플로가 실패해 메일로 알립니다.
 - 수집은 잠정치 → 국가별 → 품목 순서이고, 15분이 지나면 새 요청을 멈추고 받은 데까지 저장합니다. 남은 품목은 다음 수집에서 이어 받습니다.
 - `trade_status.json`에는 최근 수집의 구역별 상태와 이번에 받은 응답의 항목명(`fields`)이 남습니다. 명세와 실제 응답이 달라졌을 때 확인하는 용도입니다.
+
+### 품목별 10일 잠정치
+
+- 수출입 분석에서 최신·1~10일·1~20일·월 전체를 고릅니다. 관세청 전체 통계와 개별 HS 실적의 기준월은 각각 표시됩니다. 주요 품목·국가 보기를 열면 같은 구간의 추이가 나옵니다.
+- 품목 상세는 HS 코드와 수출입 방향이 일치하는 실적만 표시합니다. 라면 1902301010과 기타 파스타·면류 190230, 메모리 854232와 D램·낸드를 구별합니다. 하위 품목은 참고로 표시하며 상위 품목의 전체 금액으로 합치지 않습니다.
+- 잠정 누계는 같은 구간의 전년·전월과 비교합니다. 비교 대상이 없으면 비워 둡니다. 인접 누계가 모두 있고 누계가 감소하지 않았을 때만 차액을 표시합니다. 확정 뒤에는 잠정치 이력으로 남기고 월 그래프·국가별 실적·12개월 누적에는 확정치만 씁니다.
+- `trade_releases.json`은 공개된 통계의 보충 자료입니다. 별도 예약 작업이 발표일과 이후에 관세청 보도자료와 출처가 확인된 품목 통계를 찾아 갱신합니다. `sources`에 출처별 label과 HTTPS url, `entries`에 hs·flow(exp/imp)·month(YYYYMM)·span(d10/d20/m)·amount(USD)·source를 넣습니다. 중량은 확인된 kg만 weight로, 반올림한 값은 rounded를 true로 표시합니다. 월 전망과 비공개 통계는 넣지 않습니다. TOTAL은 관세청이 발표한 전국 합계만 허용하며 API 원자료를 우선합니다.
+- 출처와 자료가 불완전한 품목은 미확인으로 표시합니다. 관리자 자료는 같은 품목·방향·기간의 공개 값에 우선합니다. 백업이 필요할 때도 비공개 값과 공공 자료를 병합해 커밋하지 않습니다.
+
+#### 관리자용 TRASS 보완
+
+1. 사용 권한이 있는 TRASS 자료를 품목 단위로 받습니다. 국가별 표는 국가 전체를 뜻하는 총계 행이 필요합니다.
+2. **TRASS 잠정치 올리기**에서 XLSX, CSV, HTML 표 형식의 XLS를 넣거나 머리글까지 붙여넣습니다. 구형 이진 XLS는 복사해 붙여넣습니다. 기간·수출입 방향·단위를 확인합니다.
+3. 미리보기에서 확정치와 대조하고 저장합니다. 단위 누락·중복·공표 전 자료는 제외하거나 저장을 막습니다. 관리자는 직전 저장을 되돌릴 수 있습니다.
+4. 원본 파일은 브라우저 안에서 해석합니다. 저장하는 값은 로그인한 승인 회원이 읽고 관리자만 씁니다. 운영 Netlify Blobs의 `trade-prelim`과 미리보기의 `trade-prelim-preview`가 분리됩니다.
+
+검증에 `python -m unittest test_trade_data`와 `node --test research_logic.test.js trade_prelim_logic.test.js trade_prelim_server.test.mjs`를 사용합니다.
 
 ### 컨센서스 누적 분석 켜기
 
@@ -228,6 +243,7 @@ python -m unittest test_teaz_collect test_teaz_build
 ```bash
 python -m unittest test_research_data.py test_trade_data.py test_consensus_data.py
 node --test research_logic.test.js
+node --test trade_prelim_logic.test.js trade_prelim_server.test.mjs
 python build_research_data.py
 ```
 
@@ -350,6 +366,7 @@ python build_research_data.py
 - `admin.html`, `admin.js` — 회원 관리 화면.
 - `netlify/functions/members.mjs` — 목록·승인·해제·관리자 지정·삭제. 호출한 사람이 관리자인지 Identity 에 다시 물어 확인합니다.
 - `netlify/functions/seen.mjs` — 마지막 접속 시각 기록. 승인된 회원이 화면을 쓰는 동안 브라우저(`auth/session.js`)가 호출하고, 마지막 기록에서 10분이 지났거나 날짜가 바뀌었으면 그 회원의 `user_metadata.last_seen` 에 시각을 적습니다. 권한이 든 `app_metadata` 는 건드리지 않습니다.
+- `netlify/functions/trade-prelim.mjs` — 품목별 10일 잠정치(TRASS) 보관소. 회원은 읽기만, 관리자는 저장·되돌리기. `netlify/lib/blobs.mjs` 는 Netlify Blobs 도구를 한 파일로 묶은 것입니다.
 - `netlify/lib/identity.mjs` — Function 공용 로그인 확인과 Identity 관리 API 호출. `kis-night` 도 이 확인을 거칩니다.
 
 ### 처음 켤 때 (Netlify 화면에서 한 번)
