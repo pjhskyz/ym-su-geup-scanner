@@ -204,13 +204,13 @@
     return h > limitH ? h : null;
   }
 
-  // HTS 의 탑툰챗 KR 합계가 자체 수집보다 5% 넘게 작으면 캐릭터가 빠진 것(2026-12-24 목록 변경). 자체 수집의 탑툰챗으로 바꿔 끼운 사본을 만든다.
+  // HTS 의 탑툰챗 KR 합계가 자체 수집보다 1% 넘게 작으면 캐릭터가 빠진 것(2026-12-24 목록 변경 · 로그인해야 보이는 캐릭터). 자체 수집의 탑툰챗으로 바꿔 끼운 사본을 만든다.
   // HTS 가 고쳐져 합계가 다시 맞으면 저절로 HTS 값으로 돌아간다. 바꿀 이유가 없으면 null.
   function fillToptoon(hts, self, now) {
     const h = (((hts || {}).services) || {}).toptoon, s = (((self || {}).services) || {}).toptoon;
     if (!h || !s || s.incomplete || staleHours(s.asof, now) || !s.asof) return null;
     const hc = N((h.latest || {}).count), sc = N((s.latest || {}).count);
-    if (hc == null || sc == null || hc >= sc * 0.95) return null;
+    if (hc == null || sc == null || hc >= sc * 0.99) return null;
     const cmp = hts.compare || {}, row = (((self.compare || {}).rows) || {}).toptoon;
     return {
       missing: Math.max(0, (N((s.latest || {}).n_chars) || 0) - (N((h.latest || {}).n_chars) || 0)),

@@ -3,7 +3,7 @@
 // Netlify 가 /hts/teaz 로 중계한다(_redirects, 승인된 회원만). 화면 구성과 수익 모델은 HTS-Web screens/teaz.js 와 같다.
 // 자체 수집본: GitHub Actions(charchat-collect)가 30분마다 공개 API 를 직접 받아 charchat-data 브랜치에 만드는 teaz/view.json(같은 모양)을
 // /ccdata/teaz/view.json 으로 읽는다. 자동 모드는 HTS 가 2시간 안쪽으로 새로우면 HTS(실시간 랭킹 등 더 많음), 아니면 더 새로운 쪽을 쓴다.
-// 다만 HTS 의 탑툰챗 KR 합계가 자체 수집보다 5% 넘게 작으면(캐릭터가 빠진 것) 탑툰챗만 자체 수집 값으로 바꿔 보여 준다.
+// 다만 HTS 의 탑툰챗 KR 합계가 자체 수집보다 1% 넘게 작으면(캐릭터가 빠진 것) 탑툰챗만 자체 수집 값으로 바꿔 보여 준다.
 // 지표 단위가 다르다 — 티즈 message_count(메시지) vs 탑툰 chatCount(채팅). 원값 비율을 같은 잣대로 쓰지 않는다.
 // 수익·가치 입력값은 이 브라우저에만 저장한다(localStorage, 막혀 있어도 기본값으로 동작). 프록시 모델이지 회사 공시가 아니다.
 (function () {
@@ -175,7 +175,7 @@
   function kpis(s) {
     const Lt = s.latest || {}, g = s.growth || {}, lt = s.lifetime || {}, m = s.meta || {};
     const mom = g.mom != null
-      ? `<div class="tz-kv num ${cls(g.mom_pct)}">${sig(g.mom_pct, 1)}%</div><div class="tz-ks">${dl(g.mom)} 30일 전 대비 · 기준 ${esc(md(g.mom_base_t))}</div>`
+      ? `<div class="tz-kv num ${cls(g.mom_pct)}">${sig(g.mom_pct, 1)}%</div><div class="tz-ks">${dl(g.mom)} 30일 전 대비 · 기준 ${esc(md(g.mom_base_t))}${g.mom_excl ? ` · 과거 값 없는 ${n(g.mom_excl)}개 제외` : ''}</div>`
       : `<div class="tz-kv tz-kv-s">MoM 데이터 쌓이는 중 <span class="tz-dn">D-${n(g.mom_days_left)}</span></div>
 <div class="tz-ks">첫 기록 ${esc(mdhm(g.first_t))} 이후 ${dl(g.since_first)} · 24h ${g.d24 == null ? '<span class="flat">대기</span>' : dl(g.d24)} · 시간당 <b class="num">${tnum(g.rate_all)}</b></div>`;
     const ratio = g.rate_recent != null && g.rate_all ? g.rate_recent / g.rate_all : null;
@@ -343,6 +343,7 @@ ${kpis(s)}
 ${chart(k, s)}
 ${st.view === 'inc' ? '<div class="tz-pick" aria-live="polite">막대를 누르면 구간·증가량이 여기 나옵니다</div>' : ''}
 <div class="tz-legend"><span><i class="tz-li"></i>${esc(m.label)} 누적</span>${st.view === 'inc' ? '<span class="flat">막대 = 구간 시간당 증가</span>' : '<span class="flat">점 = 하루 마지막 스냅샷</span>'}${(s.gaps || []).length && st.view !== 'inc' ? '<span class="flat">점선 = 집계가 빠진 구간(추정해 채우지 않음)</span>' : ''}</div>
+${(s.added || []).map(a => `<div class="tz-note">${esc(md(a.t))}부터 로그인해야 보이던 캐릭터 ${n(a.n)}개(당시 ${n(a.count)}건)를 합계에 더했습니다. 그만큼 뛴 것은 일간·30일 증가에서 뺍니다.</div>`).join('')}
 </section>
 <section class="tz-card"><h3>일간 증가 <span class="tz-h3s">하루 단위 · KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날(첫날·오늘${(s.gaps || []).length ? '·집계가 빠진 날' : ''})</span></h3>
 ${daily(k, s)}

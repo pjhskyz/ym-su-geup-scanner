@@ -19,6 +19,7 @@ GitHub Actions(.github/workflows/charchat-collect.yml)가 30분마다 실행한�
   recent.json  최근 30시간 스냅샷의 캐릭터별 누적값(24시간 증가 계산용)
   daily.json   KST 날짜마다 그날 첫 스냅샷의 캐릭터별 누적값(일간·MoM 계산용)
   events.json  새로 생긴 · 목록에서 숨겨진 · 사라진 캐릭터
+  added.json   손으로 더한 캐릭터(toptoon_extra_ids.json)를 처음 센 시각과 그때 값 {서비스: {id: [시각, 값]}} — 증가율에서 이만큼 뛴 것을 뺀다
   hts_static.json  HTS-Web [8000] 의 수익 모델 가정(pricing)·모회사 시장 자료(market)·서비스 정보(meta) — HTS 가 열릴 때마다 갱신
   hts_seed.json    자체 수집 시작 전 HTS 가 쌓은 합계 이력(series·intervals·daily) — 한 번만 받아 고정
 사용:
@@ -291,7 +292,7 @@ def merge(data_dir: Path, snap: dict) -> dict:
     daily = load(data_dir / "daily.json", {})
     events = load(data_dir / "events.json", [])
     reject_drops(latest, snap)
-    extra = load(EXTRA_IDS, {})
+    extra, added = load(EXTRA_IDS, {}), load(data_dir / "added.json", {})
 
     # 새로 생긴 · 숨겨진 · 사라진 캐릭터
     for svc, s in snap["svc"].items():
@@ -301,8 +302,11 @@ def merge(data_dir: Path, snap: dict) -> dict:
             seen = {cid for d in (daily.get(svc) or {}).values() for cid in d["c"]}
             hidden = s.get("hidden", [])
             for cid in s["chars"]:
-                if cid not in before and cid not in seen and cid not in hidden:
+                if cid not in before and cid not in seen and cid not in hidden and cid not in (extra.get(svc) or []):
                     events.insert(0, {"kind": "new", "svc": svc, "id": cid, "name": s["chars"][cid].get("name"), "ts": snap["t"]})
+            for cid in extra.get(svc) or []:
+                if cid in s["chars"] and cid not in before and cid not in seen and cid not in added.get(svc, {}):
+                    added.setdefault(svc, {})[cid] = [snap["t"], s["chars"][cid]["count"]]
             for cid in hidden:
                 # 사라졌다고 적어 둔 캐릭터가 살아 있으면 그 기록을 '목록 숨김'으로 고친다
                 wrong = next((e for e in events if e["svc"] == svc and e["id"] == cid), None)
@@ -355,6 +359,8 @@ def merge(data_dir: Path, snap: dict) -> dict:
     dump(data_dir / "recent.json", recent)
     dump(data_dir / "daily.json", daily)
     dump(data_dir / "events.json", events)
+    if added:
+        dump(data_dir / "added.json", added)
     return {svc: total(s) for svc, s in snap["svc"].items()}
 
 

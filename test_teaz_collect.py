@@ -185,6 +185,8 @@ class ToptoonHiddenTest(unittest.TestCase):
         ev = [e for e in json.loads((self.d / "events.json").read_text()) if e["svc"] == "toptoon"]
         self.assertEqual({(e["kind"], e["ts"]) for e in ev}, {("hidden", C.iso(late))})   # '사라짐'은 '목록 숨김'으로 고치고, 새 캐릭터로 적지 않는다
         self.assertEqual(len(ev), 10)
+        added = json.loads((self.d / "added.json").read_text())
+        self.assertEqual(added, {"toptoon": {"500": [C.iso(self.T + dt.timedelta(hours=2)), 700]}})   # 처음 센 시각과 값만, 되살린 10개는 아니다
 
     def test_gone_is_counted_out_and_not_asked_again_within_a_day(self):
         self.step(self.d, self.web(self.old), self.T)
