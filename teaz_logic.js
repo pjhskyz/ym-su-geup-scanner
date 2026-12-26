@@ -204,21 +204,52 @@
     return h > limitH ? h : null;
   }
 
-  // HTS 의 탑툰챗 KR 합계가 자체 수집보다 1% 넘게 작으면 캐릭터가 빠진 것(2026-12-24 목록 변경 · 로그인해야 보이는 캐릭터). 자체 수집의 탑툰챗으로 바꿔 끼운 사본을 만든다.
-  // HTS 가 고쳐져 합계가 다시 맞으면 저절로 HTS 값으로 돌아간다. 바꿀 이유가 없으면 null.
-  function fillToptoon(hts, self, now) {
-    const h = (((hts || {}).services) || {}).toptoon, s = (((self || {}).services) || {}).toptoon;
-    if (!h || !s || s.incomplete || staleHours(s.asof, now) || !s.asof) return null;
-    const hc = N((h.latest || {}).count), sc = N((s.latest || {}).count);
-    if (hc == null || sc == null || hc >= sc * 0.99) return null;
-    const cmp = hts.compare || {}, row = (((self.compare || {}).rows) || {}).toptoon;
-    return {
-      missing: Math.max(0, (N((s.latest || {}).n_chars) || 0) - (N((h.latest || {}).n_chars) || 0)),
-      data: Object.assign({}, hts, {
-        services: Object.assign({}, hts.services, {toptoon: Object.assign({}, s, {img_direct: true, ranking: h.ranking, ranking_ts: h.ranking_ts})}),
-        compare: Object.assign({}, cmp, {rows: Object.assign({}, cmp.rows, row ? {toptoon: row} : {})}),
-      }),
+  // ------------------------------------------------------------ 자료 고르기
+  // 자동 = 자체 수집이 기본. HTS 는 (1) 자체 수집이 6시간 넘게 멈췄을 때의 비상용, (2) HTS 에만 있는 실시간 랭킹·캐릭터별 30일 증가를 채우는 데만 쓴다.
+  // 누적값은 줄지 않으므로 어느 쪽을 쓰든 다른 쪽 합계가 1% 넘게 크면 이쪽에 캐릭터가 빠진 것이다 — 그 서비스만 온전한 쪽으로 바꾼다.
+  const SELF_MAX_H = 6, FULL = 1.01;
+  const REGIONS = ['toptoon_jp', 'toptoon_na', 'toptoon_tw'];
+  const countOf = s => N(((s || {}).latest || {}).count);
+  const charsOf = s => N(((s || {}).latest || {}).n_chars) || 0;
+  const lacks = (a, b) => !!b && !b.incomplete && countOf(b) != null && (!a || a.incomplete || countOf(a) == null || countOf(b) > countOf(a) * FULL);
+
+  // HTS 에만 있는 값을 자체 수집 서비스에 채운다: 실시간 랭킹, 비어 있는 캐릭터별 24시간·30일 증가(같은 캐릭터의 누적이 1% 안에서 같을 때만)
+  function addHts(s, h) {
+    if (!s || !h) return s;
+    const by = {};
+    (h.chars || []).forEach(c => { by[c.id] = c; });
+    const fill = c => {
+      const x = by[c.id];
+      if (!x || !(Math.abs(x.count - c.count) <= c.count * 0.01)) return c;
+      return Object.assign({}, c, c.mom == null && x.mom != null ? {mom: x.mom} : {}, c.d24 == null && x.d24 != null ? {d24: x.d24} : {});
     };
+    return Object.assign({}, s, {ranking: h.ranking || [], ranking_ts: h.ranking_ts, chars: (s.chars || []).map(fill), top5: (s.top5 || []).map(fill)});
+  }
+
+  // hts · self: {asof, data} 또는 null. 반환 {used, data, swapped:[{svc, missing}], short:[{svc, missing}]} — 자료가 하나도 없으면 null.
+  function pickSource(hts, self, src, now) {
+    const age = x => ((now == null ? Date.now() : now) - Date.parse(x.asof)) / 3600e3;
+    const fresh = x => !!x && age(x) <= SELF_MAX_H;
+    if (!hts && !self) return null;
+    let used = src === 'hts' && hts ? 'hts' : src === 'self' && self ? 'self' : null;
+    const forced = !!used;
+    if (!used) used = self && (!hts || fresh(self) || age(self) <= age(hts)) ? 'self' : 'hts';
+    const base = (used === 'self' ? self : hts).data, other = ((used === 'self' ? hts : self) || {}).data || null;
+    const list = other ? SVC.map(k => ['services', k]).concat(REGIONS.map(k => ['regions', k])).filter(([g, k]) => lacks((base[g] || {})[k], (other[g] || {})[k])) : [];
+    const miss = list.map(([g, k]) => ({svc: k, missing: Math.max(0, charsOf(other[g][k]) - charsOf((base[g] || {})[k]))}));
+    const mark = (s, own) => (s ? Object.assign({}, s, {img_direct: own}) : s);
+    if (forced) return {used, data: base, swapped: [], short: miss};
+    const data = Object.assign({}, base, {services: Object.assign({}, base.services), regions: Object.assign({}, base.regions)});
+    Object.keys(data.services).forEach(k => { data.services[k] = mark(data.services[k], used === 'self'); });
+    const cmp = base.compare || {}, rows = Object.assign({}, cmp.rows);
+    list.forEach(([g, k]) => {
+      data[g][k] = mark(other[g][k], used !== 'self');
+      const r = (((other.compare || {}).rows) || {})[k];
+      if (g === 'services' && r) rows[k] = r;
+    });
+    data.compare = Object.assign({}, cmp, {rows});
+    if (hts && fresh(hts)) SVC.forEach(k => { if ((data.services[k] || {}).img_direct) data.services[k] = addHts(data.services[k], (hts.data.services || {})[k]); });
+    return {used, data, swapped: miss, short: []};
   }
 
   // 일간 요약의 마지막 날 이름 — 정말 어제일 때만 '어제', 아니면 날짜(집계가 빠진 날이 있으면 며칠 전일 수 있다)
@@ -228,7 +259,7 @@
   }
 
   const api = {ARPU, SVC, GENRE, N, n, num, cls, arw, K, sig, won, hm, md, mdhm, date, genre, evLabel, ticks, parseIn, fmtIn,
-    defaults, mergeInputs, activity, svcAll, model, regStat, staleHours, fillToptoon, dayName};
+    defaults, mergeInputs, activity, svcAll, model, regStat, staleHours, pickSource, dayName};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TeazLogic = api;
 })(typeof window !== 'undefined' ? window : this);
