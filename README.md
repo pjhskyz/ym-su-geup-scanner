@@ -216,6 +216,21 @@ python -m unittest test_teaz_collect test_teaz_build
 - 수집은 잠정치 → 국가별 → 품목 순서이고, 15분이 지나면 새 요청을 멈추고 받은 데까지 저장합니다. 남은 품목은 다음 수집에서 이어 받습니다.
 - `trade_status.json`에는 최근 수집의 구역별 상태와 이번에 받은 응답의 항목명(`fields`)이 남습니다. 명세와 실제 응답이 달라졌을 때 확인하는 용도입니다.
 
+### 품목별 10일 잠정치 올리기 (TRASS)
+
+관세청 공공 API 의 10일 단위 잠정치에는 라면·화장품 같은 개별 품목이 없습니다. 추적 품목의 1~10일·1~20일·월 전체 잠정치는 TRASS(한국무역통계 정보포털) 잠정치조회에서 받아 관리자가 직접 올립니다. TRASS 는 자동 접근을 막아 두었으므로 자동 수집은 하지 않습니다.
+
+1. 매월 11일·21일·다음 달 1일 이후 TRASS 잠정치조회에서 품목별 수출(또는 수입) 표를 엑셀로 받습니다. HS 코드는 `trade_pipeline/items.json` 과 같은 자리수로 조회하면 확정치와 바로 견줄 수 있습니다.
+2. 스캐너 `/#trade` 상단의 **TRASS 잠정치 올리기**(관리자에게만 보임)에 파일을 넣거나, 표를 머리글까지 복사해 붙여넣습니다. `.xlsx`·`.xls`(HTML 표를 이름만 바꾼 것 포함)·CSV 를 읽습니다.
+3. 읽은 값과 확정치 대조 결과를 확인하고 저장합니다. 잘못 올렸으면 **직전 저장 되돌리기**를 누릅니다.
+
+- **보관**: 유료 회원 자료라 GitHub 에 올리지 않고 Netlify Blobs(`trade-prelim`)에만 둡니다. `netlify/functions/trade-prelim.mjs` 가 승인된 회원에게만 읽기를, 관리자에게만 쓰기를 허용합니다. 배포 미리보기는 별도 보관소(`trade-prelim-preview`)를 씁니다.
+- **담는 규칙**(`trade_prelim_logic.js`): 기준월은 고른 구간으로, 그 앞의 달은 월 전체로 담습니다. 표나 제목에 "1일~20일" 같은 구간이 적혀 있으면 그것을 따릅니다. 금액 단위를 알 수 없거나 같은 칸이 여러 줄이면 추측하지 않고 멈춥니다. 월 전체 값이 확정치와 50% 넘게 다르면 저장을 막습니다.
+- **비교**: 작년 같은 구간 자료가 있으면 그것과, 없으면 작년 같은 달 확정치의 일평균과 견줍니다. 화면에 어느 기준인지 적습니다. 월 환산은 일평균에 그 달 조업일수를 곱한 단순 계산입니다.
+- **조업일수**: 관세청 기준과 같이 토요일은 0.5일로 세고 일요일·공휴일·노동절은 뺍니다. 공휴일 표는 2027년까지 들어 있고, 표가 없는 해는 일평균을 계산하지 않습니다. 임시공휴일이 생기면 `HOLIDAYS` 에 더합니다.
+- 확정치가 공표된 달의 잠정치는 화면에서 자동으로 빠집니다. 6자리 자료 없이 세부 코드(예: 1902301010)만 있으면 그 코드를 표시하고 6자리 확정치와는 섞어 비교하지 않습니다.
+- 자료를 외부에 공개하거나 재배포할 수 있는 범위는 TRASS 이용약관을 확인하세요.
+
 ### 컨센서스 누적 분석 켜기
 
 `consensus_pipeline/inbox/`에 날짜가 들어간 CSV(`YYYY-MM-DD.csv`)를 넣고 `build-research-sources`를 실행합니다. 형식은 `consensus_pipeline/inbox/README.md`에 있습니다.
@@ -228,6 +243,7 @@ python -m unittest test_teaz_collect test_teaz_build
 ```bash
 python -m unittest test_research_data.py test_trade_data.py test_consensus_data.py
 node --test research_logic.test.js
+node --test trade_prelim_logic.test.js trade_prelim_server.test.mjs
 python build_research_data.py
 ```
 
@@ -350,6 +366,7 @@ python build_research_data.py
 - `admin.html`, `admin.js` — 회원 관리 화면.
 - `netlify/functions/members.mjs` — 목록·승인·해제·관리자 지정·삭제. 호출한 사람이 관리자인지 Identity 에 다시 물어 확인합니다.
 - `netlify/functions/seen.mjs` — 마지막 접속 시각 기록. 승인된 회원이 화면을 쓰는 동안 브라우저(`auth/session.js`)가 호출하고, 마지막 기록에서 10분이 지났거나 날짜가 바뀌었으면 그 회원의 `user_metadata.last_seen` 에 시각을 적습니다. 권한이 든 `app_metadata` 는 건드리지 않습니다.
+- `netlify/functions/trade-prelim.mjs` — 품목별 10일 잠정치(TRASS) 보관소. 회원은 읽기만, 관리자는 저장·되돌리기. `netlify/lib/blobs.mjs` 는 Netlify Blobs 도구를 한 파일로 묶은 것입니다.
 - `netlify/lib/identity.mjs` — Function 공용 로그인 확인과 Identity 관리 API 호출. `kis-night` 도 이 확인을 거칩니다.
 
 ### 처음 켤 때 (Netlify 화면에서 한 번)

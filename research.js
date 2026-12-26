@@ -2,7 +2,7 @@
    데이터: research_data.json(파생) · market_data.json · disparity_data.json · etf_data.json · /yf 시세 프록시 */
 (function () {
   'use strict';
-  const L = window.ResearchLogic;
+  const L = window.ResearchLogic, P = window.TradePrelimLogic, TP = window.TradePrelim;   // P·TP: 품목별 10일 잠정치(TRASS)
   const TITLES = {overview: '시장 종합 현황', heatmap: '시장 히트맵', breadth: '시장 수급 변화', consensus: '컨센서스 누적 분석', trade: '수출입 분석'};
   const FILES = {research: 'research_data.json', market: 'market_data.json', disparity: 'disparity_data.json', etf: 'etf_data.json', trade: 'trade_data.json', consensus: 'consensus_data.json'};
   const STALE_MS = 5 * 60 * 1000, QUOTE_MS = 15 * 60 * 1000;
@@ -339,6 +339,7 @@
 
   // ---- 수출입 분석 ----
   const TRADE_COLS = [['label', '품목', 0], ['amount', '금액', 1], ['yoy', 'YoY', 1], ['mom', 'MoM', 1], ['sum12', '12개월 누적', 1], ['sum12Yoy', '누적 YoY', 1], ['unitYoy', '단가 YoY', 1]];
+  const PRELIM_COLS = [['prelimAt', '잠정 구간', 0], ['prelimAmount', '잠정 누계', 1], ['prelimYoy', '잠정 일평균 YoY', 1]];
   const NATION_COLS = [['name', '국가·지역', 0], ['amount', '금액', 1], ['yoy', 'YoY', 1], ['mom', 'MoM', 1], ['sum12', '12개월 누적', 1], ['sum12Yoy', '누적 YoY', 1], ['balance', '무역수지', 1]];
   const SERIES_COLORS = [COLORS.kospi, COLORS.kosdaq, COLORS.down, COLORS.violet, COLORS.up, COLORS.dim];
   const flowName = () => (state.trade.flow === 'exp' ? '수출' : '수입');
@@ -368,30 +369,50 @@
       + `<div class="rs-stats"><div><span>전체 수출</span><b>${L.usdLabel(total.amount)}</b><small>${label}</small></div><div><span>전년 동기 대비</span><b class="rs-${L.direction(total.yoy)}">${L.signed(total.yoy, 1)}</b><small>전년 같은 구간 누계와 비교</small></div><div><span>전월 동기 대비</span><b class="rs-${L.direction(total.mom)}">${L.signed(total.mom, 1)}</b><small>전월 같은 구간 누계와 비교</small></div><div><span>반도체 제외 수출</span><b>${L.usdLabel(rest && rest.amount)}</b><small>전년 동기 대비 ${L.signed(rest && rest.yoy, 1)}</small></div></div>
       <div class="rs-grid rs-g2">${prelimTable('주요 품목', 'item', items)}${prelimTable('주요 국가', 'country', countries)}</div>
       <div class="rs-grid rs-g2 rs-gap">${chartCard('rsPrelimAmount', `${shown} 금액`, '억 달러')}${chartCard('rsPrelimYoy', `${shown} 전년 동기 대비`, '%')}</div>
-      <p class="rs-note">표의 행을 누르면 그 품목·국가의 추이를 아래에 표시합니다. 매월 11일·21일·익월 1일경 공표되는 잠정치이며 이후 정정될 수 있습니다. 관세청이 정한 주요 품목 10개·주요 국가 10개만 제공되고(추적 품목과 분류가 다름) 수입은 포함하지 않습니다. 원자료 단위는 천 달러입니다.</p>`;
+      <p class="rs-note">표의 행을 누르면 그 품목·국가의 추이를 아래에 표시합니다. 매월 11일·21일·익월 1일경 공표되는 잠정치이며 이후 정정될 수 있습니다. 관세청이 정한 주요 품목 10개·주요 국가 10개만 제공되고(추적 품목과 분류가 다름) 수입은 포함하지 않습니다. 라면·화장품 같은 추적 품목의 10일 잠정치는 아래 품목 상세에 따로 표시합니다. 원자료 단위는 천 달러입니다.</p>`;
     const labels = series.months.map(L.formatMonth);
     lineChart('rsPrelimAmount', labels, [{label: shown, data: series.amount.map(v => (L.isNumber(v) ? v / 1e8 : null)), borderColor: COLORS.kospi}], {decimals: 1, suffix: '억$'});
     lineChart('rsPrelimYoy', labels, [{label: '전년 동기 대비', data: series.yoy, borderColor: COLORS.up}], {decimals: 1, suffix: '%', baseline: 0, baselineLabel: '0'});
   }
 
+  // 품목별 10일 잠정치(TRASS): 확정치보다 새로운 구간이 있을 때만 값이 있다.
+  const itemPrelim = item => (P && TP && TP.data ? P.fresh(item, TP.data, state.trade.flow) : null);
+  function prelimBlock(item) {
+    if (!P || !TP) return '';
+    const p = itemPrelim(item), due = P.latestDue(Date.now()), title = text => `<h3 class="rs-sub">${text}</h3>`;
+    if (!p) {
+      const text = TP.data ? `${P.spanLabel(due.month, due.span, true)} 잠정치를 아직 올리지 않았습니다.` : TP.error ? `10일 잠정치를 불러오지 못했습니다(${TP.error}).` : '10일 잠정치를 불러오는 중입니다.';
+      return `${title(`10일 잠정치 · ${flowName()}`)}<div class="rs-basis tp-none"><span>${esc(text)}</span>${TP.canEdit() ? '<button class="rs-link" data-rs="prelim-upload">TRASS 표 올리기 →</button>' : ''}</div>`;
+    }
+    const year = Number(p.month.slice(0, 4)) - 1, month = Number(p.month.slice(4));
+    const versus = p.yoyBasis === 'same' ? '전년 같은 구간 대비' : p.yoyBasis === 'full' ? `${year}년 ${month}월 전체 일평균 대비` : '비교할 작년 자료 없음';
+    const old = p.month !== due.month || p.span !== due.span ? ` · <span class="rs-warn">${P.spanLabel(due.month, due.span)} 자료는 아직 없음</span>` : '';
+    return `${title(`${P.spanLabel(p.month, p.span, true)} 잠정치 · ${flowName()} · TRASS${p.exact ? '' : ' · HS ' + p.hs.map(esc).join(', ')}${old}`)}
+      <div class="rs-stats tp-stats"><div><span>누계 금액</span><b>${L.usdLabel(p.amount)}</b><small>${L.isNumber(p.yoy) ? `전년 같은 구간 ${L.signed(p.yoy, 1)}` : '전년 같은 구간 자료 없음'}${L.isNumber(p.mom) ? ` · 전월 ${L.signed(p.mom, 1)}` : ''}</small></div>
+      <div><span>일평균 금액(조업일수 ${p.days == null ? '—' : num(p.days, 1)}일)</span><b>${L.usdLabel(p.daily)}</b><small>${versus} ${L.isNumber(p.dailyYoy) ? L.signed(p.dailyYoy, 1) : ''}</small></div>
+      ${p.span === 'm' ? '' : `<div><span>월 환산(지금 속도가 이어질 때)</span><b>${L.usdLabel(p.projected)}</b><small>${L.isNumber(p.projectedYoy) ? `YoY ${L.signed(p.projectedYoy, 1)} · MoM ${L.signed(p.projectedMom, 1)}` : '비교할 확정치 없음'}</small></div>`}
+      <div><span>단가(금액 ÷ 중량)</span><b>${L.isNumber(p.unit) ? num(p.unit, 2) + ' $/kg' : '—'}</b><small>잠정 누계 기준</small></div></div>`;
+  }
+
   // 품목별
   function tradeRows(trade) {
     const t = state.trade, query = t.query.trim().toLowerCase();
-    const rows = (trade.items || []).map(item => ({item, m: L.tradeMetrics(item, t.flow)})).filter(r => !query || r.item.label.toLowerCase().includes(query) || r.item.hs.includes(query) || (r.item.stocks || []).some(s => s.name.toLowerCase().includes(query) || s.code.includes(query)));
-    return L.sortBy(rows, r => (t.sort === 'label' ? r.item.label : r.m && r.m[t.sort]), t.dir);
+    const rows = (trade.items || []).map(item => ({item, m: L.tradeMetrics(item, t.flow), p: itemPrelim(item)})).filter(r => !query || r.item.label.toLowerCase().includes(query) || r.item.hs.includes(query) || (r.item.stocks || []).some(s => s.name.toLowerCase().includes(query) || s.code.includes(query)));
+    const prelim = {prelimAt: p => p.month + p.span, prelimAmount: p => p.amount, prelimYoy: p => p.dailyYoy}[t.sort];
+    return L.sortBy(rows, r => (t.sort === 'label' ? r.item.label : prelim ? r.p && prelim(r.p) : r.m && r.m[t.sort]), t.dir);
   }
   function paintItems(trade) {
     const table = document.getElementById('rsTradeTable');
     if (!table) return;
-    const t = state.trade, rows = tradeRows(trade);
+    const t = state.trade, rows = tradeRows(trade), hasPrelim = rows.some(r => r.p);
     if (!rows.some(r => r.item.id === t.selected)) t.selected = rows.length ? rows[0].item.id : null;
     const th = sortTh('tsort', t);
     if (!t.wide) {
-      table.innerHTML = rows.length ? `<div class="rs-tablebox rs-itemlist"><table class="rs-table"><thead><tr>${TRADE_COLS.slice(0, 3).map(th).join('')}</tr></thead><tbody>${rows.map(({item, m}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td><b>${esc(item.label)}</b><small class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || 'HS ' + esc(item.hs)}</small></td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td></tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
+      table.innerHTML = rows.length ? `<div class="rs-tablebox rs-itemlist"><table class="rs-table"><thead><tr>${TRADE_COLS.slice(0, 3).map(th).join('')}</tr></thead><tbody>${rows.map(({item, m, p}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td><b>${esc(item.label)}</b><small class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || 'HS ' + esc(item.hs)}</small>${p ? `<small class="tp-line">${P.spanLabel(p.month, p.span)} ${L.usdLabel(p.amount)}${L.isNumber(p.dailyYoy) ? ` · 일평균 ${pct(p.dailyYoy, 1)}` : ''}</small>` : ''}</td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td></tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
       return paintTradeDetail(trade);
     }
-    table.innerHTML = rows.length ? `<div class="rs-tablebox"><table class="rs-table"><thead><tr>${th(TRADE_COLS[0])}<th>관련 종목</th><th>기준월</th>${TRADE_COLS.slice(1).map(th).join('')}</tr></thead><tbody>${rows.map(({item, m}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td>${esc(item.label)} <small class="rs-dim">HS ${esc(item.hs)}</small></td><td class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || '—'}</td>
-      <td class="n">${m ? L.formatMonth(m.month) : '—'}</td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td><td class="n">${pct(m && m.mom, 1)}</td><td class="n">${L.usdLabel(m && m.sum12)}</td><td class="n">${pct(m && m.sum12Yoy, 1)}</td><td class="n">${pct(m && m.unitYoy, 1)}</td></tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
+    table.innerHTML = rows.length ? `<div class="rs-tablebox"><table class="rs-table"><thead><tr>${th(TRADE_COLS[0])}<th>관련 종목</th><th>기준월</th>${TRADE_COLS.slice(1).map(th).join('')}${hasPrelim ? PRELIM_COLS.map(th).join('') : ''}</tr></thead><tbody>${rows.map(({item, m, p}) => `<tr data-row="trade" data-id="${esc(item.id)}" class="${item.id === t.selected ? 'sel' : ''}"><td>${esc(item.label)} <small class="rs-dim">HS ${esc(item.hs)}</small></td><td class="rs-dim">${(item.stocks || []).map(s => esc(s.name)).join(', ') || '—'}</td>
+      <td class="n">${m ? L.formatMonth(m.month) : '—'}</td><td class="n">${L.usdLabel(m && m.amount)}</td><td class="n">${pct(m && m.yoy, 1)}</td><td class="n">${pct(m && m.mom, 1)}</td><td class="n">${L.usdLabel(m && m.sum12)}</td><td class="n">${pct(m && m.sum12Yoy, 1)}</td><td class="n">${pct(m && m.unitYoy, 1)}</td>${hasPrelim ? `<td>${p ? P.spanLabel(p.month, p.span) : '—'}</td><td class="n">${L.usdLabel(p && p.amount)}</td><td class="n">${pct(p && p.dailyYoy, 1)}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : missing('조건에 맞는 품목이 없습니다.');
     paintTradeDetail(trade);
   }
   function countryBlock(item) {
@@ -409,12 +430,21 @@
     if (!box) return;
     if (!item) { box.innerHTML = missing('품목을 선택하세요.'); return; }
     const m = L.tradeMetrics(item, t.flow), name = flowName();
-    box.innerHTML = `<div class="rs-panel-head"><div><h2>${esc(item.label)} · ${name}</h2><p>HS ${esc(item.hs)} · ${m ? L.formatMonth(m.month) + ' 기준' : '관측값 없음'}</p></div><div class="rs-tools">${(item.stocks || []).map(s => `<button class="btn" data-code="${esc(s.code)}">${esc(s.name)} 상세 →</button>`).join('')}</div></div>
-      <div class="rs-stats"><div><span>최근월 금액</span><b>${L.usdLabel(m && m.amount)}</b><small>YoY ${L.signed(m && m.yoy, 1)} · MoM ${L.signed(m && m.mom, 1)}</small></div><div><span>12개월 누적</span><b>${L.usdLabel(m && m.sum12)}</b><small>전년 같은 기간 대비 ${L.signed(m && m.sum12Yoy, 1)}</small></div><div><span>단가(금액 ÷ 중량)</span><b>${m && L.isNumber(m.unit) ? num(m.unit, 2) + ' $/kg' : '—'}</b><small>YoY ${L.signed(m && m.unitYoy, 1)}</small></div></div>
+    box.innerHTML = `<div class="rs-panel-head"><div><h2>${esc(item.label)} · ${name}</h2><p>HS ${esc(item.hs)} · ${m ? '확정 ' + L.formatMonth(m.month) + ' 기준' : '관측값 없음'}</p></div><div class="rs-tools">${(item.stocks || []).map(s => `<button class="btn" data-code="${esc(s.code)}">${esc(s.name)} 상세 →</button>`).join('')}</div></div>
+      ${prelimBlock(item)}
+      ${P && TP ? `<h3 class="rs-sub">월 확정치 · ${m ? L.formatMonth(m.month) : '—'}</h3>` : ''}<div class="rs-stats"><div><span>최근월 금액</span><b>${L.usdLabel(m && m.amount)}</b><small>YoY ${L.signed(m && m.yoy, 1)} · MoM ${L.signed(m && m.mom, 1)}</small></div><div><span>12개월 누적</span><b>${L.usdLabel(m && m.sum12)}</b><small>전년 같은 기간 대비 ${L.signed(m && m.sum12Yoy, 1)}</small></div><div><span>단가(금액 ÷ 중량)</span><b>${m && L.isNumber(m.unit) ? num(m.unit, 2) + ' $/kg' : '—'}</b><small>YoY ${L.signed(m && m.unitYoy, 1)}</small></div></div>
       <div class="rs-grid rs-g3">${chartCard('rsTradeAmount', '월별 금액', '백만 달러')}${chartCard('rsTradeYoy', '전년 동월 대비', '%')}${chartCard('rsTradeUnit', '단가', '달러/kg')}</div>
       ${countryBlock(item)}`;
     const labels = item.months.map(L.formatMonth), amount = item[t.flow] || [];
-    lineChart('rsTradeAmount', labels, [{label: name + ' 금액', data: toMillion(amount), borderColor: COLORS.kospi}], {decimals: 1, suffix: '백만$'});
+    // 잠정치가 있으면 확정치 뒤에 점선으로 잇는다. 달이 끝나기 전에는 누계가 아니라 월 환산값을 찍어 확정치와 눈높이를 맞춘다.
+    const p = itemPrelim(item), ahead = p && p.exact ? (p.span === 'm' ? p.amount : p.projected) : null, longer = labels.slice(), sets = [{label: name + ' 금액', data: toMillion(amount), borderColor: COLORS.kospi}];
+    if (L.isNumber(ahead) && m) {
+      for (let next = P.monthAdd(item.months[item.months.length - 1], 1); next <= p.month; next = P.monthAdd(next, 1)) longer.push(L.formatMonth(next));
+      const tail = longer.map(() => null), end = longer.indexOf(L.formatMonth(p.month));
+      tail[m.index] = m.amount / 1e6; tail[end] = ahead / 1e6;
+      sets.push({label: `${Number(p.month.slice(4))}월 ${p.span === 'm' ? '잠정' : '환산(추정)'}`, data: tail, borderColor: COLORS.kosdaq, borderDash: [4, 3], spanGaps: true, pointRadius: tail.map((_, i) => (i === end ? 3.5 : 0)), pointBackgroundColor: COLORS.kosdaq});
+    }
+    lineChart('rsTradeAmount', longer, sets, {decimals: 1, suffix: '백만$'});
     lineChart('rsTradeYoy', labels, [{label: 'YoY', data: L.yoySeries(amount), borderColor: COLORS.up}], {decimals: 1, suffix: '%', baseline: 0, baselineLabel: '0'});
     lineChart('rsTradeUnit', labels, [{label: '단가', data: L.unitSeries(amount, item[t.flow + '_wgt']), borderColor: COLORS.kosdaq}], {decimals: 2, suffix: '$/kg'});
     const b = L.countryBreakdown(item.countries, t.flow);
@@ -462,12 +492,26 @@
     const body = t.view === 'nation'
       ? panel('국가·지역별 수출입', nations ? `전체와 지역 합산, 최근 12개월 수출입 합계 상위 ${(nations.rows || []).filter(r => r.kind === 'country').length}개국 · 헤더를 누르면 정렬 · 행을 누르면 아래에 추이 표시` : '', '<div id="rsNationTable"></div>', flow + `<input class="search" id="rsNationSearch" placeholder="국가명·코드 검색" value="${esc(t.nation.query)}">`) + '<section class="rs-panel" id="rsNationDetail"></section>'
       : `<div class="rs-split${t.wide ? ' wide' : ''}">` + panel('품목', t.wide ? '헤더를 누르면 정렬 · 행을 누르면 아래에 추이와 국가별 실적 표시' : '헤더를 누르면 정렬 · 품목을 누르면 오른쪽에 추이와 국가별 실적 표시', '<div id="rsTradeTable"></div>', flow + `<input class="search" id="rsTradeSearch" placeholder="품목·HS·관련 종목 검색" value="${esc(t.query)}"><button class="btn" data-rs-wide="1">${t.wide ? '목록으로 보기' : '전체 열 보기'}</button>`) + '<section class="rs-panel" id="rsTradeDetail"></section></div>';
-    root.innerHTML = header(`<span class="basis">확정 ${L.formatMonth(trade.latest_month)} · 통관 기준</span>` + seg('tradeView', t.view, [['item', '품목별'], ['nation', '국가·지역']])) + `<div class="rs-wrap">
+    root.innerHTML = header(`<span class="basis">확정 ${L.formatMonth(trade.latest_month)} · 통관 기준</span>` + seg('tradeView', t.view, [['item', '품목별'], ['nation', '국가·지역']]) + '<span class="basis" id="rsPrelimChip" hidden></span><button class="btn" id="rsPrelimUpload" data-rs="prelim-upload" hidden>TRASS 잠정치 올리기</button>') + `<div class="rs-wrap">
       ${statusLine([`수집 ${esc(String(trade.generated_at || '').slice(0, 16).replace('T', ' '))}`, `품목 ${trade.items.length}개`, nations ? `국가별 확정 ${L.formatMonth(nations.latest_month)}` : '', failed ? `<span class="rs-warn">이번 수집 실패 ${failed}개 품목 · 직전 값 유지</span>` : '', sectionFailed ? `<span class="rs-warn">국가별·잠정치 수집 실패 ${sectionFailed}건 · 직전 값 유지</span>` : ''])}
+      <section class="rs-panel" id="rsTrassPanel" hidden></section>
       <section class="rs-panel" id="rsPrelim"></section>
       ${body}
-      <p class="rs-foot">${esc(trade.source && trade.source.provider)} · ${esc(trade.source && trade.source.basis)}. 국가별 실적은 관세청 국가별·품목별 국가별 수출입실적이며, 유럽연합·아세안은 회원국 실적을 더한 값입니다. YoY는 전년 동월, MoM은 전월 대비이며 조업일수를 보정하지 않았습니다. 관련 종목은 YM이 지정한 목록으로 해당 품목의 매출 비중을 뜻하지 않습니다. 통계적 관찰 자료이며 매수·매도 권유가 아닙니다.</p></div>`;
+      <p class="rs-foot">${esc(trade.source && trade.source.provider)} · ${esc(trade.source && trade.source.basis)}. 국가별 실적은 관세청 국가별·품목별 국가별 수출입실적이며, 유럽연합·아세안은 회원국 실적을 더한 값입니다. YoY는 전년 동월, MoM은 전월 대비이며 조업일수를 보정하지 않았습니다. 품목별 10일 잠정치는 TRASS 에서 받아 올린 자료이고, 조업일수는 토요일을 0.5일로 셉니다(일요일·공휴일·노동절 제외). 관련 종목은 YM이 지정한 목록으로 해당 품목의 매출 비중을 뜻하지 않습니다. 통계적 관찰 자료이며 매수·매도 권유가 아닙니다.</p></div>`;
     paintTrade();
+    if (!P || !TP) return;
+    TP.mount(document.getElementById('rsTrassPanel'), trade, () => { if (view === 'trade') { paintPrelimStatus(trade); paintTrade(); } });
+    paintPrelimStatus(trade);
+    // 잠정치는 서버 함수에서 따로 오므로, 화면을 먼저 그리고 도착하면 다시 칠한다.
+    const seen = TP.data, failed_ = TP.error;
+    TP.load(force).then(() => { if (token === renderToken && (TP.data !== seen || TP.error !== failed_)) { TP.repaint(); paintPrelimStatus(trade); paintTrade(); } });
+  }
+  function paintPrelimStatus(trade) {
+    const chip = document.getElementById('rsPrelimChip'), button = document.getElementById('rsPrelimUpload');
+    if (!chip || !button) return;
+    const found = (trade.items || []).map(itemPrelim).filter(Boolean), latest = found.map(p => p.month + P.SPANS.indexOf(p.span)).sort().pop();
+    chip.hidden = !found.length; button.hidden = !TP.canEdit();
+    if (latest) { const span = P.SPANS[Number(latest.slice(6))], count = found.filter(p => p.month + P.SPANS.indexOf(p.span) === latest).length; chip.textContent = `품목별 잠정 ${P.spanLabel(latest.slice(0, 6), span)} · ${count}/${trade.items.length}개`; }
   }
   function tradeDigest(trade) {
     if (!trade || !(trade.items || []).length) return pendingCard('수출입 모니터', '품목별 수출입 금액과 전년 대비 증감은 관세청 통계 인증키를 등록한 뒤 표시됩니다.', 'trade');
@@ -570,11 +614,12 @@
     }
     if (t.dataset.row === 'cons') { state.cons.selected = t.dataset.id; return paintCons(); }
     if (t.dataset.rsTsort || t.dataset.rsCsort) {
-      const s = t.dataset.rsTsort ? state.trade : state.cons, key = t.dataset.rsTsort || t.dataset.rsCsort, text = ['label', 'name', 'class'].includes(key);
+      const s = t.dataset.rsTsort ? state.trade : state.cons, key = t.dataset.rsTsort || t.dataset.rsCsort, text = ['label', 'name', 'class', 'prelimAt'].includes(key);
       s.dir = s.sort === key ? -s.dir : (text ? 1 : -1); s.sort = key;
       return t.dataset.rsTsort ? paintTrade() : paintCons();
     }
     if (t.dataset.rs === 'reload') return render(true);
+    if (t.dataset.rs === 'prelim-upload') return TP && TP.toggle();
     if (t.dataset.rsGo) { const nav = document.querySelector(`#nav button[data-tab="r-${t.dataset.rsGo}"]`); if (nav) nav.click(); return; }
     if (t.dataset.rsTab) { const nav = document.querySelector(`#nav button[data-tab="${t.dataset.rsTab}"]`); if (nav) nav.click(); return; }
     if (t.dataset.code && typeof window.openStockByCode === 'function') return window.openStockByCode(t.dataset.code);
