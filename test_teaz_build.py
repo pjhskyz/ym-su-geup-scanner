@@ -97,5 +97,114 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(self.s["lifetime"]["dplus"], (self.last.date() - dt.date(2026, 10, 19)).days)
 
 
+class GapTest(unittest.TestCase):
+    """캐릭터가 통째로 빠진 스냅샷(탑툰챗 KR 2026-12-24 12:00~)은 빈칸으로 두고, 앞뒤 증가 계산에 섞지 않는다."""
+    D = dt.datetime(2026, 12, 23, 0, 0, tzinfo=KST)
+
+    def build(self, resume):
+        """시간당 100씩 늘다가 24일 12:00 부터 전연령 1개(5건)만 보이고, resume 시각부터 다시 모두 보인다."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        full = lambda h: [50000 + 100 * h, 40000, 5]
+        rows, daily, recent, h = [], {}, [], 0
+        end = self.D + dt.timedelta(days=6)
+        t = self.D
+        while t <= end:
+            bad = dt.datetime(2026, 12, 24, 12, 0, tzinfo=KST) <= t < resume
+            c = {"2": 5} if bad else {str(i): v for i, v in enumerate(full(h))}
+            rows.append([C.iso(t), None, sum(c.values()), None, None, None])
+            daily.setdefault(t.date().isoformat(), {"t": C.iso(t), "c": c})
+            recent = recent[-29:] + [{"t": C.iso(t), "svc": {"toptoon": c}}]
+            t, h = t + dt.timedelta(hours=1), h + 1
+        chars = {k: {"name": f"탑툰{k}", "count": v, "views": 10, "likes": 1, "created_at": "2026-03-01T00:00:00Z", "genre": "romance", "work": "작품", "official": True}
+                 for k, v in c.items()}
+        ev = [{"kind": "hidden", "svc": "toptoon", "id": str(i), "name": f"탑툰{i}", "ts": "2026-12-24T12:00:00+09:00"} for i in range(9)]
+        ev.append({"kind": "gone", "svc": "toptoon", "id": "0", "name": "탑툰0", "ts": "2026-12-23T00:00:00+09:00"})
+        for name, obj in (("series", {"cols": C.SERVICES, "rows": rows}), ("daily", {"toptoon": daily}), ("recent", recent), ("events", ev),
+                          ("latest", {"t": C.iso(end), "errors": {}, "svc": {"toptoon": {"t": C.iso(end), "chars": chars, "hidden": []}}})):
+            (d / f"{name}.json").write_text(json.dumps(obj))
+        return B.build(d)["data"]["services"]["toptoon"]
+
+    def test_gap_is_blank_and_not_counted_as_growth(self):
+        s = self.build(dt.datetime(2026, 12, 27, 6, 0, tzinfo=KST))
+        self.assertEqual(s["gaps"], [{"t0": "2026-12-24T11:00:00+09:00", "t1": "2026-12-27T06:00:00+09:00"}])
+        self.assertFalse(s["incomplete"])
+        self.assertTrue(all(p["v"] > 80000 for p in s["series"]))
+        self.assertTrue(all(i["d"] == 100 for i in s["intervals"]))
+        day = {r["date"]: r for r in s["daily"]}
+        self.assertEqual(sorted(day), ["2026-12-24", "2026-12-27", "2026-12-28", "2026-12-29"])     # 25·26일은 만들지 않는다
+        self.assertEqual((day["2026-12-24"]["d"], day["2026-12-24"]["partial"], day["2026-12-24"]["gap"]), (1200, True, True))   # 23시 → 11시
+        self.assertEqual((day["2026-12-27"]["d"], day["2026-12-27"]["partial"], day["2026-12-27"]["gap"]), (1700, True, True))   # 06시 → 23시만
+        self.assertEqual((day["2026-12-28"]["d"], day["2026-12-28"]["partial"]), (2400, False))
+        self.assertNotIn("gap", day["2026-12-28"])
+        self.assertEqual(s["growth"]["d24"], 2400)
+
+    def test_first_point_after_gap_has_no_daily_row(self):
+        s = self.build(self.D + dt.timedelta(days=6))                                                # 마지막 스냅샷이 다시 집계한 첫 점
+        self.assertEqual([r["date"] for r in s["daily"]], ["2026-12-24"])
+        self.assertFalse(s["incomplete"])
+
+    def test_events_are_grouped(self):
+        s = self.build(dt.datetime(2026, 12, 27, 6, 0, tzinfo=KST))
+        self.assertEqual(s["events"], [{"kind": "hidden", "name": "탑툰0 외 8개", "ts": "2026-12-24T12:00:00+09:00"}])   # 살아 있는 캐릭터의 '사라짐'은 뺀다
+
+    def test_still_broken_is_marked(self):
+        s = self.build(dt.datetime(2027, 1, 1, tzinfo=KST))
+        self.assertTrue(s["incomplete"])
+        self.assertEqual(s["gaps"][-1]["t1"], None)
+        self.assertIsNone(s["growth"]["mom"])
+        self.assertNotIn("d24", s["growth"])
+
+    def test_seam_between_hts_and_own_is_not_a_daily_loss(self):
+        t = lambda h: self.D + dt.timedelta(hours=h)
+        pts = [(t(-1), 1000), (t(20), 1200), (t(20.5), 900), (t(23), 950)]                          # 전날 끝 · HTS 끝 · 자체 수집 시작(세는 캐릭터가 적음) · 그날 끝
+        rows = B.daily_rows(pts, [], t(20.5), None, t(23))
+        self.assertEqual([(r["date"], r["d"]) for r in rows], [("2026-12-23", 250)])
+
+    def added_case(self, in_hts=()):
+        """캐릭터 a(시간당 10)를 32일 세다가 마지막 날 낮 12시에 누적 5,000짜리 b(시간당 1)를 손으로 더했다."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d, t0 = Path(tmp.name), dt.datetime(2026, 11, 20, 0, 0, tzinfo=KST)
+        old, B.EXTRA_IDS = B.EXTRA_IDS, d / "extra.json"
+        self.addCleanup(setattr, B, "EXTRA_IDS", old)
+        B.EXTRA_IDS.write_text(json.dumps({"counted_by_hts": {"toptoon": list(in_hts)}}))
+        f, end = dt.datetime(2026, 12, 21, 12, 0, tzinfo=KST), dt.datetime(2026, 12, 21, 20, 0, tzinfo=KST)
+        rows, daily, recent, h, t = [], {}, [], 0, t0
+        while t <= end:
+            c = {"a": 10000 + 10 * h}
+            if t >= f:
+                c["b"] = 5000 + int((t - f).total_seconds() // 3600)
+            rows.append([C.iso(t), None, sum(c.values()), None, None, None])
+            daily.setdefault(t.date().isoformat(), {"t": C.iso(t), "c": c})
+            recent = recent[-29:] + [{"t": C.iso(t), "svc": {"toptoon": c}}]
+            t, h = t + dt.timedelta(hours=1), h + 1
+        chars = {k: {"name": k, "count": v, "views": 1, "likes": 1, "created_at": "2026-05-01T00:00:00Z", "official": True} for k, v in c.items()}
+        for name, obj in (("series", {"cols": C.SERVICES, "rows": rows}), ("daily", {"toptoon": daily}), ("recent", recent), ("added", {"toptoon": {"b": [C.iso(f), 5000]}}),
+                          ("latest", {"t": C.iso(end), "errors": {}, "svc": {"toptoon": {"t": C.iso(end), "chars": chars, "hidden": ["b"]}}})):
+            (d / f"{name}.json").write_text(json.dumps(obj))
+        return B.build(d)["data"]["services"]["toptoon"]
+
+    def test_added_characters_count_in_total_but_not_as_growth(self):
+        s = self.added_case()
+        self.assertEqual(s["latest"]["count"], 10000 + 10 * (31 * 24 + 20) + 5008)               # 합계에는 들어간다
+        g = s["growth"]
+        self.assertEqual((g["d24"], g["mom"], g["mom_excl"]), (240, 7200, 1))                    # 증가는 a 끼리만
+        self.assertEqual(g["mom_pct"], round(7200 / (10000 + 10 * 44) * 100, 1))
+        self.assertEqual(g["rate_recent"], 11.0)                                                 # 더한 뒤로는 b 도 함께 센다
+        self.assertEqual(s["daily"][-1]["d"], 10 * 21 + 8)                                       # 5,000 은 그날 증가가 아니다
+        self.assertTrue(all(i["d"] in (10, 11) for i in s["intervals"]))
+        self.assertEqual(s["added"], [{"t": "2026-12-21T12:00:00+09:00", "n": 1, "count": 5000}])
+
+    def test_added_character_already_in_hts_total(self):
+        self.assertEqual(self.added_case(in_hts=["b"])["added"], [])                             # 화면 안내에는 넣지 않는다
+
+    def test_small_dips_are_kept(self):
+        t = [self.D + dt.timedelta(hours=k) for k in range(4)]
+        pts, gaps = B.healthy([(t[0], 1000), (t[1], 980), (t[2], 990), (t[3], 850)])
+        self.assertEqual((len(pts), gaps), (4, []))
+
+
 if __name__ == "__main__":
     unittest.main()

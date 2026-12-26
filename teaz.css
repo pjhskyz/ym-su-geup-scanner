@@ -58,6 +58,8 @@
 .tz-ax{fill:var(--txt-faint);font-family:var(--mono);font-size:10px}
 .tz-ln{stroke:var(--tz-a);stroke-width:1.8}
 .tz-area{fill:var(--tz-a);opacity:.1}
+.tz-hole{fill:rgba(255,255,255,.035)}
+.tz-gapln{stroke:var(--txt-faint);stroke-width:1.2;stroke-dasharray:3 4}
 .tz-dot{fill:var(--tz-a)}
 .tz-lab{fill:var(--tz-a);font-family:var(--mono);font-size:11.5px;font-weight:600}
 .tz-bar{fill:var(--tz-a);opacity:.85}

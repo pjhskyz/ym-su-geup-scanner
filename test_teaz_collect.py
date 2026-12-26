@@ -26,6 +26,7 @@ class FakeWeb:
     def __init__(self, teaz_counts, removed=(), hidden_alive=()):
         self.teaz_counts, self.removed, self.hidden_alive = teaz_counts, set(removed), set(hidden_alive)
         self.calls = []
+        self.kr_list, self.detail, self.lookups = None, {}, []      # 탑툰챗 KR 목록과 개별 조회(없으면 404)
 
     def __call__(self, url):
         self.calls.append(url)
@@ -47,6 +48,16 @@ class FakeWeb:
             if "cursor=" in url:
                 return {"items": items[2:], "next_cursor": None}
             return {"items": items[:2], "next_cursor": "abc/def="}
+        if url.startswith("https://chat.toptoon.com/api/characters/"):
+            self.lookups.append(url.rsplit("/", 1)[1])
+            r = self.detail.get(url.rsplit("/", 1)[1])
+            if r is None:
+                raise C.NotFound("HTTP 404")
+            if isinstance(r, Exception):
+                raise r
+            return {"success": True, "data": r}
+        if url.startswith("https://chat.toptoon.com/api/characters") and self.kr_list is not None:
+            return {"success": True, "data": {"data": self.kr_list, "pagination": {"page": 1, "totalPages": 1}}}
         if url.startswith("https://chat.toptoon.com/api/characters"):
             page = int(url.split("page=")[1].split("&")[0])
             return {"success": True, "data": {"data": [tt_item(page * 10 + k, 100 * page + k) for k in range(2)], "pagination": {"page": page, "totalPages": 3}}}
@@ -120,6 +131,104 @@ class CollectTest(unittest.TestCase):
             latest = json.loads((d / "latest.json").read_text())
             self.assertEqual(latest["svc"]["teaz"]["t"], C.iso(t0))
             self.assertEqual(latest["errors"]["teaz"], "HTTP 500")
+
+
+class ToptoonHiddenTest(unittest.TestCase):
+    """2026-12-24 12:00 — KR 목록이 로그인하지 않으면 전연령만 주도록 바뀌어 성인 캐릭터 152개가 모두 목록에서 사라진 일."""
+    T = dt.datetime(2026, 12, 24, 11, 30, tzinfo=KST)
+
+    def web(self, listed, detail=()):
+        w = FakeWeb([1])
+        w.kr_list = [tt_item(i, c) for i, c in listed]
+        w.detail = {str(i): (c if isinstance(c, Exception) else tt_item(i, c)) for i, c in detail}
+        return w
+
+    def step(self, d, web, t):
+        snap = C.collect(C.load(d / "latest.json", None), web, t, known=C.known_toptoon(d))
+        C.merge(d, snap)
+        return snap, json.loads((d / "latest.json").read_text()), json.loads((d / "series.json").read_text())
+
+    def kr(self, series):
+        i = series["cols"].index("toptoon") + 1
+        return [r[i] for r in series["rows"]]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.extra, C.EXTRA_IDS = C.EXTRA_IDS, self.d / "extra.json"
+        self.old = [(i, 1000 * i) for i in range(1, 11)]                 # 성인 10개, 합계 55,000
+
+    def tearDown(self):
+        C.EXTRA_IDS = self.extra
+        self.tmp.cleanup()
+
+    def test_hidden_characters_stay_in_total(self):
+        self.step(self.d, self.web(self.old), self.T)
+        web = self.web([(99, 5)], [(i, c + 10) for i, c in self.old])     # 목록에는 새 전연령 1개뿐
+        _, latest, series = self.step(self.d, web, self.T + dt.timedelta(minutes=30))
+        self.assertEqual(self.kr(series), [55000, 55100 + 5])
+        self.assertEqual(len(latest["svc"]["toptoon"]["hidden"]), 10)
+
+    def test_recovers_after_characters_were_already_lost(self):
+        """고치기 전 코드가 남긴 상태(최신 스냅샷에 전연령 1개뿐, 152개는 '사라짐')에서 되살린다."""
+        self.step(self.d, self.web(self.old), self.T)
+        late = self.T + dt.timedelta(minutes=30)
+        latest = json.loads((self.d / "latest.json").read_text())
+        latest["svc"]["toptoon"]["chars"] = {"99": C.toptoon_char(tt_item(99, 5))}
+        C.dump(self.d / "latest.json", latest)
+        C.dump(self.d / "events.json", [{"kind": "gone", "svc": "toptoon", "id": str(i), "name": f"탑툰{i}", "ts": C.iso(late)} for i, _ in self.old])
+        (self.d / "extra.json").write_text(json.dumps({"toptoon": ["500"]}))      # 우리가 본 적 없는 캐릭터도 손으로 더할 수 있다
+        web = self.web([(99, 6)], [(i, c + 50) for i, c in self.old] + [(500, 700)])
+        for k in (2, 3, 4):
+            _, latest, series = self.step(self.d, web, self.T + dt.timedelta(hours=k))
+            self.assertEqual(self.kr(series)[-1], 55500 + 700 + 6)
+        ev = [e for e in json.loads((self.d / "events.json").read_text()) if e["svc"] == "toptoon"]
+        self.assertEqual({(e["kind"], e["ts"]) for e in ev}, {("hidden", C.iso(late))})   # '사라짐'은 '목록 숨김'으로 고치고, 새 캐릭터로 적지 않는다
+        self.assertEqual(len(ev), 10)
+        added = json.loads((self.d / "added.json").read_text())
+        self.assertEqual(added, {"toptoon": {"500": [C.iso(self.T + dt.timedelta(hours=2)), 700]}})   # 처음 센 시각과 값만, 되살린 10개는 아니다
+
+    def test_gone_is_counted_out_and_not_asked_again_within_a_day(self):
+        self.step(self.d, self.web(self.old), self.T)
+        web = self.web(self.old[1:])                                         # 1번이 정말 삭제됨(404)
+        _, latest, series = self.step(self.d, web, self.T + dt.timedelta(minutes=30))
+        self.assertEqual(self.kr(series)[-1], 54000)
+        self.assertEqual(web.lookups, ["1"])
+        web = self.web(self.old[1:])
+        self.step(self.d, web, self.T + dt.timedelta(hours=1))
+        self.assertEqual(web.lookups, [])
+        web = self.web(self.old[1:])
+        self.step(self.d, web, self.T + dt.timedelta(hours=26))
+        self.assertEqual(web.lookups, ["1"])
+
+    def test_temporary_failure_keeps_last_value(self):
+        self.step(self.d, self.web(self.old), self.T)
+        web = self.web([(99, 5)], [(i, C.FetchError("HTTP 502") if i == 10 else c + 10) for i, c in self.old])
+        _, latest, series = self.step(self.d, web, self.T + dt.timedelta(minutes=30))
+        self.assertEqual(self.kr(series)[-1], 45000 + 90 + 10000 + 5)        # 10번은 직전 값 그대로
+
+    def test_many_failures_leave_blank(self):
+        self.step(self.d, self.web(self.old), self.T)
+        web = self.web([(99, 5)], [(i, C.FetchError("HTTP 403")) for i, c in self.old])
+        snap, latest, series = self.step(self.d, web, self.T + dt.timedelta(minutes=30))
+        self.assertEqual(self.kr(series), [55000, None])
+        self.assertIn("조회 실패", snap["errors"]["toptoon"])
+        self.assertEqual(len(web.lookups), 4)                                # 막힌 듯하면 더 두드리지 않는다
+        self.assertEqual(len(latest["svc"]["toptoon"]["chars"]), 10)         # 화면은 직전 스냅샷
+
+    def test_sudden_drop_is_not_saved(self):
+        self.step(self.d, self.web(self.old), self.T)
+        snap, latest, series = self.step(self.d, self.web([(99, 5)]), self.T + dt.timedelta(minutes=30))   # 개별 조회까지 모두 404
+        self.assertEqual(self.kr(series), [55000, None])
+        self.assertIn("저장하지 않음", snap["errors"]["toptoon"])
+        self.assertEqual(len(latest["svc"]["toptoon"]["chars"]), 10)
+
+    def test_one_round_paging_miss_is_not_an_event(self):
+        self.step(self.d, self.web(self.old), self.T)
+        self.step(self.d, self.web(self.old[1:], self.old[:1]), self.T + dt.timedelta(minutes=30))
+        _, latest, series = self.step(self.d, self.web(self.old), self.T + dt.timedelta(hours=1))
+        self.assertEqual(self.kr(series), [55000] * 3)
+        self.assertEqual([e for e in json.loads((self.d / "events.json").read_text()) if e["svc"] == "toptoon"], [])
 
 
 if __name__ == "__main__":

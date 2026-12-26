@@ -126,3 +126,32 @@ test('오래된 스냅샷 표시', () => {
 test('눈금', () => {
   assert.deepEqual(T.ticks(0, 100, 4), [0, 25, 50, 75, 100]);
 });
+
+test('HTS 탑툰챗에 캐릭터가 빠져 있으면 자체 수집 탑툰챗으로 바꿔 끼운다', () => {
+  const now = Date.parse('2026-12-27T10:10:00+09:00');
+  const svc = (count, n, extra) => Object.assign({asof: '2026-12-27T10:00:00+09:00', latest: {count, n_chars: n}, ranking: []}, extra);
+  const hts = {services: {teaz: svc(366787, 34), toptoon: svc(539809, 55, {ranking: [{rank: 1}], ranking_ts: 't'})}, compare: {caveat: 'c', rows: {teaz: {count: 1}, toptoon: {count: 539809}}}};
+  const self = {services: {teaz: svc(366000, 34), toptoon: svc(2401799, 168)}, compare: {rows: {toptoon: {count: 2401799}}}};
+  const r = T.fillToptoon(hts, self, now);
+  assert.equal(r.missing, 113);
+  assert.equal(r.data.services.toptoon.latest.count, 2401799);
+  assert.equal(r.data.services.toptoon.img_direct, true);
+  assert.deepEqual(r.data.services.toptoon.ranking, [{rank: 1}]);          // 실시간 랭킹은 HTS 것 그대로
+  assert.equal(r.data.services.teaz.latest.count, 366787);                 // 티즈는 HTS 그대로
+  assert.equal(r.data.compare.rows.toptoon.count, 2401799);
+  assert.equal(r.data.compare.rows.teaz.count, 1);
+  assert.equal(hts.services.toptoon.latest.count, 539809);                 // 원본은 건드리지 않는다
+  // HTS 가 고쳐지면 돌아간다 · 자체 수집이 빠졌거나 오래됐으면 바꾸지 않는다
+  const fixed = Object.assign({}, hts, {services: Object.assign({}, hts.services, {toptoon: svc(2395000, 167)})});
+  assert.equal(T.fillToptoon(fixed, self, now), null);
+  assert.equal(T.fillToptoon(hts, {services: {toptoon: svc(285, 15)}}, now), null);
+  assert.equal(T.fillToptoon(hts, {services: {toptoon: svc(2401799, 168, {incomplete: true})}}, now), null);
+  assert.equal(T.fillToptoon(hts, self, now + 3 * 3600e3), null);
+  assert.equal(T.fillToptoon(hts, null, now), null);
+});
+
+test('일간 요약의 날짜 이름', () => {
+  const now = Date.parse('2026-12-27T00:10:00+09:00');
+  assert.equal(T.dayName('2026-12-26', now), '어제');
+  assert.equal(T.dayName('2026-12-23', now), '12/23');
+});
