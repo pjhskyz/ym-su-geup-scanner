@@ -3,6 +3,7 @@
 // Netlify 가 /hts/teaz 로 중계한다(_redirects, 승인된 회원만). 화면 구성과 수익 모델은 HTS-Web screens/teaz.js 와 같다.
 // 자체 수집본: GitHub Actions(charchat-collect)가 30분마다 공개 API 를 직접 받아 charchat-data 브랜치에 만드는 teaz/view.json(같은 모양)을
 // /ccdata/teaz/view.json 으로 읽는다. 자동 모드는 HTS 가 2시간 안쪽으로 새로우면 HTS(실시간 랭킹 등 더 많음), 아니면 더 새로운 쪽을 쓴다.
+// 다만 HTS 의 탑툰챗 KR 합계가 자체 수집보다 5% 넘게 작으면(캐릭터가 빠진 것) 탑툰챗만 자체 수집 값으로 바꿔 보여 준다.
 // 지표 단위가 다르다 — 티즈 message_count(메시지) vs 탑툰 chatCount(채팅). 원값 비율을 같은 잣대로 쓰지 않는다.
 // 수익·가치 입력값은 이 브라우저에만 저장한다(localStorage, 막혀 있어도 기본값으로 동작). 프록시 모델이지 회사 공시가 아니다.
 (function () {
@@ -19,15 +20,15 @@
 
   let box = null, data = null, meta = null, error = '', loading = false, lastLoad = 0, inputs = null;
   const got = {hts: null, self: null}, fail = {hts: '', self: ''};
-  let used = '';
+  let used = '', filled = 0, short = 0;   // filled: 자체 수집 탑툰챗으로 바꿔 보이는 중(빠진 캐릭터 수) · short: HTS 를 직접 골라 모자란 값을 보는 중
   const st = {tab: 'teaz', view: 'cum', src: 'auto'};
   try { const v = localStorage.getItem(LS_SRC); if (['auto', 'hts', 'self'].includes(v)) st.src = v; } catch (e) { /* 저장소 막힘 */ }
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const tnum = (v, d = 0) => (N(v) == null ? '—' : n(v, d));
   const dl = (v, d = 0, suf = '') => { const x = N(v); return x == null ? '<span class="tz-dl flat">—</span>' : `<span class="tz-dl ${cls(x)} num">${arw(x)}${n(Math.abs(x), d)}${suf}</span>`; };
-  const img = (src, alt) => src
-    ? `<img class="tz-av" src="${data && data.img_direct ? esc(src) : IMG + encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+  const img = (src, alt, direct) => src
+    ? `<img class="tz-av" src="${direct || data && data.img_direct ? esc(src) : IMG + encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : '<span class="tz-av tz-av0" aria-hidden="true"></span>';
   // 차트 viewBox 폭 = 실제 본문 폭(글자 크기가 화면 폭에 따라 커지거나 줄지 않게)
   function W(frac, min, max) {
@@ -72,15 +73,26 @@
     } else {
       const ymax = Math.max(...ser.map(p => p.v)) * 1.08 || 1;
       const Y = v => Tp + (1 - v / ymax) * (H - Tp - B);
-      const pts = ser.map(p => `${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
-      const area = `<path class="tz-area" d="M${X(t0).toFixed(1)},${H - B} ${ser.map(p => `L${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} L${X(t1).toFixed(1)},${H - B} Z"/>`;
+      // 집계가 빠진 구간(gaps)에서는 선을 끊고 점선으로만 잇는다
+      const cut = new Set((s.gaps || []).map(g => Date.parse(g.t0)));
+      const segs = [[]];
+      ser.forEach((p, i) => { segs[segs.length - 1].push(p); if (cut.has(p.t) && i < ser.length - 1) segs.push([]); });
+      const xy = p => `${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`;
+      const area = segs.map(g => `<path class="tz-area" d="M${X(g[0].t).toFixed(1)},${H - B} ${g.map(p => 'L' + xy(p)).join(' ')} L${X(g[g.length - 1].t).toFixed(1)},${H - B} Z"/>`).join('');
+      const lines = segs.map(g => `<polyline points="${g.map(xy).join(' ')}" class="tz-ln" fill="none"/>`).join('');
+      const holes = segs.slice(1).map((g, i) => {
+        const a = segs[i][segs[i].length - 1], b = g[0], x0 = X(a.t), x1 = X(b.t), end = x1 > Wd * 0.7;
+        const tip = `${mdhm(a.iso)} ~ ${mdhm(b.iso)} 집계 누락 · 추정해 채우지 않음`;
+        return `<rect x="${x0.toFixed(1)}" y="${Tp}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${H - B - Tp}" class="tz-hole"><title>${esc(tip)}</title></rect><line x1="${x0.toFixed(1)}" y1="${Y(a.v).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${Y(b.v).toFixed(1)}" class="tz-gapln"/>
+<text x="${(end ? x0 - 5 : x1 + 5).toFixed(1)}" y="${H - B - 8}" text-anchor="${end ? 'end' : 'start'}" class="tz-evt">${esc(`${md(a.iso)}~${md(b.iso)} 집계 누락`)}</text>`;
+      }).join('');
       // 점이 수천 개라 하루에 하나(그날 마지막 점)만 동그라미로 찍는다
       const daily = [];
       ser.forEach((p, i) => { const nx = ser[i + 1]; if (!nx || new Date(nx.t + 9 * 3600e3).toISOString().slice(0, 10) !== new Date(p.t + 9 * 3600e3).toISOString().slice(0, 10)) daily.push(p); });
       const dots = daily.map(p => `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.4" class="tz-dot"><title>${esc(mdhm(p.iso))} · ${n(p.v)}</title></circle>`).join('');
       const last = ser[ser.length - 1];
       const lab = `<text x="${Math.min(X(last.t), Wd - R).toFixed(1)}" y="${(Y(last.v) - 9).toFixed(1)}" text-anchor="end" class="tz-lab">${n(last.v)}</text>`;
-      body = grid(0, ymax, 4, L, Wd, R, Y) + area + `<polyline points="${pts}" class="tz-ln" fill="none"/>` + dots + lab;
+      body = grid(0, ymax, 4, L, Wd, R, Y) + holes + area + lines + dots + lab;
     }
     const xt = [];
     const k = Wd < 520 ? 4 : 6;
@@ -107,7 +119,7 @@
     const bars = rows.map((r, i) => {
       const a = L + i * slot, w = Math.max(2, Math.min(44, slot * 0.62)), x = a + (slot - w) / 2, y = Y(Math.max(0, r.d));
       const d = `${r.date.slice(5, 7)}/${r.date.slice(8, 10)}`;
-      const note = r.launch_day ? ' (출시일 · 출시 시각부터)' : r.partial ? (i === rows.length - 1 ? ' (오늘 · 진행 중)' : ' (첫 스냅샷부터)') : '';
+      const note = r.launch_day ? ' (출시일 · 출시 시각부터)' : r.gap ? ' (집계가 빠진 시간 제외)' : r.partial ? (i === rows.length - 1 ? ' (오늘 · 진행 중)' : ' (첫 스냅샷부터)') : '';
       const over = r.d > ymax;
       const tip = `${d}${note} · 증가 ${sig(r.d)}${over ? ' (눈금 밖)' : ''} · 합계 ${n(r.v1)}${r.d_total != null && r.d_total !== r.d ? ` · 합계 차이로는 ${sig(r.d_total)} (목록 변동 포함)` : ''}`;
       const lastI = i === rows.length - 1;
@@ -174,7 +186,7 @@
 <div class="tz-ks">${g.d24 != null ? `${dl(g.d24)} 24h · ` : (g.since_first != null ? `${dl(g.since_first)} 추적 후 · ` : '')}${esc(mdhm(s.asof))} 기준 · 캐릭터당 ${K(Lt.per_char)}</div></div>
 <div class="tz-k"><div class="tz-kl">MoM 증가</div>${mom}</div>
 <div class="tz-k"><div class="tz-kl">시간당 증가</div><div class="tz-kv num">${tnum(g.rate_recent)}<small>/h</small></div>
-<div class="tz-ks">최근 구간(${esc(hm(g.rate_recent_from))}~) · 전체 평균 ${tnum(g.rate_all)}/h${ratio ? ` · <span class="tz-dl ${ratio >= 1 ? 'up' : 'down'} num">${ratio >= 1 ? '▲' : '▼'}${n(ratio, 2)}×</span>` : ''}</div></div>
+<div class="tz-ks">${g.rate_recent_from ? `최근 구간(${esc(hm(g.rate_recent_from))}~)` : '최근 구간 쌓이는 중'} · 전체 평균 ${tnum(g.rate_all)}/h${ratio ? ` · <span class="tz-dl ${ratio >= 1 ? 'up' : 'down'} num">${ratio >= 1 ? '▲' : '▼'}${n(ratio, 2)}×</span>` : ''}</div></div>
 <div class="tz-k"><div class="tz-kl">캐릭터 수</div><div class="tz-kv num">${n(Lt.n_chars)}${new30 ? `<small> +${n(new30)}</small>` : ''}</div>
 <div class="tz-ks">최근 30일 신규 ${n(new30)}${newEv ? ` · 추적 중 감지 ${newEv}` : ''}${Lt.n_hidden ? ` · 목록 숨김 ${n(Lt.n_hidden)}(계속 집계)` : ''}${Lt.n_official != null && Lt.n_official !== Lt.n_chars ? ` · 원작 IP ${n(Lt.n_official)} · 탑툰챗 오리지널 ${n(Lt.n_chars - Lt.n_official)}` : ''}</div></div>
 </div>
@@ -211,7 +223,7 @@ ${iv.length > rows.length ? `<div class="tz-note">최근 ${n(rows.length)}구간
 <th class="nr">24h</th><th class="nr">MoM</th><th class="nr">좋아요</th><th class="nr">일평균</th><th class="nr">점유율</th>${tt ? '<th class="nr">조회→채팅</th>' : ''}</tr></thead>
 <tbody>${rows.map((c, i) => `<tr>
 <td class="nl num tz-rk">${i + 1}</td>
-<td class="nl"><div class="tz-who">${img(c.avatar, c.name)}<div><b>${esc(c.name)}</b><div class="tz-sub">${esc(c.work || '—')} · ${esc(T.genre(c.genre))}</div></div></div></td>
+<td class="nl"><div class="tz-who">${img(c.avatar, c.name, s.img_direct)}<div><b>${esc(c.name)}</b><div class="tz-sub">${esc(c.work || '—')} · ${esc(T.genre(c.genre))}</div></div></div></td>
 <td class="nr num"><b>${n(c.count)}</b></td>
 <td class="nr num">${c.d24 != null ? `<span class="${cls(c.d24)}">${sig(c.d24)}</span>` : (c.since_first != null ? `<span class="flat" title="24시간 기록이 쌓이기 전 — 첫 스냅샷 이후 증가">${sig(c.since_first)}*</span>` : '—')}</td>
 <td class="nr num">${c.mom != null ? `<span class="${cls(c.mom)}">${sig(c.mom)}</span>` : '<span class="flat" title="30일 기록이 쌓이는 중">—</span>'}</td>
@@ -261,7 +273,7 @@ ${Lt.conv != null ? `<div><span class="tz-kl">조회 → 채팅</span><div class
     const mx = Math.max(1, ...r.map(x => x.score || 0));
     return `<section class="tz-card"><h3>실시간 랭킹 <span class="tz-h3s">${esc(mdhm(s.ranking_ts))} · score = 사이트 실시간 점수</span></h3>
 <div class="tz-x"><table class="tz-t"><tbody>${r.map(x => { const c = by[x.character_id] || {}; return `<tr><td class="nl num tz-rk">${x.rank}</td>
-<td class="nl"><div class="tz-who">${img(c.avatar, x.name)}<b>${esc(x.name || c.name)}</b></div></td>
+<td class="nl"><div class="tz-who">${img(c.avatar, x.name, s.img_direct)}<b>${esc(x.name || c.name)}</b></div></td>
 <td class="nr"><span class="tz-hb"><i style="width:${((x.score || 0) / mx * 100).toFixed(0)}%"></i></span><span class="num">${n(x.score, 0)}</span></td>
 <td class="nr num">${c.count != null ? K(c.count) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
   }
@@ -271,7 +283,7 @@ ${Lt.conv != null ? `<div><span class="tz-kl">조회 → 채팅</span><div class
     if (have.length < 2) return '';
     const h = W(1) < 520 ? 150 : 170;
     return `<section class="tz-card"><h3>지역별 일간 증가 <span class="tz-h3s">채팅 수 하루 증가분 · KST 자정 기준 · 지역마다 세로 눈금이 다름 · 연한 막대 = 하루가 다 차지 않은 날</span></h3>
-${have.map(([rg, s], i) => { const sx = T.regStat(s.daily); return `<h4 class="tz-h4${i ? '' : ' first'}">${rg} <span class="tz-h3s">${sx ? `어제 ${n(sx.last.d)} · 최근 ${n(sx.n7)}일 평균 ${n(sx.avg7)}${sx.chg == null ? '' : ` · 직전 7일 대비 ${sig(sx.chg, 1)}%`}` : '하루치 대기'}</span></h4>
+${have.map(([rg, s], i) => { const sx = T.regStat(s.daily); return `<h4 class="tz-h4${i ? '' : ' first'}">${rg} <span class="tz-h3s">${sx ? `${T.dayName(sx.last.date)} ${n(sx.last.d)} · 최근 ${n(sx.n7)}일 평균 ${n(sx.avg7)}${sx.chg == null ? '' : ` · 직전 7일 대비 ${sig(sx.chg, 1)}%`}` : '하루치 대기'}</span></h4>
 ${daily('toptoon', s, {h, cap: sx && sx.cap})}`; }).join('')}
 <div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div>
 <div class="tz-note">캐릭터 채팅만 집계(멀티 작품 미포함). 캐릭터가 추가·삭제된 날은 누적 합계가 한 번에 움직여 증가분이 튀거나 음수가 될 수 있다 — 눈금 밖으로 튄 날은 막대를 끝까지 채우고 실제 값을 적는다. 지역 간 집계 단위가 같은지는 확인되지 않았다.</div></section>`;
@@ -320,18 +332,19 @@ ${regionDaily(rows)}`;
     if (!s) return `<div class="tz-empty">${esc(SVC_LABEL(k))} 첫 스냅샷을 기다리는 중입니다${(d.errors || {})[k] ? ` · 최근 실패 ${esc(d.errors[k])}` : ''}</div>`;
     const toggle = ['cum', 'inc'].map(v => `<button type="button" class="${st.view === v ? 'on' : ''}" data-tz-view="${v}">${v === 'cum' ? '누적' : '증가량'}</button>`).join('');
     const err = (d.errors || {})[k] ? `<span class="tz-chip warn" title="이번 회차 수집 실패 — 직전 스냅샷 기준">수집 실패 ${esc(d.errors[k])}</span>` : '';
+    const part = s.incomplete ? '<span class="tz-chip warn" title="목록 변경으로 캐릭터가 통째로 빠진 스냅샷이라 합계가 실제보다 작다">캐릭터 누락 · 합계 믿지 말 것</span>' : '';
     const anom = (s.anomalies || []).length ? `<span class="tz-chip warn" title="직전 스냅샷보다 누적치가 줄었다 — 사이트 집계 정정·삭제 가능">감소 ${s.anomalies.length}캐릭터</span>` : '';
     return `<header class="tz-mast">
 <div><div class="tz-eyebrow">${esc(m.operator)} · ${esc(m.en)}</div><h2>${esc(m.label)} <span>대화 지표 트래커</span></h2></div>
-<div class="tz-mr">${err}${anom}<span class="tz-chip">${esc(m.metric_note)}</span><span class="tz-chip">30분 스냅샷 · ${esc(mdhm(s.asof))}</span></div>
+<div class="tz-mr">${err}${part}${anom}<span class="tz-chip">${esc(m.metric_note)}</span><span class="tz-chip">30분 스냅샷 · ${esc(mdhm(s.asof))}</span></div>
 </header>
 ${kpis(s)}
 <section class="tz-card"><h3>누적 ${esc(m.metric)} 추이 <span class="seg tz-seg" role="group" aria-label="차트 보기">${toggle}</span></h3>
 ${chart(k, s)}
 ${st.view === 'inc' ? '<div class="tz-pick" aria-live="polite">막대를 누르면 구간·증가량이 여기 나옵니다</div>' : ''}
-<div class="tz-legend"><span><i class="tz-li"></i>${esc(m.label)} 누적</span>${st.view === 'inc' ? '<span class="flat">막대 = 구간 시간당 증가</span>' : '<span class="flat">점 = 하루 마지막 스냅샷</span>'}</div>
+<div class="tz-legend"><span><i class="tz-li"></i>${esc(m.label)} 누적</span>${st.view === 'inc' ? '<span class="flat">막대 = 구간 시간당 증가</span>' : '<span class="flat">점 = 하루 마지막 스냅샷</span>'}${(s.gaps || []).length && st.view !== 'inc' ? '<span class="flat">점선 = 집계가 빠진 구간(추정해 채우지 않음)</span>' : ''}</div>
 </section>
-<section class="tz-card"><h3>일간 증가 <span class="tz-h3s">하루 단위 · KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날(첫날·오늘)</span></h3>
+<section class="tz-card"><h3>일간 증가 <span class="tz-h3s">하루 단위 · KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날(첫날·오늘${(s.gaps || []).length ? '·집계가 빠진 날' : ''})</span></h3>
 ${daily(k, s)}
 <div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div></section>
 <div class="tz-g2">
@@ -362,7 +375,7 @@ ${stock(k, s, d)}`;
         : `<span class="flat">MoM D-${n(r.mom_days_left)} · 24h 대기</span>`);
     const row = (lab, fa, fb, note) => `<tr><td class="nl">${lab}${note ? `<div class="tz-sub">${note}</div>` : ''}</td><td class="nr">${fa}</td><td class="nr">${fb}</td></tr>`;
     const coA = ((d.market || {}).companies || {}).teaz, coB = ((d.market || {}).companies || {}).toptoon;
-    const topl = s => (s.top5 || []).map((c, i) => `<li>${img(c.avatar, c.name)}<span class="num tz-rk">${i + 1}</span><span class="tz-tln"><b>${esc(c.name)}</b><span class="flat"> ${esc(c.work || '')}</span></span><span class="num">${K(c.count)}</span></li>`).join('');
+    const topl = s => (s.top5 || []).map((c, i) => `<li>${img(c.avatar, c.name, s.img_direct)}<span class="num tz-rk">${i + 1}</span><span class="tz-tln"><b>${esc(c.name)}</b><span class="flat"> ${esc(c.work || '')}</span></span><span class="num">${K(c.count)}</span></li>`).join('');
     const lines = [];
     if (coA && coA.px) lines.push({px: coA.px, color: 'var(--tz-a)'});
     if (coB && coB.px) lines.push({px: coB.px, color: 'var(--tz-b)'});
@@ -469,11 +482,12 @@ ${field(k, 'paid_share', '유료 비중', inp.paid_share, src('paid_share'), '%'
     const view = st.tab === 'compare' ? compare(data) : st.tab === 'value' ? money(data) : service(TABSVC[st.tab] || 'teaz', data);
     const stale = T.staleHours(meta && meta.asof);
     const srcInfo = k => got[k] ? `${SRC[k].label} ${mdhm(got[k].asof)}` : `${SRC[k].label} ${fail[k] ? '응답 없음' : '—'}`;
-    const seg = ['auto', 'hts', 'self'].map(k => `<button type="button" class="${st.src === k ? 'on' : ''}" data-tz-src="${k}" title="${k === 'auto' ? 'HTS 가 2시간 안쪽으로 새로우면 HTS, 아니면 더 새로운 쪽' : esc(srcInfo(k))}">${k === 'auto' ? '자동' : SRC[k].label}</button>`).join('');
+    const seg = ['auto', 'hts', 'self'].map(k => `<button type="button" class="${st.src === k ? 'on' : ''}" data-tz-src="${k}" title="${k === 'auto' ? 'HTS 가 2시간 안쪽으로 새로우면 HTS, 아니면 더 새로운 쪽 · HTS 탑툰챗에 캐릭터가 빠져 있으면 탑툰챗만 자체 수집' : esc(srcInfo(k))}">${k === 'auto' ? '자동' : SRC[k].label}</button>`).join('');
+    const tt = st.tab === 'teaz' ? '' : filled ? `HTS 탑툰챗 집계에 캐릭터 ${n(filled)}개가 빠져 탑툰챗은 자체 수집 값 표시` : short ? `HTS 탑툰챗 집계에 캐릭터 ${n(short)}개가 빠져 합계가 실제보다 작음 · '자동'을 고르면 자체 수집 값 표시` : '';
     const why = st.src === 'auto' && used === 'self' ? (got.hts ? 'HTS 스냅샷이 오래돼 자체 수집본 표시' : 'HTS 응답 없음 · 자체 수집본 표시') : st.src !== 'auto' && used !== st.src ? `${SRC[st.src].label} 자료가 없어 ${SRC[used].label} 표시` : '';
     return `<div class="tz">
-<div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}</b> · ${esc(srcInfo('hts'))} · ${esc(srcInfo('self'))}</span></div>
-<div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${why ? `<span class="rs-warn">${esc(why)}</span>` : ''}${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
+<div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}${filled ? '(탑툰챗은 자체 수집)' : ''}</b> · ${esc(srcInfo('hts'))} · ${esc(srcInfo('self'))}</span></div>
+<div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${why ? `<span class="rs-warn">${esc(why)}</span>` : ''}${tt ? `<span class="rs-warn">${esc(tt)}</span>` : ''}${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
 ${view}
 <footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? (data.market_src === 'self' ? ' · 모회사 주가·시총·PER·PBR 은 네이버 일봉 자체 수집' + (data.market_asof ? `(${esc(mdhm(data.market_asof))})` : '') + ' · 수익 모델 가정·컨센서스·DART 실적은' : ' · 수익 모델 가정·모회사 시장 자료는') + ' HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹은 HTS 자료에만 있음' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
   }
@@ -518,7 +532,11 @@ ${view}
       else return false;
     }
     used = k;
-    data = got[k].data; meta = {asof: got[k].asof, source: got[k].source};
+    data = got[k].data; filled = 0; short = 0;
+    const fix = k === 'hts' && got.self ? T.fillToptoon(got.hts.data, got.self.data) : null;
+    if (fix && st.src === 'hts') short = fix.missing || 1;
+    else if (fix) { data = fix.data; filled = fix.missing || 1; }
+    meta = {asof: got[k].asof, source: got[k].source};
     if (!inputs) loadInputs(data.pricing);
     return true;
   }
