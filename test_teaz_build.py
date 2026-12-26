@@ -134,8 +134,8 @@ class GapTest(unittest.TestCase):
         self.assertTrue(all(i["d"] == 100 for i in s["intervals"]))
         day = {r["date"]: r for r in s["daily"]}
         self.assertEqual(sorted(day), ["2026-12-24", "2026-12-27", "2026-12-28", "2026-12-29"])     # 25·26일은 만들지 않는다
-        self.assertEqual((day["2026-12-24"]["d"], day["2026-12-24"]["partial"], day["2026-12-24"]["gap"]), (1200, True, True))   # 23시 → 11시
-        self.assertEqual((day["2026-12-27"]["d"], day["2026-12-27"]["partial"], day["2026-12-27"]["gap"]), (1700, True, True))   # 06시 → 23시만
+        self.assertEqual((day["2026-12-24"]["d"], day["2026-12-24"]["partial"], day["2026-12-24"]["gap"]), (1100, True, True))   # 0시 → 11시
+        self.assertEqual((day["2026-12-27"]["d"], day["2026-12-27"]["partial"], day["2026-12-27"]["gap"]), (1800, True, True))   # 06시 → 24시만
         self.assertEqual((day["2026-12-28"]["d"], day["2026-12-28"]["partial"]), (2400, False))
         self.assertNotIn("gap", day["2026-12-28"])
         self.assertEqual(s["growth"]["d24"], 2400)
@@ -162,7 +162,7 @@ class GapTest(unittest.TestCase):
         rows = B.daily_rows(pts, [], t(20.5), None, t(23))
         self.assertEqual([(r["date"], r["d"]) for r in rows], [("2026-12-23", 250)])
 
-    def added_case(self, in_hts=()):
+    def added_case(self, in_hts=(), start_b="2026-05-01T00:00:00Z"):
         """캐릭터 a(시간당 10)를 32일 세다가 마지막 날 낮 12시에 누적 5,000짜리 b(시간당 1)를 손으로 더했다."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -180,7 +180,7 @@ class GapTest(unittest.TestCase):
             daily.setdefault(t.date().isoformat(), {"t": C.iso(t), "c": c})
             recent = recent[-29:] + [{"t": C.iso(t), "svc": {"toptoon": c}}]
             t, h = t + dt.timedelta(hours=1), h + 1
-        chars = {k: {"name": k, "count": v, "views": 1, "likes": 1, "created_at": "2026-05-01T00:00:00Z", "official": True} for k, v in c.items()}
+        chars = {k: {"name": k, "count": v, "views": 1, "likes": 1, "created_at": "2026-05-01T00:00:00Z", "start_at": start_b if k == "b" else None, "official": True} for k, v in c.items()}
         for name, obj in (("series", {"cols": C.SERVICES, "rows": rows}), ("daily", {"toptoon": daily}), ("recent", recent), ("added", {"toptoon": {"b": [C.iso(f), 5000]}}),
                           ("latest", {"t": C.iso(end), "errors": {}, "svc": {"toptoon": {"t": C.iso(end), "chars": chars, "hidden": ["b"]}}})):
             (d / f"{name}.json").write_text(json.dumps(obj))
@@ -193,12 +193,46 @@ class GapTest(unittest.TestCase):
         self.assertEqual((g["d24"], g["mom"], g["mom_excl"]), (240, 7200, 1))                    # 증가는 a 끼리만
         self.assertEqual(g["mom_pct"], round(7200 / (10000 + 10 * 44) * 100, 1))
         self.assertEqual(g["rate_recent"], 11.0)                                                 # 더한 뒤로는 b 도 함께 센다
-        self.assertEqual(s["daily"][-1]["d"], 10 * 21 + 8)                                       # 5,000 은 그날 증가가 아니다
+        self.assertEqual(s["daily"][-1]["d"], 10 * 20 + 8)                                       # 5,000 은 그날 증가가 아니다
         self.assertTrue(all(i["d"] in (10, 11) for i in s["intervals"]))
         self.assertEqual(s["added"], [{"t": "2026-12-21T12:00:00+09:00", "n": 1, "count": 5000}])
 
+    def test_newly_released_character_counts_as_30day_growth(self):
+        """12/18 에 나온 캐릭터를 12/21 에 더했다 — 30일 증가에는 들어가고, 더한 날 하루·24시간 증가로는 치지 않는다."""
+        s = self.added_case(start_b="2026-12-18T03:00:00Z")
+        g = s["growth"]
+        self.assertEqual((g["mom"], g.get("mom_excl")), (7200 + 5008, None))
+        self.assertEqual(g["d24"], 240)
+        self.assertEqual(s["daily"][-1]["d"], 10 * 20 + 8)
+        self.assertTrue(all(i["d"] in (10, 11) for i in s["intervals"]))
+        self.assertEqual(s["added"], [])                                                         # 화면 안내는 오래전부터 있던 캐릭터만
+
+    def test_character_released_today_counts_as_today(self):
+        s = self.added_case(start_b="2026-12-21T01:00:00Z")                                      # 그날 오전 10시 공개
+        self.assertEqual(s["daily"][-1]["d"], 10 * 20 + 5008)
+        self.assertEqual(s["growth"]["d24"], 240 + 5008)
+
     def test_added_character_already_in_hts_total(self):
         self.assertEqual(self.added_case(in_hts=["b"])["added"], [])                             # 화면 안내에는 넣지 않는다
+
+    def test_day_is_cut_at_midnight(self):
+        """0시 점이 있으면 그 값, 없으면 앞뒤 점을 시간 비율로 나눈 값으로 하루를 끊는다."""
+        t = lambda h: self.D + dt.timedelta(hours=h)
+        pts = [(t(0), 1000), (t(23.5), 1470), (t(24), 1480), (t(47), 1940), (t(49), 1980), (t(60), 2200)]
+        rows = B.daily_rows(pts, [], t(0), None, t(60))
+        self.assertEqual([(r["date"][-2:], r["d"], r["partial"]) for r in rows], [("24", 480, False), ("25", 240, True)])
+
+    def test_one_round_listing_miss_is_dropped(self):
+        t = lambda h: self.D + dt.timedelta(hours=h)
+        pts, gaps = B.healthy([(t(0), 1000), (t(0.5), 950), (t(1), 1010), (t(1.5), 1020), (t(2), 990)])
+        self.assertEqual(([v for _, v in pts], gaps), ([1000, 1010, 1020, 990], []))             # 돌아온 것은 빼고, 아직 모르는 마지막 점은 둔다
+
+    def test_base_30_days_ago_between_daily_points(self):
+        t = lambda h: self.D + dt.timedelta(hours=h)
+        pts = [(t(0), 1000), (t(24), 1240), (t(48), 1500)]
+        self.assertEqual(B.base_at(pts, t(12)), (t(12), 1120))
+        self.assertEqual(B.base_at(pts, t(24.5)), (t(24), 1240))
+        self.assertIsNone(B.base_at(pts, t(100)))
 
     def test_small_dips_are_kept(self):
         t = [self.D + dt.timedelta(hours=k) for k in range(4)]

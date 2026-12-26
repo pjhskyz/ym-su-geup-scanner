@@ -11,6 +11,7 @@ HTS 에만 있는 실시간 랭킹은 만들지 않는다(화면은 대신 전�
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime as dt
 import json
 import math
@@ -32,6 +33,9 @@ META_DEFAULT = {
 }
 EXTRA_IDS = Path(__file__).resolve().parent / "toptoon_extra_ids.json"
 INTERVALS_MAX = 3000
+DIP_HOURS = 4              # 합계가 줄었다가 이 시간 안에 돌아오면 목록 누락으로 본다
+MIDNIGHT_HOURS = 6         # 자정 앞뒤 점이 이 간격 안이면 자정 값을 시간 비율로 나눠 구한다
+NEW_DAYS = 14              # 공개된 지 이 날수 안에 더한 캐릭터는 '새로 나온 캐릭터'로 본다(teaz_collect.py 와 같은 값)
 FULL_SERIES_DAYS = 14
 KEEP_RATIO = 0.8           # 누적 합계가 직전 정상값의 이 비율 밑이면 캐릭터가 통째로 빠진 스냅샷으로 보고 그리지 않는다
 
@@ -78,6 +82,18 @@ def value_at(points: list[tuple[dt.datetime, float]], when: dt.datetime, slack_h
     return None
 
 
+def base_at(points, when: dt.datetime, slack_h: float = 36):
+    """when 시점의 합계. 한 시간 안쪽에 점이 있으면 그 값, 없으면 앞뒤 점 사이를 시간 비율로 나눈 값(오래된 이력은 하루 한 점뿐이라).
+    앞쪽 점만 있으면 그 점을 쓰고, slack_h 시간보다 멀면 None. 반환: (시각, 값)"""
+    a = value_at(points, when, slack_h)
+    if not a or (when - a[0]).total_seconds() <= 3600:
+        return a
+    b = next(((t, v) for t, v in points if t >= when), None)
+    if not b or (b[0] - when).total_seconds() > slack_h * 3600:
+        return a
+    return when, round(a[1] + (b[1] - a[1]) * ((when - a[0]) / (b[0] - a[0])))
+
+
 # ------------------------------------------------------------------ 합계 시계열
 def total_points(svc: str, series: dict, seed: dict) -> list[tuple[dt.datetime, float]]:
     cols = series.get("cols") or SERVICES
@@ -86,8 +102,10 @@ def total_points(svc: str, series: dict, seed: dict) -> list[tuple[dt.datetime, 
         i = cols.index(svc) + 1
         ours = [(ts(r[0]), r[i]) for r in series.get("rows", []) if r[i] is not None and ts(r[0])]
     first = ours[0][0] if ours else None
-    old = [(ts(p.get("t")), p.get("v")) for p in ((seed.get("svc") or {}).get(svc) or {}).get("series") or []]
-    old = [(t, v) for t, v in old if t and v is not None and (first is None or t < first)]
+    past = (seed.get("svc") or {}).get(svc) or {}
+    old = {ts(x.get("t1")): x.get("v1") for x in past.get("intervals") or []}      # 30분 단위 이력(티즈 · 탑툰챗 KR)
+    old.update({ts(p.get("t")): p.get("v") for p in past.get("series") or []})
+    old = [(t, v) for t, v in old.items() if t and v is not None and (first is None or t < first)]
     pts = sorted(old + ours, key=lambda p: p[0])
     return pts
 
@@ -96,7 +114,10 @@ def healthy(points):
     """누적값은 줄지 않는다. 직전 정상값보다 20% 넘게 낮은 점(목록 변경으로 캐릭터가 통째로 빠진 스냅샷)을 빼고, 빠진 구간을 함께 돌려준다.
     예: 탑툰챗 KR 2026-12-24 12:00~ (152개 → 15개). 빈 구간은 추정해 채우지 않는다. 반환: (정상 점, [(앞 정상 시각, 뒤 정상 시각 또는 None)])"""
     out, gaps, cut = [], [], False
-    for t, v in points:
+    for i, (t, v) in enumerate(points):
+        # 목록 쪽을 넘기는 사이 순서가 바뀌어 한 회차만 캐릭터가 빠진 점(자정에 잦았다) — 곧 제값으로 돌아오면 뺀다
+        if out and v < out[-1][1] and any(v2 >= out[-1][1] for t2, v2 in points[i + 1:i + 9] if t2 - t <= dt.timedelta(hours=DIP_HOURS)):
+            continue
         if out and v < out[-1][1] * KEEP_RATIO:
             cut = True
             continue
@@ -133,8 +154,8 @@ def thin(points, now):
 
 
 def step(added, t0, t1):
-    """t0 초과 t1 이하에 손으로 더한 캐릭터 때문에 합계가 뛴 만큼."""
-    return sum(v for f, v, _ in added.values() if t0 < f <= t1)
+    """t0 초과 t1 이하에 손으로 더한 캐릭터 때문에 합계가 뛴 만큼. t0 뒤에 새로 나온 캐릭터는 전부 그 사이 늘어난 것이라 빼지 않는다."""
+    return sum(v for f, v, _, start in added.values() if t0 < f <= t1 and not (start and start > t0))
 
 
 def intervals(points, seed_iv, first_ours, gaps=(), added=None):
@@ -153,12 +174,22 @@ def intervals(points, seed_iv, first_ours, gaps=(), added=None):
 
 
 def daily_rows(points, seed_daily, first_ours, launch, now, gaps=(), added=None):
-    """KST 날짜별 증가 = 그날 마지막 값 − 전날 마지막 값. 자체 수집 첫날 이전 날짜는 HTS 기록을 쓴다.
+    """KST 날짜별 증가 = 다음 날 0시 값 − 그날 0시 값(HTS 와 같은 기준). 0시 점이 없으면 앞뒤 점으로 나눠 구하고, 그럴 수 없으면 그날 마지막 값.
+    자체 수집 첫날 이전 날짜는 HTS 기록을 쓴다.
     집계가 빠진 구간(gaps)에 늘어난 만큼은 어느 날 것인지 모르므로 빼고, 그날은 gap·partial 로 표시한다."""
     by_day = {}
     for t, v in points:
         by_day[kday(t)] = (t, v)
     days, at = sorted(by_day), dict(points)
+    times = [t for t, _ in points]
+    for day in days:                            # 그날 마감 = 다음 날 0시 값
+        k = bisect.bisect_right(times, by_day[day][0])
+        if k == len(points):
+            continue
+        (a, va), (b, vb) = by_day[day], points[k]
+        m = dt.datetime.fromisoformat(day).replace(tzinfo=KST) + dt.timedelta(days=1)
+        if b - a <= dt.timedelta(hours=MIDNIGHT_HOURS) and a not in {g for g, _ in gaps} and not step(added or {}, a, b):
+            by_day[day] = (m, vb) if b == m else (m, round(va + (vb - va) * ((m - a) / (b - a))))
     rows = {}
     for r in seed_daily or []:
         if r.get("date") and (not first_ours or r["date"] < kday(first_ours)):
@@ -285,11 +316,11 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
     added = added or {}
 
     def same(base_t):
-        """base_t 의 합계와 견줄 지금 합계 — base_t 뒤에 손으로 더한 캐릭터를 빼고 같은 캐릭터끼리 비교한다."""
+        """base_t 의 합계와 견줄 지금 합계 — base_t 때 이미 있었는데 세지 못한 캐릭터를 빼고 비교한다(base_t 뒤에 나온 캐릭터는 증가로 센다)."""
         return latest_v - sum(chars_raw[c]["count"] for c in late(base_t))
 
     def late(base_t):
-        return [c for c, (f, _, in_hts) in added.items() if c in chars_raw and f > base_t and not (in_hts and first_seen_day and base_t < first_seen_day)]
+        return [c for c, (f, _, in_hts, start) in added.items() if c in chars_raw and f > base_t and not (start and start > base_t) and not (in_hts and first_seen_day and base_t < first_seen_day)]
 
     if points:
         t0, v0 = points[0]
@@ -302,7 +333,7 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
         if r and asof > r[0]:
             g["rate_recent"] = rnd((same(r[0]) - r[1]) / ((asof - r[0]).total_seconds() / 3600), 1)
             g["rate_recent_from"] = iso(r[0])
-        m = value_at(points, asof - dt.timedelta(days=30), 36)
+        m = base_at(points, asof - dt.timedelta(days=30))
         if m and m[1]:
             g["mom"], g["mom_pct"], g["mom_base_t"] = same(m[0]) - m[1], rnd((same(m[0]) / m[1] - 1) * 100, 1), iso(m[0])
             if late(m[0]):
@@ -329,7 +360,7 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
         lt.update({"first_char": iso(fc), "days_first_char": rnd(dfc, 1), "per_day_first_char": rnd(latest_v / dfc, 0)})
 
     ser = thin(points, now)
-    fresh = [x for x in added.values() if not x[2]]
+    fresh = [x for x in added.values() if not x[2] and not (x[3] and x[0] - x[3] < dt.timedelta(days=NEW_DAYS))]   # 나온 지 얼마 안 된 새 캐릭터는 안내하지 않는다
     out = {
         "service": svc, "meta": meta, "asof": iso(asof), "first_snapshot": iso(points[0][0]) if points else None,
         "latest": {"count": latest_v, "likes": likes, "views": views, "n_chars": len(chars), "n_hidden": len(hidden),
@@ -407,7 +438,10 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
     now = now or ts(latest.get("t")) or dt.datetime.now(KST)
     cols = series.get("cols") or SERVICES
     in_hts = (load(EXTRA_IDS, {}).get("counted_by_hts")) or {}
-    added_all = {svc: {c: (ts(f), v, c in (in_hts.get(svc) or [])) for c, (f, v) in rows.items()} for svc, rows in load(data_dir / "added.json", {}).items()}
+    added_all = {}      # {서비스: {id: (처음 센 시각, 그때 값, HTS 합계에 있던 것, 공개 시각)}}
+    for svc, rows in load(data_dir / "added.json", {}).items():
+        info = ((latest.get("svc") or {}).get(svc) or {}).get("chars") or {}
+        added_all[svc] = {c: (ts(f), v, c in (in_hts.get(svc) or []), ts((info.get(c) or {}).get("start_at") or (info.get(c) or {}).get("created_at"))) for c, (f, v) in rows.items()}
 
     built = {}
     for svc in SERVICES:

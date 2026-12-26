@@ -54,6 +54,7 @@ RECENT_HOURS = 30
 EVENTS_MAX = 300
 KEEP_RATIO = 0.8           # 누적 합계가 직전의 이 비율 밑으로 한 번에 떨어지면 집계 누락으로 본다(누적값은 줄지 않는다)
 LOOKUP_FAIL_MAX = 0.1      # 숨은 캐릭터 조회가 이 비율 넘게 실패하면 그 서비스는 이번 회차 실패로 둔다
+NEW_DAYS = 14              # 손으로 더한 캐릭터가 공개된 지 이 날수 안이면 '신규' 로 적는다(더 오래된 것은 그동안 못 보던 캐릭터)
 GONE_RECHECK_H = 24        # 404 로 사라진 캐릭터를 다시 확인하는 간격
 EXTRA_IDS = Path(__file__).resolve().parent / "toptoon_extra_ids.json"
 
@@ -282,6 +283,14 @@ def reject_drops(prev_latest: dict, snap: dict) -> None:
             del snap["svc"][svc]
 
 
+def is_new(c: dict, t: dt.datetime) -> bool:
+    try:
+        start = dt.datetime.fromisoformat(str(c.get("start_at") or c.get("created_at")).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return t - start < dt.timedelta(days=NEW_DAYS)
+
+
 def merge(data_dir: Path, snap: dict) -> dict:
     """스냅샷 하나를 저장 파일들에 합친다. 실패한 서비스는 직전 값을 그대로 두고 합계 칸을 비운다."""
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -302,7 +311,8 @@ def merge(data_dir: Path, snap: dict) -> dict:
             seen = {cid for d in (daily.get(svc) or {}).values() for cid in d["c"]}
             hidden = s.get("hidden", [])
             for cid in s["chars"]:
-                if cid not in before and cid not in seen and cid not in hidden and cid not in (extra.get(svc) or []):
+                by_hand = cid in (extra.get(svc) or [])
+                if cid not in before and cid not in seen and (is_new(s["chars"][cid], t) if by_hand else cid not in hidden):
                     events.insert(0, {"kind": "new", "svc": svc, "id": cid, "name": s["chars"][cid].get("name"), "ts": snap["t"]})
             for cid in extra.get(svc) or []:
                 if cid in s["chars"] and cid not in before and cid not in seen and cid not in added.get(svc, {}):

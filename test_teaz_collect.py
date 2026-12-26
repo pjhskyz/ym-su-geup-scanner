@@ -188,6 +188,17 @@ class ToptoonHiddenTest(unittest.TestCase):
         added = json.loads((self.d / "added.json").read_text())
         self.assertEqual(added, {"toptoon": {"500": [C.iso(self.T + dt.timedelta(hours=2)), 700]}})   # 처음 센 시각과 값만, 되살린 10개는 아니다
 
+    def test_newly_released_added_character_is_logged_as_new(self):
+        self.step(self.d, self.web(self.old), self.T)
+        (self.d / "extra.json").write_text(json.dumps({"toptoon": ["500", "600"]}))
+        web = self.web(self.old, [(500, 700), (600, 80)])
+        web.detail["600"]["startAt"] = "2026-12-22T03:00:00Z"                 # 이틀 전 공개. 500 은 3월에 나온 것
+        for k in (1, 2, 3):
+            self.step(self.d, web, self.T + dt.timedelta(minutes=30 * k))
+        ev = [(e["kind"], e["id"], e["ts"]) for e in json.loads((self.d / "events.json").read_text()) if e["svc"] == "toptoon"]
+        self.assertEqual(ev, [("new", "600", C.iso(self.T + dt.timedelta(minutes=30)))])
+        self.assertEqual(set(json.loads((self.d / "added.json").read_text())["toptoon"]), {"500", "600"})
+
     def test_gone_is_counted_out_and_not_asked_again_within_a_day(self):
         self.step(self.d, self.web(self.old), self.T)
         web = self.web(self.old[1:])                                         # 1번이 정말 삭제됨(404)

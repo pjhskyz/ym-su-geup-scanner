@@ -92,7 +92,7 @@
         root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈')}<div class="rs-panel">티즈 화면을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</div></div>`;
         return;
       }
-      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · 30분 스냅샷 (HTS 캐릭터챗 트래커 · 자체 수집)')}<div id="cc-tz"></div></div>`;
+      root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · 30분 스냅샷 (자체 수집 · HTS 보조)')}<div id="cc-tz"></div></div>`;
       window.TeazView.show(document.getElementById('cc-tz'), state.sub);
       return;
     }

@@ -1,9 +1,8 @@
 // 리서치 > 캐릭터채팅 대화수 > 티즈 · 탑툰챗 · 비교 · 수익·가치 (#charchat-teaz 등). charchat.js 의 하위 탭에서 그린다.
-// 자료: HTS-Web [8000] 캐릭터챗 트래커의 /api/teaz (myteaz.io · chat.toptoon.com 공개 API 30분 스냅샷, 모회사 주가·시총·컨센·DART).
-// Netlify 가 /hts/teaz 로 중계한다(_redirects, 승인된 회원만). 화면 구성과 수익 모델은 HTS-Web screens/teaz.js 와 같다.
-// 자체 수집본: GitHub Actions(charchat-collect)가 30분마다 공개 API 를 직접 받아 charchat-data 브랜치에 만드는 teaz/view.json(같은 모양)을
-// /ccdata/teaz/view.json 으로 읽는다. 자동 모드는 HTS 가 2시간 안쪽으로 새로우면 HTS(실시간 랭킹 등 더 많음), 아니면 더 새로운 쪽을 쓴다.
-// 다만 HTS 의 탑툰챗 KR 합계가 자체 수집보다 1% 넘게 작으면(캐릭터가 빠진 것) 탑툰챗만 자체 수집 값으로 바꿔 보여 준다.
+// 자료: GitHub Actions(charchat-collect)가 30분마다 공개 API(myteaz.io · chat.toptoon.com)를 직접 받아 charchat-data 브랜치에 만드는
+// teaz/view.json 을 /ccdata/teaz/view.json 으로 읽는다(자체 수집, 기본). HTS-Web [8000] 캐릭터챗 트래커의 /api/teaz 는 Netlify 가 /hts/teaz 로 중계한다.
+// HTS 는 자체 수집이 6시간 넘게 멈췄을 때의 비상용이고, 평소에는 HTS 에만 있는 실시간 랭킹·캐릭터별 30일 증가·탑툰챗 썸네일만 가져온다.
+// (컨센서스·DART 실적·수익 모델 가정은 수집기가 HTS 에서 받아 view.json 에 넣어 둔다.) 고르는 규칙은 teaz_logic.js 의 pickSource.
 // 지표 단위가 다르다 — 티즈 message_count(메시지) vs 탑툰 chatCount(채팅). 원값 비율을 같은 잣대로 쓰지 않는다.
 // 수익·가치 입력값은 이 브라우저에만 저장한다(localStorage, 막혀 있어도 기본값으로 동작). 프록시 모델이지 회사 공시가 아니다.
 (function () {
@@ -15,20 +14,23 @@
   const LS_SRC = 'tz_src';
   const LS = 'tz_in1';
   const GCOL = ['#5aa9ff', '#1fd1a3', '#ffb020', '#c084fc', '#22d3ee', '#facc15', '#818cf8', '#fb923c', '#94a3b8'];
+  const SVC_NAME = {teaz: '티즈', toptoon: '탑툰챗', toptoon_jp: '탑툰챗 일본', toptoon_na: '탑툰챗 북미', toptoon_tw: '탑툰챗 대만'};
   const SVC_LABEL = k => (k === 'toptoon' ? '탑툰챗' : '티즈');
   const TABSVC = {teaz: 'teaz', toptoon: 'toptoon'};
 
   let box = null, data = null, meta = null, error = '', loading = false, lastLoad = 0, inputs = null;
   const got = {hts: null, self: null}, fail = {hts: '', self: ''};
-  let used = '', filled = 0, short = 0;   // filled: 자체 수집 탑툰챗으로 바꿔 보이는 중(빠진 캐릭터 수) · short: HTS 를 직접 골라 모자란 값을 보는 중
+  let used = '', swapped = [], short = [];   // swapped: 캐릭터가 빠져 다른 쪽 자료로 바꿔 보이는 서비스 · short: 직접 고른 자료에서 캐릭터가 빠진 서비스
   const st = {tab: 'teaz', view: 'cum', src: 'auto'};
   try { const v = localStorage.getItem(LS_SRC); if (['auto', 'hts', 'self'].includes(v)) st.src = v; } catch (e) { /* 저장소 막힘 */ }
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const tnum = (v, d = 0) => (N(v) == null ? '—' : n(v, d));
   const dl = (v, d = 0, suf = '') => { const x = N(v); return x == null ? '<span class="tz-dl flat">—</span>' : `<span class="tz-dl ${cls(x)} num">${arw(x)}${n(Math.abs(x), d)}${suf}</span>`; };
-  const img = (src, alt, direct) => src
-    ? `<img class="tz-av" src="${direct || data && data.img_direct ? esc(src) : IMG + encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+  // 티즈 그림은 바로 열리고, 탑툰챗 그림은 다른 사이트에서 바로 열 수 없어 늘 HTS 중계로 받는다(HTS 가 꺼지면 그림만 빈다)
+  const direct = (src, s) => !/^https?:\/\/[^/]*toptoon\./.test(src) && !!(s && s.img_direct != null ? s.img_direct : data && data.img_direct);
+  const img = (src, alt, s) => src
+    ? `<img class="tz-av" src="${direct(src, s) ? esc(src) : IMG + encodeURIComponent(src)}" alt="" title="${esc(alt || '')}" onerror="this.style.visibility='hidden'" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : '<span class="tz-av tz-av0" aria-hidden="true"></span>';
   // 차트 viewBox 폭 = 실제 본문 폭(글자 크기가 화면 폭에 따라 커지거나 줄지 않게)
   function W(frac, min, max) {
@@ -223,7 +225,7 @@ ${iv.length > rows.length ? `<div class="tz-note">최근 ${n(rows.length)}구간
 <th class="nr">24h</th><th class="nr">MoM</th><th class="nr">좋아요</th><th class="nr">일평균</th><th class="nr">점유율</th>${tt ? '<th class="nr">조회→채팅</th>' : ''}</tr></thead>
 <tbody>${rows.map((c, i) => `<tr>
 <td class="nl num tz-rk">${i + 1}</td>
-<td class="nl"><div class="tz-who">${img(c.avatar, c.name, s.img_direct)}<div><b>${esc(c.name)}</b><div class="tz-sub">${esc(c.work || '—')} · ${esc(T.genre(c.genre))}</div></div></div></td>
+<td class="nl"><div class="tz-who">${img(c.avatar, c.name, s)}<div><b>${esc(c.name)}</b><div class="tz-sub">${esc(c.work || '—')} · ${esc(T.genre(c.genre))}</div></div></div></td>
 <td class="nr num"><b>${n(c.count)}</b></td>
 <td class="nr num">${c.d24 != null ? `<span class="${cls(c.d24)}">${sig(c.d24)}</span>` : (c.since_first != null ? `<span class="flat" title="24시간 기록이 쌓이기 전 — 첫 스냅샷 이후 증가">${sig(c.since_first)}*</span>` : '—')}</td>
 <td class="nr num">${c.mom != null ? `<span class="${cls(c.mom)}">${sig(c.mom)}</span>` : '<span class="flat" title="30일 기록이 쌓이는 중">—</span>'}</td>
@@ -273,7 +275,7 @@ ${Lt.conv != null ? `<div><span class="tz-kl">조회 → 채팅</span><div class
     const mx = Math.max(1, ...r.map(x => x.score || 0));
     return `<section class="tz-card"><h3>실시간 랭킹 <span class="tz-h3s">${esc(mdhm(s.ranking_ts))} · score = 사이트 실시간 점수</span></h3>
 <div class="tz-x"><table class="tz-t"><tbody>${r.map(x => { const c = by[x.character_id] || {}; return `<tr><td class="nl num tz-rk">${x.rank}</td>
-<td class="nl"><div class="tz-who">${img(c.avatar, x.name, s.img_direct)}<b>${esc(x.name || c.name)}</b></div></td>
+<td class="nl"><div class="tz-who">${img(c.avatar, x.name, s)}<b>${esc(x.name || c.name)}</b></div></td>
 <td class="nr"><span class="tz-hb"><i style="width:${((x.score || 0) / mx * 100).toFixed(0)}%"></i></span><span class="num">${n(x.score, 0)}</span></td>
 <td class="nr num">${c.count != null ? K(c.count) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
   }
@@ -376,7 +378,7 @@ ${stock(k, s, d)}`;
         : `<span class="flat">MoM D-${n(r.mom_days_left)} · 24h 대기</span>`);
     const row = (lab, fa, fb, note) => `<tr><td class="nl">${lab}${note ? `<div class="tz-sub">${note}</div>` : ''}</td><td class="nr">${fa}</td><td class="nr">${fb}</td></tr>`;
     const coA = ((d.market || {}).companies || {}).teaz, coB = ((d.market || {}).companies || {}).toptoon;
-    const topl = s => (s.top5 || []).map((c, i) => `<li>${img(c.avatar, c.name, s.img_direct)}<span class="num tz-rk">${i + 1}</span><span class="tz-tln"><b>${esc(c.name)}</b><span class="flat"> ${esc(c.work || '')}</span></span><span class="num">${K(c.count)}</span></li>`).join('');
+    const topl = s => (s.top5 || []).map((c, i) => `<li>${img(c.avatar, c.name, s)}<span class="num tz-rk">${i + 1}</span><span class="tz-tln"><b>${esc(c.name)}</b><span class="flat"> ${esc(c.work || '')}</span></span><span class="num">${K(c.count)}</span></li>`).join('');
     const lines = [];
     if (coA && coA.px) lines.push({px: coA.px, color: 'var(--tz-a)'});
     if (coB && coB.px) lines.push({px: coB.px, color: 'var(--tz-b)'});
@@ -483,14 +485,18 @@ ${field(k, 'paid_share', '유료 비중', inp.paid_share, src('paid_share'), '%'
     const view = st.tab === 'compare' ? compare(data) : st.tab === 'value' ? money(data) : service(TABSVC[st.tab] || 'teaz', data);
     const stale = T.staleHours(meta && meta.asof);
     const srcInfo = k => got[k] ? `${SRC[k].label} ${mdhm(got[k].asof)}` : `${SRC[k].label} ${fail[k] ? '응답 없음' : '—'}`;
-    const seg = ['auto', 'hts', 'self'].map(k => `<button type="button" class="${st.src === k ? 'on' : ''}" data-tz-src="${k}" title="${k === 'auto' ? 'HTS 가 2시간 안쪽으로 새로우면 HTS, 아니면 더 새로운 쪽 · HTS 탑툰챗에 캐릭터가 빠져 있으면 탑툰챗만 자체 수집' : esc(srcInfo(k))}">${k === 'auto' ? '자동' : SRC[k].label}</button>`).join('');
-    const tt = st.tab === 'teaz' ? '' : filled ? `HTS 탑툰챗 집계에 캐릭터 ${n(filled)}개가 빠져 탑툰챗은 자체 수집 값 표시` : short ? `HTS 탑툰챗 집계에 캐릭터 ${n(short)}개가 빠져 합계가 실제보다 작음 · '자동'을 고르면 자체 수집 값 표시` : '';
-    const why = st.src === 'auto' && used === 'self' ? (got.hts ? 'HTS 스냅샷이 오래돼 자체 수집본 표시' : 'HTS 응답 없음 · 자체 수집본 표시') : st.src !== 'auto' && used !== st.src ? `${SRC[st.src].label} 자료가 없어 ${SRC[used].label} 표시` : '';
+    const seg = ['auto', 'hts', 'self'].map(k => `<button type="button" class="${st.src === k ? 'on' : ''}" data-tz-src="${k}" title="${k === 'auto' ? '자체 수집이 기본 · 6시간 넘게 멈추면 HTS · 어느 한쪽에 캐릭터가 빠져 있으면 그 서비스만 온전한 쪽' : esc(srcInfo(k))}">${k === 'auto' ? '자동' : SRC[k].label}</button>`).join('');
+    const other = used === 'self' ? 'hts' : 'self';
+    const names = a => a.map(x => `${SVC_NAME[x.svc]}${x.missing ? ` ${n(x.missing)}개` : ''}`).join(' · ');
+    const tt = swapped.length ? `${SRC[used].label} 집계에 캐릭터가 빠져(${names(swapped)}) 그 서비스는 ${SRC[other].label} 값 표시`
+      : short.length ? `${SRC[used].label} 집계에 캐릭터가 빠져(${names(short)}) 합계가 실제보다 작음 · '자동'을 고르면 온전한 값 표시` : '';
+    const why = st.src === 'auto' && used === 'hts' ? (got.self ? '자체 수집이 6시간 넘게 멈춰 HTS 값 표시' : '자체 수집본 응답 없음 · HTS 값 표시')
+      : st.src !== 'auto' && used !== st.src ? `${SRC[st.src].label} 자료가 없어 ${SRC[used].label} 표시` : '';
     return `<div class="tz">
-<div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}${filled ? '(탑툰챗은 자체 수집)' : ''}</b> · ${esc(srcInfo('hts'))} · ${esc(srcInfo('self'))}</span></div>
+<div class="tz-srcbar"><span class="tz-kl">자료</span><span class="seg tz-seg">${seg}</span><span class="tz-sub">지금 <b>${esc(SRC[used] ? SRC[used].label : '')}</b> · ${esc(srcInfo('self'))} · ${esc(srcInfo('hts'))}</span></div>
 <div class="rs-basis"><span>스냅샷 ${esc(mdhm(meta && meta.asof))}</span><span>배치 ${esc(String(data.built || '').slice(0, 16).replace('T', ' '))}</span><span>모회사 ${esc((data.market_asof || '').slice(0, 16).replace('T', ' ') || '수집 전')}</span>${why ? `<span class="rs-warn">${esc(why)}</span>` : ''}${tt ? `<span class="rs-warn">${esc(tt)}</span>` : ''}${stale ? `<span class="rs-warn">${n(stale, 0)}시간째 새 스냅샷 없음 · 수집 확인 필요</span>` : ''}${error ? `<span class="rs-warn">새로 확인 실패(${esc(error)}) · 직전 자료 표시</span>` : ''}</div>
 ${view}
-<footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? (data.market_src === 'self' ? ' · 모회사 주가·시총·PER·PBR 은 네이버 일봉 자체 수집' + (data.market_asof ? `(${esc(mdhm(data.market_asof))})` : '') + ' · 수익 모델 가정·컨센서스·DART 실적은' : ' · 수익 모델 가정·모회사 시장 자료는') + ' HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹은 HTS 자료에만 있음' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
+<footer class="tz-foot">출처 ${esc(meta && meta.source)}${used === 'self' ? (data.market_src === 'self' ? ' · 모회사 주가·시총·PER·PBR 은 네이버 일봉 자체 수집' + (data.market_asof ? `(${esc(mdhm(data.market_asof))})` : '') + ' · 수익 모델 가정·컨센서스·DART 실적은' : ' · 수익 모델 가정·모회사 시장 자료는') + ' HTS-Web 이 마지막으로 열렸을 때 값' + (data.hts_static_asof ? `(${esc(mdhm(data.hts_static_asof))})` : '') + ' · 실시간 랭킹과 캐릭터별 30일 증가(자체 기록 30일 전까지)는 HTS' : ' · HTS-Web [8000] 캐릭터챗 트래커'} · 수치는 각 서비스가 공개 API 로 내보내는 누적 카운터 그대로(봇·테스트 대화 포함 가능)</footer></div>`;
   }
 
   function paint() {
@@ -513,6 +519,8 @@ ${view}
         const j = await res.json();
         if (!j || !j.ok || !j.data) throw new Error((j && j.error) || '자료 형식 오류');
         got[k] = j; fail[k] = '';
+        // 자체 수집이 먼저 오면 HTS 를 기다리지 않고 그린다. HTS 가 뒤이어 오면 랭킹 등을 채워 다시 그린다.
+        if (k === 'self' && st.src !== 'hts' && !got.hts && choose()) paint();
       } catch (e) {
         fail[k] = e.name === 'AbortError' ? '시간 초과' : (e.message || String(e));
       } finally { if (timer) clearTimeout(timer); }
@@ -523,21 +531,12 @@ ${view}
     paint();
   }
 
-  // 보여 줄 자료 고르기. 자동: HTS 가 새로우면(2시간 안) HTS, 아니면 둘 중 더 새로운 쪽.
+  // 보여 줄 자료 고르기 — 규칙은 teaz_logic.js 의 pickSource
   function choose() {
-    const t = k => (got[k] ? Date.parse(got[k].asof) || 0 : -1);
-    let k = st.src;
-    if (k === 'auto' || !got[k]) {
-      if (got.hts && !T.staleHours(got.hts.asof)) k = 'hts';
-      else if (got.hts || got.self) k = t('self') > t('hts') ? 'self' : 'hts';
-      else return false;
-    }
-    used = k;
-    data = got[k].data; filled = 0; short = 0;
-    const fix = k === 'hts' && got.self ? T.fillToptoon(got.hts.data, got.self.data) : null;
-    if (fix && st.src === 'hts') short = fix.missing || 1;
-    else if (fix) { data = fix.data; filled = fix.missing || 1; }
-    meta = {asof: got[k].asof, source: got[k].source};
+    const r = T.pickSource(got.hts, got.self, st.src);
+    if (!r) return false;
+    used = r.used; data = r.data; swapped = r.swapped; short = r.short;
+    meta = {asof: got[used].asof, source: got[used].source};
     if (!inputs) loadInputs(data.pricing);
     return true;
   }
