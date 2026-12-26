@@ -61,6 +61,30 @@
     "ymc9d9cad6": {
       "label": "YM리서치 라면 대시보드",
       "url": "https://github.com/pjhskyz/ymresearch/blob/c9d9cad69153fe1f510962d1805c3d68e3db225f/k-ramen-dashboard/index.html"
+    },
+    "korea-202612-d20": {
+      "label": "한국투자증권",
+      "url": "https://www.yeouidonews.com/go/1148424"
+    },
+    "korea-202612-d10": {
+      "label": "한국투자증권",
+      "url": "https://www.yeouidonews.com/go/1010340"
+    },
+    "korea-202611-d10": {
+      "label": "한국투자증권",
+      "url": "https://yeouidonews.com/go/600081"
+    },
+    "korea-202611-d20": {
+      "label": "한국투자증권",
+      "url": "https://www.yeouidonews.com/go/741993"
+    },
+    "quick": {
+      "label": "Quick Briefing",
+      "url": "https://hun-invest.com/data/trade"
+    },
+    "korea-202611-m": {
+      "label": "한국투자증권",
+      "url": "https://yeouidonews.com/go/878999"
     }
   },
   "entries": [
@@ -92,6 +116,12 @@
     {"hs":"1902301010","name":"라면","flow":"exp","month":"202609","span":"d20","amount":118905931,"weight":28088960.35,"source":"ym7cd9b0f8"},
     {"hs":"1902301010","name":"라면","flow":"exp","month":"202608","span":"m","amount":156627873,"weight":37312215.58,"source":"ym37943d4a"},
     {"hs":"1902301010","name":"라면","flow":"exp","month":"202609","span":"d10","amount":64672742,"weight":15237751.71,"source":"ym37943d4a"},
-    {"hs":"1902301010","name":"라면","flow":"exp","month":"202608","span":"d20","amount":103092185,"weight":24506121.76,"source":"ymc9d9cad6"}
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202608","span":"d20","amount":103092185,"weight":24506121.76,"source":"ymc9d9cad6"},
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202612","span":"d20","amount":845770000,"source":"korea-202612-d20","rounded":true},
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202612","span":"d10","amount":445920000,"source":"korea-202612-d10","rounded":true},
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"d10","amount":366120000,"source":"korea-202611-d10","rounded":true},
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"d20","amount":829370000,"source":"korea-202611-d20","rounded":true},
+    {"hs":"8504230000","name":"대형 액체유전체 변압기","flow":"exp","month":"202612","span":"d20","amount":144520000,"rounded":true,"source":"quick"},
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"m","amount":1169460000,"rounded":true,"source":"korea-202611-m"}
   ]
 }
