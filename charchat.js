@@ -1,17 +1,15 @@
-// 리서치 > 캐릭터채팅 대화수 (#charchat). 자료: charchat_data.json (build_charchat_data.py, 모아봄).
-// 하위 탭 티즈·탑툰챗·비교·수익·가치(#charchat-teaz 등)는 teaz.js(TeazView)가 HTS 캐릭터챗 트래커 자료로 그린다.
+// 리서치 > 캐릭터챗 대화수. 기본 화면은 티즈, 12개 플랫폼은 모아봄 기존 집계(#charchat-moabom).
 (function () {
   'use strict';
   const L = window.CharchatLogic;
   const FONT = {mono: "'IBM Plex Mono','IBM Plex Sans KR',monospace", sans: "'IBM Plex Sans KR',sans-serif"};
   const PALETTE = ['#1fd1a3', '#ffb020', '#ff6b6b', '#5aa9ff', '#c084fc', '#f472b6', '#a3e635', '#22d3ee', '#fb923c', '#94a3b8', '#e879f9', '#facc15'];
-  const state = {mode: 'daily', scale: 'log', hidden: new Set(), sub: 'moabom'};
-  const SUB_IDS = ['teaz', 'toptoon', 'compare', 'value'];
-  const subHash = sub => (sub === 'moabom' ? '#charchat' : '#charchat-' + sub);
-  function pickFromHash(h) {
-    const m = /^#charchat-([a-z]+)$/.exec(h || '');
-    if (m && SUB_IDS.includes(m[1])) state.sub = m[1];
-    else if (h === '#charchat') state.sub = 'moabom';
+  const state = {mode: 'daily', scale: 'log', hidden: new Set(), sub: 'teaz'};
+  const tabs = [...(window.TeazView?.TABS || [['teaz', '티즈']]), ['moabom', '12개 플랫폼', '모아봄']];
+  const subHash = sub => '#charchat-' + sub;
+  function pickFromHash(hash) {
+    const match = tabs.find(([id]) => subHash(id) === hash);
+    state.sub = match ? match[0] : 'teaz';
   }
   let root = null, data = null, error = '', loading = false, charts = [], lastLoad = 0;
 
@@ -21,7 +19,7 @@
   const color = id => { const i = (data ? data.platforms : []).findIndex(p => p.id === id); return PALETTE[i % PALETTE.length]; };
   function destroy() { charts.forEach(c => { try { c.destroy(); } catch (e) { /* 이미 해제됨 */ } }); charts = []; }
 
-  async function load(force) {
+  async function loadMoabom() {
     if (loading) return;
     loading = true;
     try {
@@ -31,7 +29,7 @@
     } catch (e) {
       error = e.message || String(e);
     } finally { loading = false; }
-    render();
+    if (state.sub === 'moabom' && root && root.style.display !== 'none') render();
   }
 
   function takeaway(rows) {
@@ -81,17 +79,19 @@
     </div>`).join('');
   }
 
-  // 제목 줄 + 하위 탭(모아봄 12개 플랫폼 · 티즈 · 탑툰챗 · 비교 · 수익·가치)
   function head(basis) {
-    const tabs = [['moabom', '12개 플랫폼', '모아봄']].concat((window.TeazView ? window.TeazView.TABS : []).map(t => [t[0], t[1], '']));
-    return `<div class="controls"><div class="title-block"><h1>캐릭터채팅 대화수</h1><span class="basis">${basis}</span></div><span class="spacer"></span><button class="btn" data-cc="reload">새로 확인</button></div>
-      <nav class="cc-subtabs" aria-label="캐릭터채팅 화면">${tabs.map(([id, label, tag]) => `<button type="button" data-cc-sub="${id}" class="${state.sub === id ? 'on' : ''}" aria-current="${state.sub === id ? 'page' : 'false'}">${esc(label)}${tag ? `<small>${tag}</small>` : ''}</button>`).join('')}</nav>`;
+    return `<div class="controls"><div class="title-block"><h1>캐릭터챗 대화수</h1><span class="basis">${basis}</span></div><span class="spacer"></span><button class="btn" data-cc="reload">새로 확인</button></div>
+      <nav class="cc-subtabs" aria-label="캐릭터챗 화면">${tabs.map(([id, label, tag]) => `<button type="button" data-cc-sub="${id}" class="${state.sub === id ? 'on' : ''}" aria-current="${state.sub === id ? 'page' : 'false'}">${esc(label)}${tag ? `<small>${tag}</small>` : ''}</button>`).join('')}</nav>`;
   }
 
   function render() {
     if (!root) return;
     destroy();
-    if (state.sub !== 'moabom' && window.TeazView) {
+    if (state.sub !== 'moabom') {
+      if (!window.TeazView) {
+        root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈')}<div class="rs-panel">티즈 화면을 불러오지 못했습니다. 페이지를 새로고침해 주세요.</div></div>`;
+        return;
+      }
       root.innerHTML = `<div class="rs-wrap cc-wrap">${head('티즈 · 탑툰챗 공개 캐릭터별 누적 대화 지표 · 30분 스냅샷 (HTS 캐릭터챗 트래커 · 자체 수집)')}<div id="cc-tz"></div></div>`;
       window.TeazView.show(document.getElementById('cc-tz'), state.sub);
       return;
@@ -172,6 +172,11 @@
     });
   }
 
+  function showSelected() {
+    render();
+    if (state.sub === 'moabom' && (!data || Date.now() - lastLoad > 10 * 60 * 1000)) loadMoabom();
+  }
+
   function bind() {
     root.addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -179,10 +184,9 @@
       if (b.dataset.ccSub) {
         state.sub = b.dataset.ccSub;
         history.replaceState(null, '', location.pathname + location.search + subHash(state.sub));
-        if (state.sub === 'moabom' && !data) return load();
-        return render();
+        return showSelected();
       }
-      if (b.dataset.cc === 'reload') return state.sub === 'moabom' ? load(true) : window.TeazView && window.TeazView.reload();
+      if (b.dataset.cc === 'reload') return state.sub === 'moabom' ? loadMoabom() : window.TeazView?.reload();
       if (b.dataset.ccMode) { state.mode = b.dataset.ccMode; return render(); }
       if (b.dataset.ccScale) { state.scale = b.dataset.ccScale; return render(); }
       if (b.dataset.ccChip) { const id = b.dataset.ccChip; state.hidden.has(id) ? state.hidden.delete(id) : state.hidden.add(id); return render(); }
@@ -193,19 +197,16 @@
   window.CharchatView = {
     mount: function () {
       if (!root) { root = document.getElementById('view-charchat'); if (!root) return; bind(); }
-      if (location.hash !== subHash(state.sub)) history.replaceState(null, '', location.pathname + location.search + subHash(state.sub));
-      if (state.sub === 'moabom' && (!data || Date.now() - lastLoad > 10 * 60 * 1000)) return load();
-      render();
+      pickFromHash(location.hash);
+      showSelected();
     },
-    // 주소(#charchat-teaz 등)로 하위 탭을 고른다. index.html 이 화면을 열기 전에 부른다.
-    pickFromHash: pickFromHash,
     unmount: destroy,
   };
-  // 캐릭터채팅 화면을 보고 있는 중에 주소만 바뀐 경우(뒤로 가기·링크) 하위 탭을 따라간다.
+  // 캐릭터챗 화면을 보고 있는 중에 주소만 바뀐 경우(뒤로 가기·링크) 하위 탭을 따라간다.
   window.addEventListener('hashchange', () => {
     if (!root || root.style.display === 'none' || !/^#charchat(-|$)/.test(location.hash)) return;
     const before = state.sub;
     pickFromHash(location.hash);
-    if (state.sub !== before) { if (state.sub === 'moabom' && !data) load(); else render(); }
+    if (state.sub !== before) showSelected();
   });
 })();

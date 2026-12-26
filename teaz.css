@@ -1,6 +1,6 @@
-/* 캐릭터채팅 대화수 > 티즈·탑툰챗·비교·수익가치 (teaz.js). index.html 색 변수와 research.css 의 rs-* 를 그대로 쓴다. */
-.cc-subtabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);margin:0 0 2px}
-.cc-subtabs button{background:none;border:none;border-bottom:2px solid transparent;color:var(--txt-dim);font-family:var(--sans);font-size:13px;padding:9px 14px 8px;cursor:pointer;margin-bottom:-1px}
+/* 캐릭터챗 대화수 > 티즈·탑툰챗·비교·수익가치 (teaz.js). index.html 색 변수와 research.css 의 rs-* 를 그대로 쓴다. */
+.cc-subtabs{display:flex;overflow-x:auto;gap:0;border-bottom:1px solid var(--line);margin:0 0 2px}
+.cc-subtabs button{flex:none;white-space:nowrap;background:none;border:none;border-bottom:2px solid transparent;color:var(--txt-dim);font-family:var(--sans);font-size:13px;padding:9px 14px 8px;cursor:pointer}
 .cc-subtabs button:hover{color:var(--txt)}
 .cc-subtabs button.on{color:var(--txt);font-weight:600;border-bottom-color:var(--accent)}
 .cc-subtabs small{font-size:10.5px;color:var(--txt-faint);font-weight:400;margin-left:5px}
@@ -167,3 +167,4 @@
 
 @media(max-width:1000px){.tz-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tz-g2,.tz-g2s{grid-template-columns:1fr}}
 @media(max-width:560px){.tz-kpis{grid-template-columns:1fr 1fr;gap:8px}.tz-kv{font-size:21px}.tz-res,.tz-facts{grid-template-columns:1fr}.cc-subtabs button{padding:8px 10px}.tz-br{grid-template-columns:minmax(90px,1fr) 1.2fr auto}}
+@media(max-width:440px){.cc-subtabs button{flex:1 0 auto;padding:10px 5px;font-size:12.5px}.cc-subtabs small{display:none}}

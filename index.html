@@ -382,7 +382,7 @@
     <button data-tab="r-consensus" data-group="research">컨센서스 누적 분석</button>
     <button data-tab="r-trade" data-group="research">수출입 분석</button>
     <button data-tab="r-ramen" data-group="research">K-라면 수출 대시보드</button>
-    <button data-tab="charchat" data-group="research">캐릭터채팅 대화수</button>
+    <button data-tab="charchat" data-group="research">캐릭터챗 대화수</button>
   </nav>
   <nav class="nav nav-end" aria-label="설정"><button data-tab="set" data-group="scanner" id="navSet">설정</button></nav>
 </aside>
@@ -1625,7 +1625,7 @@ const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdin
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
 HASH_TAB["#close"]="noon";
-["teaz","toptoon","compare","value"].forEach(k=>{HASH_TAB["#charchat-"+k]="charchat";});   // 캐릭터채팅 하위 탭(charchat.js 가 고른다)   // 한국장 브리핑 탭 안의 마감 판(판을 고르는 일은 brief.js 가 한다)
+["teaz","toptoon","compare","value","moabom"].forEach(k=>{HASH_TAB["#charchat-"+k]="charchat";});
 // 왼쪽 메뉴: 모든 메뉴를 항상 보여 준다(예전의 상단 묶음 전환은 없앴다).
 function setNavGroup(){}
 const NAV_BUTTONS=[...document.querySelectorAll("#nav button"),document.getElementById("navSet")];
@@ -1635,12 +1635,14 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   const parent=b.dataset.parent?document.querySelector('#nav button[data-tab="'+b.dataset.parent+'"]'):null;
   document.getElementById("pageTitle").textContent=(parent||b).textContent;document.body.classList.remove("side-open");closeModal();
   if(parent)parent.classList.add("active");
-  if(tab==="r-ramen"||b.dataset.tab==="r-ramen"||(parent||b).dataset.tab==="fund")window.scrollTo(0,0);
+  // 캐릭터챗 하위 탭 링크는 유지하고, 왼쪽 메뉴를 다시 누르면 기본 화면으로 돌아간다.
+  const chatLink=b.dataset.tab==="charchat"&&tab!=="charchat"&&HASH_TAB[location.hash]==="charchat";
+  if(tab==="r-ramen"||b.dataset.tab==="r-ramen"||(parent||b).dataset.tab==="fund"||b.dataset.tab==="charchat")window.scrollTo(0,0);
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
   ["view-home","view-su","view-etf","view-holdings","view-charchat","view-alert","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");
-  if(tab==="charchat"&&window.CharchatView&&HASH_TAB[location.hash]==="charchat")window.CharchatView.pickFromHash(location.hash);   // #charchat-teaz 등 하위 탭
-  if(TAB_HASH[tab])history.replaceState(null,"",location.pathname+location.search+TAB_HASH[tab]);
+  const nextHash=chatLink?location.hash:TAB_HASH[tab];
+  if(nextHash)history.replaceState(null,"",location.pathname+location.search+nextHash);
   else if(HASH_TAB[location.hash])history.replaceState(null,"",location.pathname+location.search);
   if(tab!=="global")gStop();
   if(!tab.startsWith("r-")&&window.ResearchDesk)window.ResearchDesk.unmount();
