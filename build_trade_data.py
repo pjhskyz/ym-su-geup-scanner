@@ -5,7 +5,7 @@
 - 품목별 수출입실적: 추적 품목의 월별 수출·수입(금액·중량). 매월 15일경 전월 실적이 올라온다.
 - 품목별 국가별 수출입실적: 추적 품목이 어느 나라로 나가고 어디서 들어오는지.
 - 국가별 수출입실적: 국가·지역별 전체 수출입.
-- 수출 주요품목별·주요국가별 10일 단위 잠정치: 1~10일, 1~20일, 월 전체 수출(11일·21일·익월 1일 공표).
+- 수출·수입 주요품목별·주요국가별 10일 단위 잠정치: 1~10일, 1~20일, 월 전체(11일·21일·익월 1일 공표).
 인증키는 환경변수 DATA_GO_KR_KEY로 받는다. 키가 없으면 아무 파일도 만들지 않고 정상 종료한다.
 품목·구역 하나가 실패해도 나머지는 계속 받고, 실패한 부분은 직전 보관값을 유지한다(값을 지어내지 않음).
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import http.client
+import urllib.error
 import json
 import os
 import re
@@ -33,6 +34,15 @@ NATION_URL = "https://apis.data.go.kr/1220000/nationtrade/getNationtradeList"
 PRELIM_URLS = {
     "item": "https://apis.data.go.kr/1220000/prlstMmUtPrviExpAcrs/getPrlstMmUtPrviExpAcrs",
     "country": "https://apis.data.go.kr/1220000/cntyMmUtPrviExpAcrs/getCntyMmUtPrviExpAcrs",
+}
+IMPORT_URLS = {
+    "item": "https://apis.data.go.kr/1220000/prlstMmUtPrviImpAcrs/getPrlstMmUtPrviImpAcrs",
+    "country": "https://apis.data.go.kr/1220000/cntyMmUtPrviImpAcrs/getCntyMmUtPrviImpAcrs",
+}
+# 공공데이터포털 15157901, 15157909. 수출과 수입의 열 순서가 다르다.
+IMPORT_NAMES = {
+    "item": ["전체", "반도체", "원유", "기계류", "가스", "반도체 제조용장비", "정밀기기", "석유제품", "무선통신기기", "승용차", "석탄"],
+    "country": ["전체", "중국", "미국", "유럽연합", "일본", "베트남", "호주", "대만", "사우디아라비아", "러시아연방", "말레이시아"],
 }
 # 잠정치 응답의 금액 칸(itemUsdAmt00, 01, …) 순서. 관세청 명세의 제공 범위 순서와 같다.
 PRELIM_NAMES = {
@@ -173,6 +183,10 @@ def request(url: str, params: dict, parse, timeout: int, retries: int = 3):
         try:
             with urllib.request.urlopen(f"{url}?{query}", timeout=timeout) as response:
                 return parse(response.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 403):
+                raise ValueError(f"HTTP {error.code} · API 활용신청 확인") from None
+            last_error = error
         except (OSError, http.client.HTTPException, ET.ParseError) as error:
             last_error = error
     raise ValueError(f"요청 실패: {last_error}")
@@ -305,26 +319,55 @@ def prelim_latest(rows: list, months: list) -> dict | None:
     return None
 
 
-def build_prelim(previous: dict | None, key: str, now: dt.datetime, rows_of) -> tuple:
-    """주요 품목·주요 국가 수출 잠정치 구역과 오류 목록. 달력상 이번 달까지 본다."""
+def build_prelim(previous: dict | None, key: str, now: dt.datetime, rows_of, flow="exp") -> tuple:
+    """수출과 수입의 잠정치는 월별 확정치와 별도 보관한다."""
+    urls, names, prefix = ((PRELIM_URLS, PRELIM_NAMES, "prelim_") if flow == "exp"
+                           else (IMPORT_URLS, IMPORT_NAMES, "prelim_import_"))
     end = f"{now.year:04d}{now.month:02d}"
     months = month_range(month_add(end, -(HISTORY_MONTHS - 1)), end)
     before_months = (previous or {}).get("months") or []
     section, errors = {"months": months}, []
-    for kind, url in PRELIM_URLS.items():
+    for kind, url in urls.items():
         before = (previous or {}).get(kind)
         has_history = any(v is not None for row in before or [] for span in PRELIM_SPANS for v in row.get(span) or [])
         fresh = {}
         try:
             for chunk_start, chunk_end in chunks(month_add(end, -(PRELIM_REFRESH_MONTHS - 1)) if has_history else months[0], end):
-                fresh.update(parse_prelim(rows_of("prelim_" + kind, url, {"strtYymm": chunk_start, "endYymm": chunk_end})))
+                fresh.update(parse_prelim(rows_of(prefix + kind, url, {"strtYymm": chunk_start, "endYymm": chunk_end})))
+            if not fresh:
+                raise ValueError("잠정치 응답에 집계값이 없습니다")
         except ValueError as error:
-            errors.append({"section": "prelim_" + kind, "error": str(error)})
-        section[kind] = merge_prelim(before, before_months, fresh, months, PRELIM_NAMES[kind])
-    failed = len(errors) == len(PRELIM_URLS)   # 둘 다 못 받았으면 수집 시각을 앞당겨 적지 않는다
+            errors.append({"section": prefix + kind, "error": str(error)})
+        section[kind] = merge_prelim(before, before_months, fresh, months, names[kind])
+    failed = len(errors) == len(urls)
     section["fetched_at"] = (previous or {}).get("fetched_at") if failed else now.astimezone(KST).isoformat(timespec="seconds")
-    section["latest"] = prelim_latest(section["item"], months) or prelim_latest(section["country"], months)
+    latest = [prelim_latest(section[kind], months) for kind in urls]
+    section["latest"] = max(filter(None, latest), default=None,
+                            key=lambda r: (r["month"], PRELIM_SPANS.index(r["span"])))
     return section, errors
+
+
+def expected_prelim(now: dt.datetime) -> dict:
+    """공표 예정 구간. 도착한 실적을 대신하지 않고 예비 회차 재확인에만 쓴다."""
+    local = now.astimezone(KST)
+    month = local.strftime("%Y%m")
+    if local.day <= 10:
+        return {"month": month_add(month, -1), "span": "m"}
+    return {"month": month, "span": "d10" if local.day <= 20 else "d20"}
+
+
+def needs_release(doc: dict, now: dt.datetime) -> bool:
+    """아침 수집은 성공했어도 새 구간이 빠졌으면 공표일 오후에 다시 조회한다."""
+    local = now.astimezone(KST)
+    if local.day not in (1, 2, 3, 11, 12, 13, 21, 22, 23) or local.hour < 9:
+        return False
+    for name in ("prelim", "prelim_import"):
+        part = doc.get(name) or {}
+        for kind in ("item", "country"):
+            rows = part.get(kind) or []
+            if rows and prelim_latest(rows, part.get("months") or []) != expected_prelim(local):
+                return True
+    return False
 
 
 # ---- 국가별 확정치 ----
@@ -455,6 +498,7 @@ def status_doc(result: dict, now: dt.datetime, fields: dict | None = None) -> di
     fields는 이번에 받은 응답의 항목명(값 없음)으로, 명세와 실제 응답이 다를 때 확인하는 데 쓴다.
     """
     prelim, nations = result.get("prelim") or {}, result.get("nations") or {}
+    imports = result.get("prelim_import") or {}
     with_countries = [item for item in result["items"] if item.get("countries")]
     return {
         "attempted_at": now.astimezone(KST).isoformat(timespec="seconds"),
@@ -465,6 +509,7 @@ def status_doc(result: dict, now: dt.datetime, fields: dict | None = None) -> di
         "errors": result["errors"][:5],
         "sections": {
             "prelim": {"latest": prelim.get("latest"), "fetched_at": prelim.get("fetched_at")},
+            "prelim_import": {"latest": imports.get("latest"), "fetched_at": imports.get("fetched_at")},
             "nations": {"latest_month": nations.get("latest_month"), "countries": nations.get("countries"), "fetched_at": nations.get("fetched_at")},
             "item_countries": {"items": len(with_countries), "latest_month": max((item["countries"]["latest_month"] for item in with_countries), default=None)},
         },
@@ -499,6 +544,7 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
     # 요청 수가 적고 공표 시점이 중요한 구역(잠정치 → 국가별)을 먼저 받는다. 뒤에 두면 품목 수집이 느린 날 시간이 모자라 빠진다.
     later_errors = []
     for name, builder in (("prelim", lambda before: build_prelim(before, key, now, rows_of)),
+                          ("prelim_import", lambda before: build_prelim(before, key, now, rows_of, "imp")),
                           ("nations", lambda before: build_nations(before, key, end, now, rows_of))):
         before = (previous or {}).get(name)
         try:
@@ -551,6 +597,7 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         "items": out_items,
         "nations": sections["nations"],
         "prelim": sections["prelim"],
+        "prelim_import": sections["prelim_import"],
     }
 
 
@@ -578,7 +625,8 @@ def main(argv=None) -> int:
     previous = json.loads(output.read_text(encoding="utf-8")) if output.exists() else None
     now = dt.datetime.now(KST)
     elapsed = age(previous, now)
-    if elapsed < dt.timedelta(hours=args.skip_if_fresh) and not previous.get("errors") and not previous.get("section_errors"):
+    if (previous and elapsed < dt.timedelta(hours=args.skip_if_fresh) and not previous.get("errors")
+            and not previous.get("section_errors") and not needs_release(previous, now)):
         print(f"{previous['generated_at']}에 빠짐없이 받은 자료가 있어 건너뜁니다.", file=sys.stderr)
         return 0
     if not reachable():

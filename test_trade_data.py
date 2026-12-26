@@ -170,7 +170,7 @@ class TradeDataTest(unittest.TestCase):
             doc = json.loads(text)
             self.assertEqual((doc["ok"], doc["failed"], doc["latest_month"]), (False, 1, None))
             self.assertIn("***", doc["errors"][0]["error"])
-            self.assertEqual(doc["section_failed"], 3, "국가별 1 + 잠정치 2. 월별 실적이 실패한 품목은 국가 분해를 시도하지 않는다")
+            self.assertEqual(doc["section_failed"], 5, "국가별 1 + 수출·수입 잠정치 각 2. 월별 실적이 실패한 품목은 국가 분해를 시도하지 않는다")
             self.assertTrue(all("***" in e["error"] for e in doc["section_errors"]))
 
             def working(k, hs, start, end):
@@ -403,6 +403,32 @@ class TradeDataTest(unittest.TestCase):
         wide = T.merge_prelim(None, [], {"202611": {"d10": [1, 2, 3]}}, months, ["전체"])
         self.assertEqual([row["name"] for row in wide], ["전체", "항목 01", "항목 02"], "명세보다 칸이 많으면 버리지 않고 번호로 남긴다")
 
+    def test_import_columns_fallback_and_release_calendar(self):
+        now = dt.datetime(2026, 12, 21, 13, 40, tzinfo=T.KST)
+        calls = []
+        def source(section, url, params):
+            calls.append((section, url))
+            return [prelim_row("202612", "01~10", 12)]
+        before, errors = T.build_prelim(None, "k", now, source, "imp")
+        self.assertFalse(errors)
+        self.assertEqual(set(calls), {("prelim_import_" + k, url) for k, url in T.IMPORT_URLS.items()})
+        self.assertEqual(before["item"][5]["name"], "반도체 제조용장비")
+        self.assertEqual(before["country"][4]["name"], "일본")
+        self.assertEqual(before["item"][2]["d10"][-1], 14000)
+        self.assertTrue(T.needs_release({"prelim_import": before}, now))
+        def late(section, url, params):
+            if url == T.IMPORT_URLS["item"]:
+                raise ValueError("HTTP 403")
+            return [prelim_row("202612", "01~20", 21)]
+        after, errors = T.build_prelim(before, "k", now, late, "imp")
+        self.assertEqual(errors[0]["section"], "prelim_import_item")
+        self.assertEqual(after["latest"], {"month": "202612", "span": "d20"})
+        self.assertEqual(after["item"][2]["d10"][-1], 14000)
+        self.assertIsNone(after["item"][2]["d20"][-1])
+        self.assertTrue(T.needs_release({"prelim_import": after}, now))
+        self.assertFalse(T.needs_release({"prelim_import": before}, now.replace(day=11)))
+        self.assertEqual(T.expected_prelim(now.replace(year=2027, month=1, day=1)), {"month": "202612", "span": "m"})
+
     def test_build_prelim_backfills_then_refreshes_recent_months(self):
         calls = []
         now = dt.datetime(2026, 11, 23, 23, 20, tzinfo=T.KST)
@@ -475,7 +501,7 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual([r["code"] for r in c["imp"]], ["JP", "CN", "US"])
         self.assertEqual((c["total"]["exp"][-1], c["total"]["imp"][0]), (100, 55))
         self.assertEqual(sum(1 for url, _ in calls if url == T.ITEM_COUNTRY_URL), 10, "품목마다 24개월을 1년 단위 두 번")
-        self.assertEqual(sorted(fields), ["item_countries", "nations", "prelim_country", "prelim_item"])
+        self.assertEqual(sorted(fields), ["item_countries", "nations", "prelim_country", "prelim_import_country", "prelim_import_item", "prelim_item"])
         self.assertIn("hsCd", fields["item_countries"])
         calls.clear()
         second = T.build(items, first, "k", now + dt.timedelta(days=2), fetcher, rows_fetcher=fake_rows(calls))
@@ -498,7 +524,7 @@ class TradeDataTest(unittest.TestCase):
             raise KeyError("뜻밖의 응답")
 
         crashed = T.build(items[:1], third, "k", dt.datetime(2027, 1, 16, tzinfo=T.KST), fetcher, rows_fetcher=crashing)
-        self.assertEqual([e["section"] for e in crashed["section_errors"]], ["item_countries", "nations", "prelim"])
+        self.assertEqual([e["section"] for e in crashed["section_errors"]], ["item_countries", "nations", "prelim_import", "prelim"])
         self.assertTrue(all(e["error"].startswith("KeyError") for e in crashed["section_errors"]))
         self.assertEqual((crashed["latest_month"], crashed["nations"], crashed["prelim"]), ("202612", third["nations"], third["prelim"]), "새 구역이 터져도 품목 월별 실적은 발행하고 직전 값을 유지한다")
         self.assertEqual(T.status_doc(T.build(items[:1], None, "k", now, fetcher, rows_fetcher=crashing), now)["sections"]["prelim"], {"latest": None, "fetched_at": None})
