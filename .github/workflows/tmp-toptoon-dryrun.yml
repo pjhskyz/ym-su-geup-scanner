@@ -1,0 +1,24 @@
+name: tmp-toptoon-dryrun
+# 시험용 — 병합 전에 지운다. 실제 API 로 받아 보기만 하고 아무 데도 올리지 않는다.
+on:
+  push:
+    branches: [fix/toptoon-hidden-chars]
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: charchat-data, path: data}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m unittest test_teaz_collect test_teaz_build test_teaz_market
+      - run: |
+          for i in 1 2; do
+            python -u charchat_pipeline/teaz_collect.py --data data/teaz
+            python -u charchat_pipeline/teaz_build.py --data data/teaz
+          done
+      - run: tar cz -C data/teaz view.json latest.json series.json daily.json events.json added.json recent.json | base64 -w 3000 | sed 's/^/B64:/'
