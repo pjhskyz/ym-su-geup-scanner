@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="etf.css">
 <link rel="stylesheet" href="holdings.css">
 <link rel="stylesheet" href="research.css">
+<link rel="stylesheet" href="ramen/dashboard.css">
 <link rel="stylesheet" href="charchat.css">
 <link rel="stylesheet" href="teaz.css">
 <link rel="stylesheet" href="alert.css">
@@ -378,6 +379,7 @@
     <button data-tab="holdings" data-group="research">자산운용사 ETF 비중</button>
     <button data-tab="r-consensus" data-group="research">컨센서스 누적 분석</button>
     <button data-tab="r-trade" data-group="research">수출입 분석</button>
+    <button data-tab="r-ramen" data-group="research">K-라면 수출 대시보드</button>
     <button data-tab="charchat" data-group="research">캐릭터채팅 대화수</button>
   </nav>
   <nav class="nav nav-end" aria-label="설정"><button data-tab="set" data-group="scanner" id="navSet">설정</button></nav>
@@ -1596,7 +1598,7 @@ function gWsStop(){
 
 // tabs
 // 탭 ↔ 주소 해시. 투자 리서치 화면과 ETF 화면은 주소로 바로 열 수 있다.
-const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade",charchat:"#charchat",alert:"#alert",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
+const TAB_HASH={brief:"#brief",noon:"#noon",reports:"#reports",etf:"#etf",holdings:"#holdings","r-overview":"#overview","r-heatmap":"#heatmap","r-breadth":"#breadth","r-consensus":"#consensus","r-trade":"#trade","r-ramen":"#ramen",charchat:"#charchat",alert:"#alert",su:"#scanner",fav:"#fav",disp:"#disparity",adr:"#adr",fund:"#fund",global:"#global",stock:"#stock"};
 const HASH_TAB=Object.fromEntries(Object.entries(TAB_HASH).map(([t,h])=>[h,t]));
 HASH_TAB["#etf-holdings"]="holdings";
 HASH_TAB["#close"]="noon";
@@ -1610,6 +1612,7 @@ NAV_BUTTONS.forEach(b=>b.onclick=()=>{
   const parent=b.dataset.parent?document.querySelector('#nav button[data-tab="'+b.dataset.parent+'"]'):null;
   document.getElementById("pageTitle").textContent=(parent||b).textContent;document.body.classList.remove("side-open");closeModal();
   if(parent)parent.classList.add("active");
+  if(tab==="r-ramen"||b.dataset.tab==="r-ramen")window.scrollTo(0,0);
   b.classList.add("active");tab=b.dataset.tab;setNavGroup(b.dataset.group);
   const V=id=>document.getElementById(id);
   ["view-home","view-su","view-etf","view-holdings","view-charchat","view-alert","view-research","view-brief","view-noon","view-reports","view-ph","view-disp","view-adr","view-fund","view-global","view-stock"].forEach(id=>V(id).style.display="none");

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.ResearchLogic, P = window.TradePrelimLogic, TP = window.TradePrelim;   // P·TP: 품목별 10일 잠정치
-  const TITLES = {overview: '시장 종합 현황', heatmap: '시장 히트맵', breadth: '시장 수급 변화', consensus: '컨센서스 누적 분석', trade: '수출입 분석'};
+  const TITLES = {overview: '시장 종합 현황', heatmap: '시장 히트맵', breadth: '시장 수급 변화', consensus: '컨센서스 누적 분석', trade: '수출입 분석', ramen: 'K-라면 수출 대시보드'};
   const FILES = {research: 'research_data.json', market: 'market_data.json', disparity: 'disparity_data.json', etf: 'etf_data.json', trade: 'trade_data.json', consensus: 'consensus_data.json'};
   const STALE_MS = 5 * 60 * 1000, QUOTE_MS = 15 * 60 * 1000;
   const COLORS = {kospi: '#ffb020', kosdaq: '#1fd1a3', up: '#ff4d4d', down: '#3d8bff', dim: '#8c9bad', violet: '#b08cff'};
@@ -551,7 +551,51 @@
     paintPrelim(trade);
     if (state.trade.view === 'nation') paintNations(trade); else paintItems(trade);
   }
+  // 양쪽 경로에서 동일한 라면 대시보드를 사용한다. 수출입 화면은 하단에 가까워질 때만 차트를 만든다.
+  const ramenSlot = dedicated => `<section id="rsRamen" class="rm-desk${dedicated?'':' rm-embedded'}" aria-label="K-라면 수출 대시보드">
+    <p class="rs-note" role="status">K-라면 수출 대시보드를 불러오는 중입니다.</p></section>`;
+  let stopRamen = null, jumpRamen = null;
+  function clearRamen() {
+    stopRamen?.();
+    stopRamen = jumpRamen = null;
+  }
+  function prepareRamen(token,trade,ready,dedicated=false) {
+    clearRamen();
+    const host = document.getElementById('rsRamen');
+    if (!host) return;
+    let observer, dispose, pending, cancelled = false;
+    const active = () => !cancelled && token === renderToken && host.isConnected;
+    stopRamen = () => { cancelled = true; observer?.disconnect(); dispose?.(); };
+    const show = () => pending ??= mountDashboard();
+    jumpRamen = async () => {
+      await show();
+      if (active()) host.scrollIntoView({block:'start'});
+    };
+    async function mountDashboard() {
+      if (!active()) return;
+      observer?.disconnect();
+      try {
+        const [module,data] = await Promise.all([import('./ramen/dashboard.mjs'),trade,ready]);
+        if (!active()) return;
+        const warning = [cache.trade?.error || !data ? '최신 월 확정치 확인 지연' : '', TP?.error || (!TP ? '잠정치 확인 지연' : '')].filter(Boolean).join(' · ');
+        dispose = module.mountRamen(host,data,TP?.data,{standalone:dedicated,warning});
+      } catch (error) {
+        if (!active()) return;
+        host.innerHTML = '<p class="rs-note">라면 대시보드를 불러오지 못했습니다. <button class="btn" data-rs="reload">다시 확인</button> <a class="rs-link" target="_blank" rel="noopener noreferrer" href="https://www.yminvestment.kr/k-ramen-dashboard/">기존 사이트 ↗</a></p>';
+      }
+    }
+    if (dedicated || !window.IntersectionObserver) return show();
+    observer = new IntersectionObserver(entries => { if (entries.some(e=>e.isIntersecting)) show(); }, {rootMargin:'400px 0px'});
+    observer.observe(host);
+  }
+  function renderRamen(force) {
+    const token = ++renderToken;
+    root.innerHTML = '<div class="rs-wrap">' + ramenSlot(true) + '</div>';
+    return prepareRamen(token, load('trade',force), TP?.load(force), true);
+  }
+
   async function renderTrade(force) {
+    clearRamen();
     const token = ++renderToken, trade = await load('trade', force);
     if (token !== renderToken) return;
     if (!trade || !(trade.items || []).length) return renderPending('trade');
@@ -560,19 +604,25 @@
     const body = t.view === 'nation'
       ? panel('국가·지역별 수출입', nations ? `전체와 지역 합산, 최근 12개월 수출입 합계 상위 ${(nations.rows || []).filter(r => r.kind === 'country').length}개국 · 헤더를 누르면 정렬 · 행을 누르면 아래에 추이 표시` : '', '<div id="rsNationTable"></div>', flow + `<input class="search" id="rsNationSearch" placeholder="국가명·코드 검색" value="${esc(t.nation.query)}">`) + '<section class="rs-panel" id="rsNationDetail"></section>'
       : `<div class="rs-split${t.wide ? ' wide' : ''}">` + panel('품목', t.wide ? '헤더를 누르면 정렬 · 행을 누르면 아래에 추이와 국가별 실적 표시' : '헤더를 누르면 정렬 · 품목을 누르면 오른쪽에 추이와 국가별 실적 표시', '<div id="rsTradeTable"></div>', flow + `<input class="search" id="rsTradeSearch" placeholder="품목·HS·관련 종목 검색" value="${esc(t.query)}"><button class="btn" data-rs="prelim-only" id="rsWithReleases">잠정치 있는 품목</button><button class="btn" data-rs-wide="1">${t.wide ? '목록으로 보기' : '전체 열 보기'}</button>`) + '<section class="rs-panel" id="rsTradeDetail"></section></div>';
-    root.innerHTML = header(`<span class="basis">확정 ${L.formatMonth(trade.latest_month)} · 통관 기준</span>` + seg('tradeView', t.view, [['item', '품목별'], ['nation', '국가·지역']]) + '<span class="basis" id="rsPrelimChip" hidden></span><button class="btn" id="rsPrelimUpload" data-rs="prelim-upload" hidden>TRASS 잠정치 올리기</button>') + `<div class="rs-wrap">
+    root.innerHTML = header(`<span class="basis">확정 ${L.formatMonth(trade.latest_month)} · 통관 기준</span>` + seg('tradeView', t.view, [['item', '품목별'], ['nation', '국가·지역']]) + '<button class="btn" type="button" data-rs="ramen-jump">라면 대시보드 ↓</button><span class="basis" id="rsPrelimChip" hidden></span><button class="btn" id="rsPrelimUpload" data-rs="prelim-upload" hidden>TRASS 잠정치 올리기</button>') + `<div class="rs-wrap">
       ${statusLine([`수집 ${esc(String(trade.generated_at || '').slice(0, 16).replace('T', ' '))}`, `품목 ${trade.items.length}개`, nations ? `국가별 확정 ${L.formatMonth(nations.latest_month)}` : '', failed ? `<span class="rs-warn">이번 수집 실패 ${failed}개 품목 · 직전 값 유지</span>` : '', sectionFailed ? `<span class="rs-warn">국가별·잠정치 수집 실패 ${sectionFailed}건 · 직전 값 유지</span>` : ''])}
       <section class="rs-panel" id="rsTrassPanel" hidden></section>
       <section class="rs-panel" id="rsPrelim"></section>
       ${body}
-      <p class="rs-foot">${esc(trade.source && trade.source.provider)} · ${esc(trade.source && trade.source.basis)}. 국가별 실적은 관세청 국가별·품목별 국가별 수출입실적이며, 유럽연합·아세안은 회원국 실적을 더한 값입니다. YoY는 전년 동월, MoM은 전월 대비이며 조업일수를 보정하지 않았습니다. 잠정치는 11일·21일·익월 1일 전후 공표되며 전년·전월 같은 구간과 비교합니다. 월 확정치는 통상 익월 15일 공표됩니다. 잠정치는 12개월 누적, 월별 그래프, 국가별 확정 실적에 포함하지 않습니다. ‘약’은 반올림 자료, ‘—’는 미확인 또는 비교 불가입니다. 관련 종목은 YM이 지정한 목록으로 해당 품목의 매출 비중을 뜻하지 않습니다. 통계적 관찰 자료이며 매수·매도 권유가 아닙니다.</p></div>`;
+      <p class="rs-foot">${esc(trade.source && trade.source.provider)} · ${esc(trade.source && trade.source.basis)}. 국가별 실적은 관세청 국가별·품목별 국가별 수출입실적이며, 유럽연합·아세안은 회원국 실적을 더한 값입니다. YoY는 전년 동월, MoM은 전월 대비이며 조업일수를 보정하지 않았습니다. 잠정치는 11일·21일·익월 1일 전후 공표되며 전년·전월 같은 구간과 비교합니다. 월 확정치는 통상 익월 15일 공표됩니다. 잠정치는 12개월 누적, 월별 그래프, 국가별 확정 실적에 포함하지 않습니다. ‘약’은 반올림 자료, ‘—’는 미확인 또는 비교 불가입니다. 관련 종목은 YM이 지정한 목록으로 해당 품목의 매출 비중을 뜻하지 않습니다. 통계적 관찰 자료이며 매수·매도 권유가 아닙니다.</p>
+      ${ramenSlot(false)}</div>`;
     paintTrade();
-    if (!P || !TP) return;
-    TP.mount(document.getElementById('rsTrassPanel'), trade, () => { if (view === 'trade') { paintPrelimStatus(trade); paintTrade(); } });
+    if (!P || !TP) return prepareRamen(token,trade);
+    TP.mount(document.getElementById('rsTrassPanel'), trade, () => {
+      if (view !== 'trade' || token !== renderToken) return;
+      paintPrelimStatus(trade); paintTrade(); prepareRamen(token,trade);
+    });
     paintPrelimStatus(trade);
     // 품목별 자료는 공개 통계와 서버 함수에서 별도로 오므로, 화면을 먼저 그리고 도착하면 다시 칠한다.
     const seen = TP.data, failed_ = TP.error;
-    TP.load(force).then(() => { if (token === renderToken && (TP.data !== seen || TP.error !== failed_)) { TP.repaint(); paintPrelimStatus(trade); paintTrade(); } });
+    const ready = TP.load(force);
+    prepareRamen(token,trade,ready);
+    ready.then(() => { if (token === renderToken && (TP.data !== seen || TP.error !== failed_)) { TP.repaint(); paintPrelimStatus(trade); paintTrade(); } });
   }
   function paintPrelimStatus(trade) {
     const chip = document.getElementById('rsPrelimChip'), button = document.getElementById('rsPrelimUpload');
@@ -663,12 +713,14 @@
   // ---- 이벤트 ----
   function render(force) {
     if (!root) return;
+    clearRamen();
     destroyCharts();
     if (!L) { root.innerHTML = missing('research_logic.js를 불러오지 못했습니다.'); return; }
     if (view === 'overview') return renderOverview(force);
     if (view === 'heatmap') return renderHeatmap(force);
     if (view === 'breadth') return renderBreadth(force);
     if (view === 'trade') return renderTrade(force);
+    if (view === 'ramen') return renderRamen(force);
     if (view === 'consensus') return renderConsensus(force);
     return renderPending(view);
   }
@@ -691,6 +743,7 @@
       return t.dataset.rsTsort ? paintTrade() : paintCons();
     }
     if (t.dataset.rs === 'reload') return render(true);
+    if (t.dataset.rs === 'ramen-jump') return jumpRamen?.();
     if (t.dataset.rs === 'prelim-only') { state.trade.releasesOnly = !state.trade.releasesOnly; return paintTrade(); }
     if (t.dataset.rs === 'prelim-more') { state.trade.prelim.open = !state.trade.prelim.open; return paintTrade(); }
     if (t.dataset.rs === 'prelim-upload') return TP && TP.toggle();
@@ -733,7 +786,7 @@
       if (view === 'overview') quoteTimer = setInterval(() => { if (!document.hidden && root.offsetParent) loadQuotes(false); }, QUOTE_MS);
       return render(false);
     },
-    unmount() { clearInterval(quoteTimer); quoteTimer = null; destroyCharts(); ++renderToken; },
+    unmount() { clearRamen(); clearInterval(quoteTimer); quoteTimer = null; destroyCharts(); ++renderToken; },
     views: Object.keys(TITLES),
   };
 })();
