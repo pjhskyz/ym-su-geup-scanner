@@ -1,0 +1,1316 @@
+{
+ "schema_version": 1,
+ "id": "2026-12-29",
+ "kind": "us-market-morning",
+ "report_date": "2026-12-29",
+ "us_trade_date": "2026-12-28",
+ "kr_trade_date": "2026-12-28",
+ "title": "S&P 500 7,418.97(-0.16%) — 미국의 쿠바 공습과 대형 기술주 약세로 사흘 만에 하락, 필라델피아 반도체는 -1.7% 출발 뒤 +0.84%로 반전(반도체 장비 묶음 +3.14%), 마이크론은 중국 CXMT가 미 국방부 명단에서 빠진 소식에 -1.83%, 오늘 한국은 배당락일·코스피200 야간선물 +1.09%",
+ "summary": [
+  {
+   "kind": "press",
+   "text": "성탄 연휴 뒤 첫 거래에서 S&P 500은 7,418.97(-0.16%), 다우는 50,481.92(-0.11%), 나스닥은 25,090.63(-0.38%)으로 내렸습니다. AP는 미국의 쿠바 공습 뒤 여행주가 밀리고 대형 기술주가 지수를 끌어내렸다고 전했습니다. S&P 500은 장 초반 0.7%까지 밀렸다가 50일·200일 평균선 위에서 끝났습니다(더스트리트). VIX는 15.43(현재가, +4.12%)입니다."
+  },
+  {
+   "kind": "fact",
+   "text": "반도체는 안에서 갈렸습니다. 필라델피아 반도체는 9,825.07(+0.84%)이고 ASML +4.28%, 램리서치 +3.84% 등 장비 묶음이 +3.14%입니다. 마이크론은 -1.83%, AI 서버 묶음은 -3.35%(슈퍼마이크로 -3.43%, 델 -3.27%)입니다. 업종은 에너지(+0.35%), 필수소비재(+0.31%), 소재(+0.28%)가 올랐고 통신서비스(-0.87%), 경기소비재(-0.42%)가 가장 약했습니다."
+  },
+  {
+   "kind": "infer",
+   "text": "오늘 한국에서는 두 가지가 엇갈릴 것으로 보입니다. 어제 SK하이닉스(-3.7%)와 삼성전자(-2.7%)를 누른 수출통제법 걱정은 미국에서 장비주가 되오르며 누그러졌습니다. 반면 중국 메모리 회사 CXMT가 미 국방부 명단에서 빠진 소식은 한국 장이 끝난 뒤 나와 아직 주가에 담기지 않았습니다. 코스피200 야간선물은 787.20(+1.09%, eSignal 추정값)이지만 오늘은 배당락일이라 지수가 낮게 출발할 수 있습니다."
+  }
+ ],
+ "figures": [
+  {
+   "id": "spx",
+   "name": "S&P 500",
+   "status": "verified",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 7418.97,
+   "digits": 2,
+   "change": -11.96,
+   "change_unit": "pt",
+   "pct": -0.16,
+   "note": "12/28 정규장 종가"
+  },
+  {
+   "id": "ixic",
+   "name": "나스닥 종합",
+   "status": "verified",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 25090.63,
+   "digits": 2,
+   "change": -96.52,
+   "change_unit": "pt",
+   "pct": -0.38,
+   "note": "12/28 정규장 종가"
+  },
+  {
+   "id": "dji",
+   "name": "다우존스",
+   "status": "verified",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 50481.92,
+   "digits": 2,
+   "change": -57.23,
+   "change_unit": "pt",
+   "pct": -0.11,
+   "note": "12/28 정규장 종가"
+  },
+  {
+   "id": "rut",
+   "name": "러셀 2000 ETF(IWM)",
+   "status": "verified",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 267.21,
+   "digits": 2,
+   "change": -0.86,
+   "change_unit": "달러",
+   "pct": -0.32,
+   "note": "12/28 정규장 종가"
+  },
+  {
+   "id": "sox",
+   "name": "필라델피아 반도체",
+   "status": "verified",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 9825.07,
+   "digits": 2,
+   "change": 81.82,
+   "change_unit": "pt",
+   "pct": 0.84,
+   "note": "12/28 정규장 종가"
+  },
+  {
+   "id": "vix",
+   "name": "VIX",
+   "status": "quoted",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 15.43,
+   "digits": 2,
+   "change": 0.61,
+   "change_unit": "pt",
+   "pct": 4.12,
+   "note": "12/28 장 마감 뒤 현재가 · 일별 종가 아님"
+  },
+  {
+   "id": "tnx",
+   "name": "미 10년물 금리",
+   "status": "quoted",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "%",
+   "value": 5.026,
+   "digits": 3,
+   "change": -0.6,
+   "change_unit": "bp",
+   "pct": null,
+   "note": "12/28 장 마감 뒤 현재가 · 일별 종가 아님 · 전일 5.032%"
+  },
+  {
+   "id": "dxy",
+   "name": "달러인덱스",
+   "status": "quoted",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "",
+   "value": 106.42,
+   "digits": 2,
+   "change": 0.36,
+   "change_unit": "pt",
+   "pct": 0.34,
+   "note": "12/28 장 마감 뒤 현재가 · 일별 종가 아님"
+  },
+  {
+   "id": "wti",
+   "name": "WTI 근월물",
+   "status": "quoted",
+   "source": "네이버 증권 해외 시세(서버 수집)",
+   "unit": "달러/배럴",
+   "value": 80.12,
+   "digits": 2,
+   "change": -0.81,
+   "change_unit": "달러",
+   "pct": -1.0,
+   "note": "12/28 장 마감 뒤 현재가 · 정산가 아님 · 전일 80.93달러"
+  },
+  {
+   "id": "krw",
+   "name": "원/달러",
+   "value": 1340.0,
+   "digits": 2,
+   "unit": "원",
+   "change": 0.0,
+   "change_unit": "원",
+   "pct": null,
+   "note": "12/28 하나은행 고시 종가",
+   "status": "verified",
+   "source": "네이버 증권(하나은행 고시 환율)"
+  },
+  {
+   "id": "k200f",
+   "name": "코스피200 야간선물",
+   "value": 787.2,
+   "digits": 2,
+   "unit": "",
+   "change": 8.5,
+   "change_unit": "pt",
+   "pct": 1.09,
+   "note": "12/29 06:00 갱신 · 야간 마감 참고값 · eSignal 추정 · KRX 공식 종가 아님 · 주간 종가 778.70",
+   "status": "quoted",
+   "source": "eSignal 화면(추정값)"
+  }
+ ],
+ "sectors": {
+  "basis": "미국 업종 대표 ETF 11개의 12/28 종가 기준 가격 수익률. 5일·20일은 거래일 기준이며 배당은 넣지 않았습니다.",
+  "market": {
+   "name": "S&P 500 (SPY)",
+   "ticker": "SPY",
+   "d1": -0.22,
+   "d5": 1.54,
+   "d20": 1.41
+  },
+  "rows": [
+   {
+    "name": "에너지",
+    "ticker": "XLE",
+    "d1": 0.35,
+    "d5": 3.75,
+    "d20": 1.02
+   },
+   {
+    "name": "필수소비재",
+    "ticker": "XLP",
+    "d1": 0.31,
+    "d5": 0.17,
+    "d20": -3.66
+   },
+   {
+    "name": "소재",
+    "ticker": "XLB",
+    "d1": 0.28,
+    "d5": 1.86,
+    "d20": -4.37
+   },
+   {
+    "name": "부동산",
+    "ticker": "XLRE",
+    "d1": 0.02,
+    "d5": 1.99,
+    "d20": 2.36
+   },
+   {
+    "name": "산업재",
+    "ticker": "XLI",
+    "d1": 0.0,
+    "d5": 2.22,
+    "d20": 2.48
+   },
+   {
+    "name": "헬스케어",
+    "ticker": "XLV",
+    "d1": -0.07,
+    "d5": 1.86,
+    "d20": -1.55
+   },
+   {
+    "name": "정보기술",
+    "ticker": "XLK",
+    "d1": -0.13,
+    "d5": -0.55,
+    "d20": 4.49
+   },
+   {
+    "name": "유틸리티",
+    "ticker": "XLU",
+    "d1": -0.14,
+    "d5": 1.54,
+    "d20": -0.23
+   },
+   {
+    "name": "금융",
+    "ticker": "XLF",
+    "d1": -0.21,
+    "d5": 1.95,
+    "d20": -2.06
+   },
+   {
+    "name": "경기소비재",
+    "ticker": "XLY",
+    "d1": -0.42,
+    "d5": 0.71,
+    "d20": -1.22
+   },
+   {
+    "name": "통신서비스",
+    "ticker": "XLC",
+    "d1": -0.87,
+    "d5": 2.64,
+    "d20": 8.86
+   }
+  ]
+ },
+ "themes": {
+  "basis": "테마 묶음은 아래 종목의 12/28 등락률을 단순 평균한 값입니다(종목 구성은 고정 목록). ETF는 해당 ETF의 가격 수익률입니다.",
+  "rows": [
+   {
+    "name": "반도체 장비",
+    "d1": 3.14,
+    "members": [
+     [
+      "ASML",
+      4.28
+     ],
+     [
+      "LRCX",
+      3.84
+     ],
+     [
+      "KLAC",
+      2.28
+     ],
+     [
+      "AMAT",
+      2.17
+     ]
+    ]
+   },
+   {
+    "name": "전력기기·데이터센터 인프라",
+    "d1": 0.33,
+    "members": [
+     [
+      "VRT",
+      1.09
+     ],
+     [
+      "HUBB",
+      0.6
+     ],
+     [
+      "GEV",
+      0.29
+     ],
+     [
+      "ETN",
+      0.24
+     ],
+     [
+      "PWR",
+      0.19
+     ],
+     [
+      "NVT",
+      -0.44
+     ]
+    ]
+   },
+   {
+    "name": "대형 헬스케어",
+    "d1": 0.24,
+    "members": [
+     [
+      "UNH",
+      1.39
+     ],
+     [
+      "JNJ",
+      0.53
+     ],
+     [
+      "ABBV",
+      0.2
+     ],
+     [
+      "PFE",
+      0.04
+     ],
+     [
+      "LLY",
+      -0.26
+     ],
+     [
+      "MRK",
+      -0.46
+     ]
+    ]
+   },
+   {
+    "name": "AI 반도체",
+    "d1": 0.17,
+    "members": [
+     [
+      "AVGO",
+      1.44
+     ],
+     [
+      "MRVL",
+      0.81
+     ],
+     [
+      "AMD",
+      0.63
+     ],
+     [
+      "NVDA",
+      0.01
+     ],
+     [
+      "TSM",
+      -0.02
+     ],
+     [
+      "MU",
+      -1.83
+     ]
+    ]
+   },
+   {
+    "name": "광통신·네트워크",
+    "d1": -0.56,
+    "members": [
+     [
+      "LITE",
+      0.19
+     ],
+     [
+      "ANET",
+      0.06
+     ],
+     [
+      "CIEN",
+      -0.39
+     ],
+     [
+      "COHR",
+      -2.1
+     ]
+    ]
+   },
+   {
+    "name": "대형 소프트웨어",
+    "d1": -0.72,
+    "members": [
+     [
+      "CRWD",
+      -0.14
+     ],
+     [
+      "PANW",
+      -0.17
+     ],
+     [
+      "CRM",
+      -0.41
+     ],
+     [
+      "MSFT",
+      -0.62
+     ],
+     [
+      "NOW",
+      -0.8
+     ],
+     [
+      "ADBE",
+      -0.98
+     ],
+     [
+      "ORCL",
+      -1.94
+     ]
+    ]
+   },
+   {
+    "name": "전력·원전",
+    "d1": -0.81,
+    "members": [
+     [
+      "SMR",
+      0.66
+     ],
+     [
+      "VST",
+      -0.5
+     ],
+     [
+      "CCJ",
+      -0.84
+     ],
+     [
+      "OKLO",
+      -1.35
+     ],
+     [
+      "CEG",
+      -2.0
+     ]
+    ]
+   },
+   {
+    "name": "AI 서버",
+    "d1": -3.35,
+    "members": [
+     [
+      "DELL",
+      -3.27
+     ],
+     [
+      "SMCI",
+      -3.43
+     ]
+    ]
+   }
+  ],
+  "etfs": [
+   {
+    "name": "반도체",
+    "ticker": "SOXX",
+    "d1": 0.6
+   },
+   {
+    "name": "태양광",
+    "ticker": "TAN",
+    "d1": -0.18
+   },
+   {
+    "name": "풍력",
+    "ticker": "FAN",
+    "d1": -0.18
+   },
+   {
+    "name": "클린에너지",
+    "ticker": "ICLN",
+    "d1": -0.2
+   },
+   {
+    "name": "스마트그리드",
+    "ticker": "GRID",
+    "d1": -0.3
+   },
+   {
+    "name": "2차전지",
+    "ticker": "LIT",
+    "d1": -0.42
+   },
+   {
+    "name": "방산·항공",
+    "ticker": "ITA",
+    "d1": -0.44
+   },
+   {
+    "name": "원자력",
+    "ticker": "NLR",
+    "d1": -0.48
+   },
+   {
+    "name": "소프트웨어",
+    "ticker": "IGV",
+    "d1": -0.63
+   },
+   {
+    "name": "바이오",
+    "ticker": "XBI",
+    "d1": -1.17
+   },
+   {
+    "name": "로봇·AI",
+    "ticker": "BOTZ",
+    "d1": -1.32
+   }
+  ]
+ },
+ "korea": {
+  "basis": "한국 종목의 등락률과 기관·외국인 순매수는 스캐너 수급 자료의 12/28 종가 기준입니다. 종목은 테마별 고정 목록이며, 표시가 \"사업 연관 기준\"인 종목은 해당 미국 기업과의 공급·수주 관계를 확인한 것이 아닙니다.",
+  "themes": [
+   {
+    "id": "chip",
+    "name": "AI 반도체·메모리",
+    "us": "AI 반도체 묶음 +0.17%(브로드컴 +1.44%, 마벨 +0.81%, AMD +0.63%, 엔비디아 +0.01%, TSMC -0.02%, 마이크론 -1.83%), 반도체 ETF(SOXX) +0.60%, 필라델피아 반도체 +0.84%. 메모리만 CXMT 소식에 밀렸습니다.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "005930",
+      "name": "삼성전자",
+      "d1": -2.7,
+      "d5": 0.3,
+      "inst": 584034526650,
+      "frgn": 137366143850,
+      "basis": "business"
+     },
+     {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "d1": -3.7,
+      "d5": -7.4,
+      "inst": 686572144500,
+      "frgn": 462933524500,
+      "basis": "business"
+     },
+     {
+      "code": "042700",
+      "name": "한미반도체",
+      "d1": -4.1,
+      "d5": -11.0,
+      "inst": -13227215100,
+      "frgn": 6802069850,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 삼성전자 -2.7%, SK하이닉스 -3.7%, 한미반도체 -4.1%였습니다. 기관이 SK하이닉스를 6,866억 원, 삼성전자를 5,840억 원 순매수했고 외국인도 4,629억 원과 1,374억 원을 샀습니다. 개인은 코스피 전체에서 2조 1,794억 원을 순매도했습니다.",
+    "read_kind": "fact",
+    "check": "양도세를 피하려는 개인 매물이 끝난 뒤 반등하는지, CXMT 소식에 SK하이닉스가 삼성전자보다 약한지, 외국인·기관 순매수가 이어지는지"
+   },
+   {
+    "id": "board",
+    "name": "반도체 기판·부품",
+    "us": "반도체 장비 묶음 +3.14%(ASML +4.28%, 램리서치 +3.84%, KLA +2.28%, 어플라이드 +2.17%). 법안 통과 뒤 크게 내렸던 종목들이 되올랐습니다.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "009150",
+      "name": "삼성전기",
+      "d1": -2.4,
+      "d5": -6.1,
+      "inst": 118293404000,
+      "frgn": -42666465000,
+      "basis": "business"
+     },
+     {
+      "code": "007660",
+      "name": "이수페타시스",
+      "d1": -3.2,
+      "d5": -8.0,
+      "inst": -2395633550,
+      "frgn": 3059804250,
+      "basis": "business"
+     },
+     {
+      "code": "353200",
+      "name": "대덕전자",
+      "d1": -2.6,
+      "d5": -8.7,
+      "inst": -8511331050,
+      "frgn": 12323521550,
+      "basis": "business"
+     },
+     {
+      "code": "222800",
+      "name": "심텍",
+      "d1": -2.6,
+      "d5": -10.0,
+      "inst": -4362769750,
+      "frgn": 5486902700,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 이수페타시스 -3.2%, 대덕전자 -2.6%, 심텍 -2.6%, 삼성전기 -2.4%로 모두 내렸습니다. 삼성전기는 기관이 1,183억 원 순매수하고 외국인이 427억 원 순매도했습니다. 5거래일 수익률은 -6.1~-10.0%입니다.",
+    "read_kind": "fact",
+    "check": "미국 장비주 반등이 기판·장비주로 이어지는지, 삼성전기의 외국인 순매도가 멈추는지"
+   },
+   {
+    "id": "power",
+    "name": "전력기기·데이터센터 전력",
+    "us": "전력기기·데이터센터 인프라 묶음 +0.33%(버티브 +1.09%, 허벨 +0.60%, GE버노바 +0.29%, 이튼 +0.24%, 콴타 +0.19%, 엔벤트 -0.44%), 스마트그리드 ETF(GRID) -0.30%, AI 서버 묶음 -3.35%.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "267260",
+      "name": "HD현대일렉트릭",
+      "d1": -2.0,
+      "d5": -1.5,
+      "inst": -1838516000,
+      "frgn": 5066684000,
+      "basis": "business"
+     },
+     {
+      "code": "298040",
+      "name": "효성중공업",
+      "d1": -1.3,
+      "d5": -1.0,
+      "inst": -2154108500,
+      "frgn": 6204124000,
+      "basis": "business"
+     },
+     {
+      "code": "010120",
+      "name": "LS ELECTRIC",
+      "d1": -1.9,
+      "d5": -1.1,
+      "inst": 10707998450,
+      "frgn": 210037950,
+      "basis": "business"
+     },
+     {
+      "code": "062040",
+      "name": "산일전기",
+      "d1": -2.6,
+      "d5": -5.7,
+      "inst": -1810358000,
+      "frgn": 2408824950,
+      "basis": "business"
+     },
+     {
+      "code": "006260",
+      "name": "LS",
+      "d1": -4.2,
+      "d5": 1.6,
+      "inst": 1069966500,
+      "frgn": 18154454250,
+      "basis": "business"
+     },
+     {
+      "code": "001440",
+      "name": "대한전선",
+      "d1": -2.2,
+      "d5": -1.5,
+      "inst": -197037625,
+      "frgn": 393153250,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 LS -4.2%, 산일전기 -2.6%, 대한전선 -2.2%, HD현대일렉트릭 -2.0%, LS ELECTRIC -1.9%, 효성중공업 -1.3%로 모두 내렸습니다. 외국인은 LS를 182억 원, 효성중공업을 62억 원 순매수했고 기관은 LS ELECTRIC을 107억 원 순매수했습니다.",
+    "read_kind": "fact",
+    "check": "미국 전력기기주가 버틴 만큼 되돌리는지, 외국인의 LS·효성중공업 순매수가 이어지는지"
+   },
+   {
+    "id": "clean",
+    "name": "신재생·연료전지·원전",
+    "us": "엔페이즈 +3.17%, 블룸에너지 +0.81%, 뉴스케일파워 +0.66%, 퍼스트솔라 +0.13%, 비스트라 -0.50%, 카메코 -0.84%, 오클로 -1.35%, 컨스텔레이션에너지 -2.00%. 원자력 ETF(NLR) -0.48%, 태양광 ETF(TAN) -0.18%, 풍력 ETF(FAN) -0.18%.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "336260",
+      "name": "두산퓨얼셀",
+      "d1": -1.9,
+      "d5": -5.4,
+      "inst": 352691175,
+      "frgn": 444591525,
+      "basis": "business"
+     },
+     {
+      "code": "009830",
+      "name": "한화솔루션",
+      "d1": 1.8,
+      "d5": 1.1,
+      "inst": 3142331900,
+      "frgn": 2734971175,
+      "basis": "business"
+     },
+     {
+      "code": "010060",
+      "name": "OCI홀딩스",
+      "d1": 8.2,
+      "d5": 7.9,
+      "inst": 13442445100,
+      "frgn": 10493021850,
+      "basis": "business"
+     },
+     {
+      "code": "112610",
+      "name": "씨에스윈드",
+      "d1": 1.1,
+      "d5": 3.5,
+      "inst": 1038140600,
+      "frgn": -16241400,
+      "basis": "business"
+     },
+     {
+      "code": "034020",
+      "name": "두산에너빌리티",
+      "d1": -2.9,
+      "d5": 5.8,
+      "inst": 5004824750,
+      "frgn": 7151260250,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 OCI홀딩스가 +8.2%(기관 134억 원·외국인 105억 원 순매수), 한화솔루션 +1.8%, 씨에스윈드 +1.1%였습니다. 두산에너빌리티 -2.9%, 두산퓨얼셀 -1.9%였지만 두산에너빌리티는 기관 50억 원, 외국인 72억 원이 함께 샀습니다.",
+    "read_kind": "fact",
+    "check": "하루 8.2% 오른 OCI홀딩스의 순매수가 이어지는지, 미국 원전주 약세가 두산에너빌리티에 번지는지"
+   },
+   {
+    "id": "bio",
+    "name": "바이오",
+    "us": "바이오 ETF(XBI) -1.17%, 대형 헬스케어 묶음 +0.24%(유나이티드헬스 +1.39%, 존슨앤드존슨 +0.53%, 머크 -0.46%). 모더나는 더스트리트 집계로 6.4% 내려 S&P 500에서 하락률이 가장 컸습니다.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "207940",
+      "name": "삼성바이오로직스",
+      "d1": 2.7,
+      "d5": 6.3,
+      "inst": 19694264500,
+      "frgn": -2483666000,
+      "basis": "business"
+     },
+     {
+      "code": "068270",
+      "name": "셀트리온",
+      "d1": 4.7,
+      "d5": 5.0,
+      "inst": 55458234250,
+      "frgn": 42453026250,
+      "basis": "business"
+     },
+     {
+      "code": "196170",
+      "name": "알테오젠",
+      "d1": -1.4,
+      "d5": -4.7,
+      "inst": 5930214800,
+      "frgn": 10315442300,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 셀트리온 +4.7%(기관 555억 원·외국인 425억 원 순매수), 삼성바이오로직스 +2.7%(기관 197억 원 순매수), 알테오젠 -1.4%였습니다. 어제 모더나의 암백신 임상 소식에 유전체 분석주가 급등했습니다.",
+    "read_kind": "fact",
+    "check": "모더나 하락이 어제 급등한 유전체 분석주(소마젠·마크로젠)의 되돌림으로 나타나는지, 셀트리온의 기관·외국인 동반 순매수가 이어지는지"
+   },
+   {
+    "id": "defense",
+    "name": "방산",
+    "us": "RTX -0.53%, 록히드마틴 -0.19%, 방산·항공 ETF(ITA) -0.44%. 쿠바 공습 뒤 개장 전에 올랐던 방산주는 장중에 상승분을 돌려줬습니다(야후 파이낸스).",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "012450",
+      "name": "한화에어로스페이스",
+      "d1": -0.3,
+      "d5": 17.2,
+      "inst": 4827015000,
+      "frgn": 708248000,
+      "basis": "business"
+     },
+     {
+      "code": "079550",
+      "name": "LIG디펜스앤에어로스페이스",
+      "d1": -0.3,
+      "d5": 10.0,
+      "inst": 3664842500,
+      "frgn": 1613628500,
+      "basis": "business"
+     },
+     {
+      "code": "047810",
+      "name": "한국항공우주",
+      "d1": -1.8,
+      "d5": 10.4,
+      "inst": 3333390000,
+      "frgn": 930594450,
+      "basis": "business"
+     },
+     {
+      "code": "064350",
+      "name": "현대로템",
+      "d1": -2.9,
+      "d5": 4.9,
+      "inst": -1204652550,
+      "frgn": 709813550,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 현대로템 -2.9%, 한국항공우주 -1.8%, 한화에어로스페이스 -0.3%, LIG디펜스앤에어로스페이스 -0.3%였습니다. 5거래일로는 한화에어로스페이스가 17.2%, 한국항공우주가 10.4% 올라 있습니다. 기관은 현대로템을 뺀 세 종목을 순매수했습니다.",
+    "read_kind": "fact",
+    "check": "쿠바 공습 소식에 장 초반만 반응하고 마는지, 많이 오른 종목에서 차익 매물이 나오는지"
+   },
+   {
+    "id": "oil",
+    "name": "정유(유가)",
+    "us": "셰브론 +1.66%, 코노코필립스 +1.02%, 엑슨모빌 +0.77%, 에너지 업종 +0.35%. WTI 근월물은 80.12달러(-1.0%, 현재가)입니다. 유가가 내렸는데도 석유 대형주는 올랐습니다.",
+    "us_kind": "fact",
+    "stocks": [
+     {
+      "code": "010950",
+      "name": "S-Oil",
+      "d1": 1.0,
+      "d5": 3.3,
+      "inst": 2450527300,
+      "frgn": -783746300,
+      "basis": "business"
+     },
+     {
+      "code": "096770",
+      "name": "SK이노베이션",
+      "d1": -0.4,
+      "d5": -0.1,
+      "inst": -624836700,
+      "frgn": 2643942950,
+      "basis": "business"
+     }
+    ],
+    "read": "12/28 S-Oil +1.0%(기관 25억 원 순매수), SK이노베이션 -0.4%(외국인 26억 원 순매수)로 코스피(-2.05%)보다 덜 움직였습니다.",
+    "read_kind": "fact",
+    "check": "미국과 이란의 대화 소식에 유가가 더 내리는지, 정유주가 배당락 뒤에도 버티는지"
+   }
+  ]
+ },
+ "movers": {
+  "basis": "미국 시가총액 상위 대형주와 관심 테마 종목 117개 표본 안에서 등락률 순으로 골랐습니다(시가총액 상위 500개 전체가 아닙니다). 거래량 배율은 12/28 거래량을 직전 20거래일 평균으로 나눈 값입니다.",
+  "up": [
+   {
+    "ticker": "ASML",
+    "name": "ASML",
+    "sector": "반도체 장비",
+    "close": 1402.11,
+    "pct": 4.28,
+    "volx": 0.92,
+    "why": "스트리트인사이더는 대통령이 수출통제법에 서명하지 않은 것을 투자자들이 덜 강한 조치로 받아들여, 법안 통과 뒤 내렸던 폭을 일부 되찾았다고 전했습니다. 중국은 이 회사 연매출의 약 20%입니다.",
+    "why_kind": "press",
+    "link": "https://www.streetinsider.com/Investing/ASML+shares+rise+after+Trump+declines+to+sign+chip+export+law/27516898.html"
+   },
+   {
+    "ticker": "LRCX",
+    "name": "램리서치",
+    "sector": "반도체 장비",
+    "close": 185.93,
+    "pct": 3.84,
+    "volx": 0.78,
+    "why": "인베스팅닷컴은 회사 소식보다 장비주 전체의 되오름으로 설명했습니다. 지난주에만 10%가량 내린 종목입니다.",
+    "why_kind": "press",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-lam-research-stock-climbing-today-93CH-5104803"
+   },
+   {
+    "ticker": "ENPH",
+    "name": "엔페이즈",
+    "sector": "태양광",
+    "close": 22.45,
+    "pct": 3.17,
+    "volx": 1.31,
+    "why": "촉매 미확인. 거래량이 평소의 1.31배로 특징주 16개 가운데 가장 많았습니다. 태양광 ETF(TAN)는 -0.18%입니다."
+   },
+   {
+    "ticker": "INTC",
+    "name": "인텔",
+    "sector": "반도체",
+    "close": 58.44,
+    "pct": 2.4,
+    "volx": 0.76,
+    "why": "촉매 미확인. 개장 전에는 다른 반도체주와 함께 내렸다가 필라델피아 반도체(+0.84%)와 함께 올랐습니다."
+   },
+   {
+    "ticker": "KLAC",
+    "name": "KLA",
+    "sector": "반도체 장비",
+    "close": 141.76,
+    "pct": 2.28,
+    "volx": 0.54,
+    "why": "인베스팅닷컴은 램리서치 기사에서 KLA와 어플라이드도 같은 규제 부담을 받던 종목이라며 장비주 전체의 되오름으로 봤습니다.",
+    "why_kind": "press",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-lam-research-stock-climbing-today-93CH-5104803"
+   },
+   {
+    "ticker": "AMAT",
+    "name": "어플라이드머티어리얼즈",
+    "sector": "반도체 장비",
+    "close": 303.99,
+    "pct": 2.17,
+    "volx": 0.86,
+    "why": "인베스팅닷컴은 램리서치 기사에서 KLA와 어플라이드도 같은 규제 부담을 받던 종목이라며 장비주 전체의 되오름으로 봤습니다.",
+    "why_kind": "press",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-lam-research-stock-climbing-today-93CH-5104803"
+   },
+   {
+    "ticker": "CVX",
+    "name": "셰브론",
+    "sector": "에너지",
+    "close": 213.21,
+    "pct": 1.66,
+    "volx": 0.77,
+    "why": "촉매 미확인. 유가는 내렸지만 에너지 업종은 +0.35%로 11개 업종 가운데 가장 많이 올랐습니다."
+   },
+   {
+    "ticker": "AVGO",
+    "name": "브로드컴",
+    "sector": "반도체",
+    "close": 404.12,
+    "pct": 1.44,
+    "volx": 0.45,
+    "why": "촉매 미확인. AI 반도체 묶음은 +0.17%입니다. 거래량은 평소의 0.45배입니다."
+   }
+  ],
+  "down": [
+   {
+    "ticker": "SMCI",
+    "name": "슈퍼마이크로",
+    "sector": "AI 서버",
+    "close": 26.73,
+    "pct": -3.43,
+    "volx": 0.64,
+    "why": "발행할 수 있는 주식 수를 10억 주에서 17억 5,000만 주로 늘리는 안건을 내놓아 지분 희석 걱정이 나왔습니다. 주주 표결은 2월 4일입니다(야후 파이낸스).",
+    "why_kind": "press",
+    "link": "https://finance.yahoo.com/markets/stocks/articles/super-micro-seeks-approval-750-133102546.html"
+   },
+   {
+    "ticker": "DELL",
+    "name": "델",
+    "sector": "AI 서버",
+    "close": 357.63,
+    "pct": -3.27,
+    "volx": 0.57,
+    "why": "모틀리풀은 1월 1일 시행될 수출통제법이 AI 서버와 PC 판매를 누를 수 있다는 걱정, 메모리와 GPU 가격 상승 부담을 이유로 들었습니다.",
+    "why_kind": "press",
+    "link": "https://www.fool.com/investing/2026/12/28/why-dell-stock-took-a-hit-on-monday/"
+   },
+   {
+    "ticker": "COHR",
+    "name": "코히런트",
+    "sector": "광통신",
+    "close": 252.0,
+    "pct": -2.1,
+    "volx": 0.5,
+    "why": "촉매 미확인. 광통신·네트워크 묶음이 -0.56%입니다."
+   },
+   {
+    "ticker": "CEG",
+    "name": "컨스텔레이션에너지",
+    "sector": "전력·원전",
+    "close": 275.06,
+    "pct": -2.0,
+    "volx": 0.49,
+    "why": "촉매 미확인. 전력·원전 묶음이 -0.81%이고 같은 날 천연가스 가격이 14%가량 내렸습니다. 두 움직임의 관계는 확인하지 못했습니다."
+   },
+   {
+    "ticker": "TSLA",
+    "name": "테슬라",
+    "sector": "전기차",
+    "close": 385.83,
+    "pct": -1.95,
+    "volx": 0.64,
+    "why": "인베스팅닷컴은 텍사스 두 곳의 로보택시 운행 중단이 이어지고 4분기 인도량 발표(시장 예상 49만 4,000~49만 5,000대)를 앞둔 점을 이유로 들었습니다.",
+    "why_kind": "press",
+    "link": "https://ca.investing.com/news/stock-market-news/why-is-tesla-stock-sliding-today-93CH-5029710",
+    "status": "quoted"
+   },
+   {
+    "ticker": "ORCL",
+    "name": "오라클",
+    "sector": "소프트웨어",
+    "close": 117.71,
+    "pct": -1.94,
+    "volx": 0.42,
+    "why": "오픈AI가 4분기 내부 목표에 못 미치고 한 분기에 135억 달러를 썼다는 파이낸셜타임스 보도가 부담이었습니다. 오라클은 오픈AI와 여러 해 계약을 맺고 있습니다.",
+    "why_kind": "press",
+    "link": "https://finance.yahoo.com/markets/stocks/articles/nebius-coreweave-fall-4-openai-141209273.html"
+   },
+   {
+    "ticker": "MU",
+    "name": "마이크론",
+    "sector": "메모리",
+    "close": 746.26,
+    "pct": -1.83,
+    "volx": 0.63,
+    "why": "미 국방부가 중국 메모리 회사 CXMT를 군사기업 명단에서 빼기로 해 D램 경쟁이 늘 수 있다는 걱정이 나왔습니다(야후 파이낸스).",
+    "why_kind": "press",
+    "link": "https://finance.yahoo.com/markets/article/micron-sk-hynix-slide-as-us-removes-major-chinese-chipmaker-from-military-companies-list-160509261.html"
+   },
+   {
+    "ticker": "EL",
+    "name": "에스티로더",
+    "sector": "화장품",
+    "close": 102.3,
+    "pct": -1.7,
+    "volx": 0.61,
+    "why": "촉매 미확인. 필수소비재 업종은 +0.31%로 반대로 움직였습니다."
+   }
+  ]
+ },
+ "news": {
+  "market": [
+   {
+    "title": "미국, 쿠바 군사시설 공습 — 여행주와 대형 기술주 약세로 3대 지수 하락",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "AP(ABC뉴스 게재) · 야후 파이낸스 · 더스트리트",
+    "link": "https://abcnews.com/Business/wireStory/asian-shares-us-futures-slip-oil-prices-rise-139204696",
+    "body": "트럼프 대통령은 쿠바의 드론·미사일 계획을 없애려고 아바나항의 군사시설과 조선소를 공격했다고 밝혔고, 쿠바는 외교 관계를 끊었습니다. 크루즈와 항공주가 내렸고, 알파벳과 메타 등 대형 기술주가 지수를 끌어내렸습니다. 대통령은 쿠바가 보복하지 않으면 추가 공격 계획이 없다고 했습니다.",
+    "react": "S&P 500 -0.16%, 나스닥 -0.38%, 동일가중 S&P 500 -0.06%입니다. 방산 ETF(ITA)는 -0.44%로 오르지 않았습니다. 표본 종목은 49개가 오르고 68개가 내렸습니다."
+   },
+   {
+    "title": "수출통제법은 서명 없이 1월 1일 법이 될 예정 — 장비주는 되오름",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "포춘 · 스트리트인사이더 · 더스트리트",
+    "link": "https://fortune.com/2026/12/28/asian-chip-stocks-slide-trump-export-control-bill/",
+    "body": "대통령은 법안을 거부하지도 서명하지도 않겠다고 밝혀 1월 1일(현지) 법이 됩니다. 중국은 강한 대응을 경고했고 희토류 수출 제한을 넓히는 방안을 검토한다는 로이터 보도가 있습니다. 스트리트인사이더는 서명하지 않은 것을 투자자들이 덜 강한 신호로 받아들였다고 설명했습니다.",
+    "react": "필라델피아 반도체는 -1.7%로 출발해 +0.84%로 끝났습니다. ASML +4.28%, 램리서치 +3.84%, KLA +2.28%, 어플라이드 +2.17%입니다. 희토류 회사 USA레어어스는 더스트리트 집계로 13% 올랐습니다."
+   },
+   {
+    "title": "2년물·5년물 국채 입찰 부진, 상품수지 적자 사상 최대, 유가는 하락",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "더스트리트",
+    "link": "https://pro.thestreet.com/stock-market-today/2026-12-28",
+    "body": "2년물 690억 달러는 4.864%, 5년물 700억 달러는 4.888%에 낙찰돼 시장 금리보다 높았고 응찰도 약했습니다. 11월 상품수지 적자는 AI 관련 자본재 수입이 늘며 1,627억 달러로 예상(1,456억 달러)을 넘었습니다. WTI 2월물은 79.89달러(-1.3%), 브렌트는 90.15달러(-0.7%)에 정산됐다고 리그존과 CNBC가 전했습니다.",
+    "react": "미 10년물 금리 5.026%(-0.6bp), 달러인덱스 106.42(+0.34%), WTI 근월물 80.12달러(-1.0%)로 모두 장 마감 뒤 현재가입니다. 에너지 업종은 +0.35%입니다."
+   }
+  ],
+  "topics": [
+   {
+    "title": "미 국방부, 중국 메모리 회사 CXMT를 군사기업 명단에서 제외 — 마이크론·SK하이닉스 ADR 하락",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "야후 파이낸스 · 로이터(검색 결과)",
+    "link": "https://finance.yahoo.com/markets/article/micron-sk-hynix-slide-as-us-removes-major-chinese-chipmaker-from-military-companies-list-160509261.html",
+    "body": "명단에서 빠지면 미국 회사가 CXMT의 메모리를 사거나 장비를 팔 수 있게 됩니다. 야후 파이낸스는 D램에서 마이크론과 SK하이닉스의 경쟁이 늘 수 있다고 봤습니다. 국방부는 8월 항소법원 판결을 이유로 들었고, 관보에는 29일 실립니다(로이터).",
+    "react": "마이크론은 -1.83%로 끝났습니다(장중 약 3% 하락). SK하이닉스 ADR은 장중 3~4% 내렸다고 전해졌지만 종가는 확인하지 못했습니다.",
+    "note": "곧 시행될 수출통제법은 중국에 대한 반도체·장비 판매를 제한하는 내용이어서 두 조치의 방향이 다릅니다. CXMT에 실제로 어떤 거래가 열리는지는 확인되지 않았습니다."
+   },
+   {
+    "title": "\"오픈AI, 4분기 내부 목표 미달·분기 현금 소진 135억 달러\" 보도 — 오라클·AI 클라우드 하락",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "야후 파이낸스(파이낸셜타임스 인용)",
+    "link": "https://finance.yahoo.com/markets/stocks/articles/nebius-coreweave-fall-4-openai-141209273.html",
+    "body": "파이낸셜타임스는 오픈AI의 4분기 실적이 내부 목표에 못 미쳤고 매출 증가세가 여름 이후 느려졌다고 보도했습니다. 오픈AI는 2030년까지 컴퓨팅에 약 6,000억 달러를 쓸 계획입니다. 이 회사에 연산 용량을 파는 코어위브와 네비우스가 장중 4%가량 내렸습니다.",
+    "react": "오라클 -1.94%, AI 서버 묶음 -3.35%입니다. 엔비디아는 +0.01%, 브로드컴은 +1.44%로 AI 반도체 전체로 번지지는 않았습니다."
+   },
+   {
+    "title": "미국 천연가스 약 14% 급락 — 1월 초까지 따뜻하다는 예보",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "로이터(BOE리포트 게재)",
+    "link": "https://boereport.com/2026/12/28/us-natgas-futures-sink-to-near-eight-week-low-on-bearish-weather-forecasts/",
+    "body": "천연가스 선물은 100만BTU당 2.98달러 안팎으로 떨어졌고 장중에는 11월 4일 이후 가장 낮은 2.90달러까지 밀렸습니다. 난방 수요가 줄고 재고가 덜 빠질 것이라는 전망 때문입니다. LNG 수출용 가스 공급은 하루 기준 최대 기록에 다가섰습니다.",
+    "react": "컨스텔레이션에너지 -2.00%, 비스트라 -0.50%로 전력·원전 묶음은 -0.81%, 유틸리티 업종은 -0.14%입니다. 가스 가격이 이 종목들의 하락 이유인지는 확인하지 못했습니다."
+   },
+   {
+    "title": "SK하이닉스, 다음 세대 HBM4E 양산을 앞당겨 시작 — 첫 제품은 8단 32GB",
+    "date": "2026-12-27",
+    "kind": "press",
+    "status": "verified",
+    "source": "더넥스트웹",
+    "link": "https://thenextweb.com/news/sk-hynix-hbm4e-mass-production-8-layer",
+    "body": "회사는 핀당 16Gbps가 넘는 속도와 HBM4보다 20% 이상 나은 전력 효율을 내세웠습니다. 첫 물량은 고객 검증용이며 고객 이름과 공급량은 밝히지 않았습니다. 오므디아 분석가는 본격적인 물량이 빨라야 2027년 하반기에 나올 것으로 봤습니다.",
+    "note": "어제 한국 장이 열리기 전에 나온 소식이지만 SK하이닉스는 -3.7%로 끝났습니다. 카운터포인트는 2027년 HBM 출하 점유율을 SK하이닉스 37%, 삼성전자 40%로 예상했습니다."
+   },
+   {
+    "title": "영국 최대 해상풍력 터빈 첫 발전 — 스코틀랜드 인치케이프 1.08GW",
+    "date": "2026-12-28",
+    "kind": "press",
+    "status": "verified",
+    "source": "일렉트렉",
+    "link": "https://electrek.co/2026/12/28/uk-largest-offshore-wind-turbines-just-came-online",
+    "body": "베스타스의 15MW 터빈 72기로 짓는 해상풍력 단지에서 첫 터빈이 전기를 보내기 시작했습니다. 전체 상업 운전은 2027년 말로 예상됩니다. 완공되면 해마다 5TWh 넘는 전기를 만듭니다.",
+    "react": "풍력 ETF(FAN)는 -0.18%, 클린에너지 ETF(ICLN)는 -0.20%입니다."
+   }
+  ]
+ },
+ "calendar": [
+  {
+   "when": "12/29(화)",
+   "what": "한국 증시 배당락일",
+   "basis": "한국거래소 12/17 발표(아시아경제 보도)"
+  },
+  {
+   "when": "12/29(화) 23:00",
+   "what": "미국 10월 케이스실러 주택가격지수",
+   "basis": "핀비즈 경제 일정 기준"
+  },
+  {
+   "when": "12/30(수) 03:00",
+   "what": "미국 7년물 국채 440억 달러 입찰",
+   "basis": "더스트리트 12/28 보도(현지 29일 13시)"
+  },
+  {
+   "when": "12/30(수)",
+   "what": "한국 증시 올해 마지막 거래일(12/31·1/1 휴장)",
+   "basis": "한국거래소 12/17 발표(아시아경제 보도)"
+  },
+  {
+   "when": "12/31(목) 04:00",
+   "what": "미국 연준 12월 회의 의사록",
+   "basis": "AP 12/28 보도 · 정례 발표 시각 기준"
+  },
+  {
+   "when": "12/31(목) 22:30",
+   "what": "미국 주간 신규 실업수당 청구",
+   "basis": "AP 12/28 보도 · 정례 발표 시각 기준"
+  },
+  {
+   "when": "1/1(금) 현지",
+   "what": "수출통제 현대화법이 서명 없이 법이 되는 날, 미국 증시 휴장",
+   "basis": "포춘·AP 12/28 보도"
+  }
+ ],
+ "etf": {
+  "basis": "스캐너 ETF 주도섹터 자료 기준(미국 12/28 종가, 순위 대상 100개 · 한국 12/28 종가, 60개). 시장 대비 수익률은 21거래일 가격 수익률에서 SPY 또는 코스피 수익률을 뺀 값입니다.",
+  "lines": [
+   {
+    "kind": "fact",
+    "text": "미국은 사이버보안(BUG)이 52주 종가 신고가 후보이고 레저·엔터테인먼트(PEJ), 통신서비스(VOX·XLC), 부동산(XLRE), 에너지 인프라(EMLP·ENFR), 제약(PJP)이 고점 3% 이내입니다. 한국은 신고가 후보와 고점 근접 ETF가 없습니다."
+   },
+   {
+    "kind": "fact",
+    "text": "최근 한 달 시장 대비 강한 쪽은 미국 사이버보안(BUG) +26.2%p, 통신장비서비스(XTL) +12.4%p, 클라우드(SKYY) +10.8%p, 한국 AI전력(KODEX AI전력핵심설비) +25.4%p, 우주항공(PLUS 우주항공) +20.9%p, 광통신·위성(KoAct 광통신&위성네트워크액티브) +16.7%p, 원자력(ACE 원자력TOP10) +15.9%p입니다."
+   },
+   {
+    "kind": "fact",
+    "text": "약한 쪽은 미국 지역은행(KRE) -15.0%p, 은행(KBE) -13.3%p, 주택건설(XHB) -10.7%p, 한국 경기소비재(KODEX 경기소비재) -17.1%p, 화장품(TIGER 화장품) -17.0%p, 여행레저(TIGER 여행레저) -16.0%p입니다."
+   }
+  ],
+  "link": {
+   "tab": "etf",
+   "label": "ETF 주도섹터 화면에서 전체 보기"
+  }
+ },
+ "unverified": [
+  "코스피200 야간선물 787.20은 KRX 공식 종가가 아니라 eSignal 화면의 추정값입니다(12/29 06:00 갱신).",
+  "VIX 15.43, 미 10년물 금리 5.026%, 달러인덱스 106.42, WTI 80.12달러는 일별 종가(정산가)가 아니라 장 마감 뒤 수집한 현재가입니다. WTI 정산가 79.89달러(리그존)와 브렌트 90.15달러(CNBC)는 검색 결과에 표시된 값입니다.",
+  "미 10년물 금리는 수집값이 전일보다 조금 내렸는데 야후 파이낸스는 5.04%로 조금 올랐다고 표시해 방향이 다릅니다.",
+  "SK하이닉스 ADR은 장중 보도만 있고 종가를 확인하지 못했습니다. 코어위브·네비우스의 하락률도 장중 값입니다.",
+  "CXMT 명단 제외의 이유와 관보 게재일은 로이터 기사의 검색 결과로 봤습니다. 로이터 게재 페이지는 자동 접근이 막혀 열지 않았습니다.",
+  "오픈AI 보도는 파이낸셜타임스 원문이 아니라 이를 인용한 기사로 확인했습니다.",
+  "테슬라의 하락 이유는 검색 결과에 표시된 기사 내용을 옮긴 것이어서 \"인용\"으로 표시했습니다. 장비주와 테슬라 기사는 장중에 쓰인 것입니다.",
+  "USA레어어스 13%, 모더나 -6.4%와 필라델피아 반도체의 출발 때 등락률은 더스트리트가 전한 값이며 직접 세지 않았습니다.",
+  "특징주 16개 가운데 7개는 이유를 확인하지 못했습니다(엔페이즈, 인텔, 셰브론, 브로드컴, 코히런트, 컨스텔레이션에너지, 에스티로더).",
+  "배당락으로 지수가 얼마나 낮아질지는 확인된 값이 없습니다. 어제 보도된 대신증권 추정은 60포인트가량입니다(제목·요약만 확인)."
+ ],
+ "sources": [
+  {
+   "name": "네이버 증권 해외 시세",
+   "what": "지수·업종 ETF·테마 종목·특징주의 12/28 종가와 등락률 (서버 수집)",
+   "url": "https://m.stock.naver.com/worldstock/home/USA/marketValue/NASDAQ"
+  },
+  {
+   "name": "스캐너 수급 자료",
+   "what": "한국 종목의 12/28 등락률, 기관·외국인 순매수",
+   "url": ""
+  },
+  {
+   "name": "스캐너 ETF 주도섹터 자료",
+   "what": "ETF 고점 근접, 21거래일 시장 대비 수익률",
+   "url": ""
+  },
+  {
+   "name": "더스트리트",
+   "what": "마감 시황, 국채 입찰, 상품수지, 반도체지수 장중 흐름, 모더나·USA레어어스 등락률",
+   "url": "https://pro.thestreet.com/stock-market-today/2026-12-28"
+  },
+  {
+   "name": "AP(ABC뉴스 게재)",
+   "what": "쿠바 공습과 여행주·기술주 하락, 이번 주 일정",
+   "url": "https://abcnews.com/Business/wireStory/asian-shares-us-futures-slip-oil-prices-rise-139204696"
+  },
+  {
+   "name": "AP(야후 파이낸스 게재)",
+   "what": "3대 지수 종가(검색 결과)",
+   "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-214251417.html"
+  },
+  {
+   "name": "야후 파이낸스",
+   "what": "시간대별 시황",
+   "url": "https://finance.yahoo.com/markets/live/stock-market-today-monday-december-28-dow-sp-500-nasdaq-cuba-strike-143308358.html"
+  },
+  {
+   "name": "야후 파이낸스",
+   "what": "방산주 장중 흐름(검색 결과)",
+   "url": "https://finance.yahoo.com/markets/stocks/article/defense-stocks-little-changed-after-us-strikes-havana-175020293.html"
+  },
+  {
+   "name": "포춘",
+   "what": "수출통제법 시행일, 중국의 대응 경고",
+   "url": "https://fortune.com/2026/12/28/asian-chip-stocks-slide-trump-export-control-bill/"
+  },
+  {
+   "name": "스트리트인사이더",
+   "what": "ASML 상승 배경",
+   "url": "https://www.streetinsider.com/Investing/ASML+shares+rise+after+Trump+declines+to+sign+chip+export+law/27516898.html"
+  },
+  {
+   "name": "인베스팅닷컴",
+   "what": "램리서치 등 장비주 상승 배경",
+   "url": "https://www.investing.com/news/stock-market-news/why-is-lam-research-stock-climbing-today-93CH-5104803"
+  },
+  {
+   "name": "인베스팅닷컴",
+   "what": "테슬라 하락 배경(검색 결과)",
+   "url": "https://ca.investing.com/news/stock-market-news/why-is-tesla-stock-sliding-today-93CH-5029710"
+  },
+  {
+   "name": "야후 파이낸스",
+   "what": "CXMT 명단 제외와 마이크론·SK하이닉스",
+   "url": "https://finance.yahoo.com/markets/article/micron-sk-hynix-slide-as-us-removes-major-chinese-chipmaker-from-military-companies-list-160509261.html"
+  },
+  {
+   "name": "로이터(US뉴스 게재)",
+   "what": "CXMT 명단 제외 이유(검색 결과)",
+   "url": "https://money.usnews.com/investing/news/articles/2026-12-28/us-removes-cxmt-from-pentagons-list-of-chinese-military-companies-notice-shows"
+  },
+  {
+   "name": "야후 파이낸스",
+   "what": "오픈AI 보도와 오라클·코어위브·네비우스",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/nebius-coreweave-fall-4-openai-141209273.html"
+  },
+  {
+   "name": "야후 파이낸스",
+   "what": "슈퍼마이크로 주식 수 확대 안건",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/super-micro-seeks-approval-750-133102546.html"
+  },
+  {
+   "name": "모틀리풀",
+   "what": "델 하락 배경",
+   "url": "https://www.fool.com/investing/2026/12/28/why-dell-stock-took-a-hit-on-monday/"
+  },
+  {
+   "name": "로이터(BOE리포트 게재)",
+   "what": "천연가스 급락",
+   "url": "https://boereport.com/2026/12/28/us-natgas-futures-sink-to-near-eight-week-low-on-bearish-weather-forecasts/"
+  },
+  {
+   "name": "리그존",
+   "what": "WTI 정산가(검색 결과)",
+   "url": "https://www.rigzone.com/news/crude_falls_as_stronger_dollar_limits_gains-28-dec-2026-185416-article"
+  },
+  {
+   "name": "CNBC",
+   "what": "브렌트 정산가(검색 결과)",
+   "url": "https://www.cnbc.com/2026/12/28/oil-futures-stabilize-after-spike-following-us-strike-on-cuba.html"
+  },
+  {
+   "name": "더넥스트웹",
+   "what": "SK하이닉스 HBM4E 양산",
+   "url": "https://thenextweb.com/news/sk-hynix-hbm4e-mass-production-8-layer"
+  },
+  {
+   "name": "일렉트렉",
+   "what": "인치케이프 해상풍력 첫 발전",
+   "url": "https://electrek.co/2026/12/28/uk-largest-offshore-wind-turbines-just-came-online"
+  },
+  {
+   "name": "핀비즈",
+   "what": "미국 경제 일정",
+   "url": "https://finviz.com/calendar/economic?dateFrom=2026-12-28"
+  },
+  {
+   "name": "eSignal",
+   "what": "코스피200 야간선물 추정가",
+   "url": "https://esignal.co.kr/kospi200-futures-night/"
+  },
+  {
+   "name": "FINVIZ",
+   "what": "S&P 500 지도 그림(12/28 종가 기준, 브라우저 화면 캡처)",
+   "url": "https://finviz.com/map.ashx?t=sec"
+  }
+ ],
+ "map": {
+  "image": "briefs/maps/2026-12-29.webp",
+  "width": 1358,
+  "height": 626,
+  "name": "S&P 500",
+  "source": "FINVIZ",
+  "link": "https://finviz.com/map.ashx?t=sec",
+  "trade_date": "2026-12-28",
+  "captured": "2026-12-29 06:54"
+ }
+}
