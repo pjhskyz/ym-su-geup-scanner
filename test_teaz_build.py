@@ -247,6 +247,42 @@ class GapTest(unittest.TestCase):
     def test_added_character_already_in_hts_total(self):
         self.assertEqual(self.added_case(in_hts=["b"])["added"], [])                             # 화면 안내에는 넣지 않는다
 
+    def fill_case(self, fill):
+        old, B.FILL = B.FILL, Path(tempfile.mkdtemp()) / "fill.json"
+        self.addCleanup(setattr, B, "FILL", old)
+        B.FILL.write_text(json.dumps(fill))
+
+    def test_missed_character_is_filled_before_first_count(self):
+        """12/21 10시에 나온 b 를 12시(5,000)에야 셌다 — 그 앞 값을 채우면 합계가 뛰지 않고 공개된 뒤 늘어난 만큼이 증가로 잡힌다."""
+        self.fill_case({"chars": {"toptoon": {"b": [["2026-12-21T10:00:00+09:00", 0], ["2026-12-21T11:00:00+09:00", 3000]]}}})
+        s = self.added_case(start_b="2026-12-21T01:00:00Z")
+        v = {p["t"][5:13]: p["v"] for p in s["series"]}
+        a = lambda h: 10000 + 10 * (31 * 24 + h)
+        self.assertEqual([v[f"12-21T{h}"] - a(int(h)) for h in ("09", "10", "11", "12", "13")], [0, 0, 3000, 5000, 5001])
+        self.assertEqual([i["d"] for i in s["intervals"] if i["t1"][5:13] in ("12-21T11", "12-21T12")], [2010, 3010])
+        self.assertEqual((s["daily"][-1]["d"], s["growth"]["d24"], s["added"]), (10 * 20 + 5008, 240 + 5008, []))
+
+    def test_fill_is_not_used_until_character_is_counted(self):
+        """채울 값이 있어도 아직 집계하지 않은 캐릭터면 합계에 넣지 않는다(넣었다가 줄어드는 것을 막는다)."""
+        self.fill_case({"chars": {"toptoon": {"zz": [["2026-12-21T10:00:00+09:00", 0], ["2026-12-21T11:00:00+09:00", 3000]]}}})
+        self.assertEqual(self.added_case()["daily"][-1]["d"], 10 * 20 + 8)
+
+    def test_hts_total_replaces_own_where_character_was_missed(self):
+        """자체 수집에 캐릭터 하나가 빠져 있던 구간은 HTS 합계를 쓴다 — 맞닿는 곳에서 줄지 않고, 구간 밖은 그대로다."""
+        t = lambda h: C.iso(self.D + dt.timedelta(hours=h))
+        series = {"cols": ["toptoon"], "rows": [[t(1), 900], [t(2), 910], [t(3), 920], [t(9), 2000]]}
+        seed = {"svc": {"toptoon": {"series": [{"t": t(0), "v": 1000}, {"t": t(1), "v": 1010}]}}}
+        hts = [[t(0), 1000], [t(1), 1010], [t(2), 1021], [t(3), 1033]]
+        got = [((x - self.D).total_seconds() / 3600, v) for x, v in B.total_points("toptoon", series, seed, hts)]
+        self.assertEqual(got, [(0, 1000), (1, 1010), (2, 1021), (3, 1033), (9, 2000)])
+        self.assertEqual([v for _, v in B.total_points("toptoon", series, seed)], [1000, 900, 910, 920, 2000])
+
+    def test_fill_file(self):
+        """채운 자료는 시각 순이고 누적값이라 줄지 않는다."""
+        d = json.loads(B.FILL.read_text(encoding="utf-8"))
+        for rows in list(d["hts_total"].values()) + list(d["chars"]["toptoon"].values()):
+            self.assertTrue(all(B.ts(a[0]) < B.ts(b[0]) and a[1] <= b[1] for a, b in zip(rows, rows[1:])))
+
     def test_day_is_cut_at_midnight(self):
         """0시 점이 있으면 그 값, 없으면 앞뒤 점을 시간 비율로 나눈 값으로 하루를 끊는다."""
         t = lambda h: self.D + dt.timedelta(hours=h)

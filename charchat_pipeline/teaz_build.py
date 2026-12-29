@@ -1,7 +1,7 @@
 """charchat-data 브랜치의 원자료(teaz_collect.py)로 화면용 view.json 을 만든다.
 
 view.json 은 HTS-Web /api/teaz 와 같은 모양이라 teaz.js 가 그대로 그린다({ok, asof, source, data:{services, regions, compare, ...}}).
-  - 합계 이력: 자체 수집 이전은 hts_seed.json(HTS 가 쌓은 이력), 이후는 series.json(30분 스냅샷)
+  - 합계 이력: 자체 수집 이전은 hts_seed.json(HTS 가 쌓은 이력), 이후는 series.json(30분 스냅샷). 로그인하지 않은 목록에 없어 놓친 값은 toptoon_fill.json 으로 채운다
   - 캐릭터별 24h · MoM: recent.json(최근 30시간) · daily.json(날짜별 첫 스냅샷)
   - 수익 모델 가정·모회사 시장 자료·서비스 정보: hts_static.json(HTS 가 열릴 때마다 갱신된 마지막 값)
   - 모회사 주가 · 시총 · PER · PBR: market_px.json(teaz_market.py 가 네이버 일봉을 직접 받음)이 더 새로우면 그 값
@@ -32,6 +32,7 @@ META_DEFAULT = {
     "toptoon_tw": {"label": "탑툰챗 TW", "metric": "채팅", "launch": "2026-05-27T00:00:00+09:00"},
 }
 EXTRA_IDS = Path(__file__).resolve().parent / "toptoon_extra_ids.json"
+FILL = Path(__file__).resolve().parent / "toptoon_fill.json"      # 로그인하지 않은 목록에 없어 놓친 값을 HTS 기록으로 채운 것
 INTERVALS_MAX = 3000
 DIP_HOURS = 4              # 합계가 줄었다가 이 시간 안에 돌아오면 목록 누락으로 본다
 MIDNIGHT_HOURS = 6         # 자정 앞뒤 점이 이 간격 안이면 자정 값을 시간 비율로 나눠 구한다
@@ -102,17 +103,36 @@ def base_at(points, when: dt.datetime, slack_h: float = 36, gaps=(), added=None)
 
 
 # ------------------------------------------------------------------ 합계 시계열
-def total_points(svc: str, series: dict, seed: dict) -> list[tuple[dt.datetime, float]]:
+def char_curve(rows, f, v):
+    """처음 집계한 시각 f(그때 값 v) 전의 캐릭터 누적값을 돌려주는 함수. 채운 점 사이는 시간 비율로 나누고, 채운 점보다 앞이거나 f 부터는 0(f 부터는 자체 수집 합계에 들어 있다)."""
+    pts = [(ts(t), x) for t, x in rows if ts(t) < f] + [(f, v)]
+
+    def at(t):
+        if t < pts[0][0] or t >= f:
+            return 0
+        k = bisect.bisect_right([p for p, _ in pts], t)
+        (a, va), (b, vb) = pts[k - 1], pts[k]
+        return round(va + (vb - va) * ((t - a) / (b - a)))
+    return at
+
+
+def total_points(svc: str, series: dict, seed: dict, hts=(), curves=()) -> list[tuple[dt.datetime, float]]:
+    """hts: 자체 수집에 캐릭터가 빠져 있던 구간의 HTS 합계 [[시각, 값]] — 그 구간은 자체 수집 대신 쓴다. curves: 처음 집계하기 전 값을 채울 캐릭터(char_curve)."""
     cols = series.get("cols") or SERVICES
     ours = []
     if svc in cols:
         i = cols.index(svc) + 1
         ours = [(ts(r[0]), r[i]) for r in series.get("rows", []) if r[i] is not None and ts(r[0])]
+        ours = [(t, v + sum(c(t) for c in curves)) for t, v in ours]
     first = ours[0][0] if ours else None
     past = (seed.get("svc") or {}).get(svc) or {}
     old = {ts(x.get("t1")): x.get("v1") for x in past.get("intervals") or []}      # 30분 단위 이력(티즈 · 탑툰챗 KR)
     old.update({ts(p.get("t")): p.get("v") for p in past.get("series") or []})
     old = [(t, v) for t, v in old.items() if t and v is not None and (first is None or t < first)]
+    if hts and ours:
+        fill = {ts(t): v for t, v in hts}
+        a, b = min(fill), max(fill)
+        old, ours = [p for p in old if not a <= p[0] <= b], [p for p in ours if not a <= p[0] <= b] + list(fill.items())
     pts = sorted(old + ours, key=lambda p: p[0])
     return pts
 
@@ -517,7 +537,7 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
     seed = load(data_dir / "hts_seed.json", {})
     now = now or ts(latest.get("t")) or dt.datetime.now(KST)
     cols = series.get("cols") or SERVICES
-    in_hts = (load(EXTRA_IDS, {}).get("counted_by_hts")) or {}
+    in_hts, fill = (load(EXTRA_IDS, {}).get("counted_by_hts")) or {}, load(FILL, {})
     added_all = {}      # {서비스: {id: (처음 센 시각, 그때 값, HTS 합계에 있던 것, 공개 시각)}}
     for svc, rows in load(data_dir / "added.json", {}).items():
         info = ((latest.get("svc") or {}).get(svc) or {}).get("chars") or {}
@@ -527,7 +547,16 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
     for svc in SERVICES:
         if svc not in (latest.get("svc") or {}):
             continue
-        pts, gaps = healthy(total_points(svc, series, seed))
+        # 놓친 값을 채운 캐릭터는 처음부터(또는 공개 때부터) 센 것과 같으므로 '손으로 더한 캐릭터'에서 뺀다. HTS 합계는 HTS 이력에 이어 붙이는 것이라 이력이 있을 때만 쓴다
+        added = added_all.get(svc) or {}
+        hts = (fill.get("hts_total") or {}).get(svc) if (seed.get("svc") or {}).get(svc) else None
+        curves = {c: char_curve(rows, *added[c][:2]) for c, rows in ((fill.get("chars") or {}).get(svc) or {}).items() if c in added and ts(rows[0][0]) < added[c][0]}
+        added_all[svc] = {c: x for c, x in added.items() if c not in curves and not (hts and x[2])}
+        for t, cs in [(r["t"], (r.get("svc") or {}).get(svc)) for r in recent] + [(d["t"], d["c"]) for d in (daily_snaps.get(svc) or {}).values()]:
+            for c, at in curves.items():
+                if cs and c not in cs and at(ts(t)):
+                    cs[c] = at(ts(t))
+        pts, gaps = healthy(total_points(svc, series, seed, hts or (), curves.values()))
         i = cols.index(svc) + 1 if svc in cols else None
         ours = [ts(r[0]) for r in series.get("rows", []) if i and r[i] is not None]
         first_ours = ours[0] if ours else None
