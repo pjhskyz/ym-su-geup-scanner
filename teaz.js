@@ -225,7 +225,7 @@ ${iv.length > rows.length ? `<div class="tz-note">최근 ${n(rows.length)}구간
     const rows = (s.chars || []).slice(0, limit || 5);
     const maxShare = Math.max(1, ...rows.map(c => c.share || 0));
     return `<div class="tz-x"><table class="tz-t tz-top">
-<thead><tr><th class="nl">#</th><th class="nl">캐릭터</th><th class="nr">${esc((s.meta || {}).metric || '대화')}</th>
+<thead><tr><th class="nl">#</th><th class="nl">${esc(s.unit || '캐릭터')}</th><th class="nr">${esc((s.meta || {}).metric || '대화')}</th>
 <th class="nr">24h</th><th class="nr">MoM</th><th class="nr">좋아요</th><th class="nr">일평균</th><th class="nr">점유율</th>${tt ? '<th class="nr">조회→채팅</th>' : ''}</tr></thead>
 <tbody>${rows.map((c, i) => `<tr>
 <td class="nl num tz-rk">${i + 1}</td>
@@ -296,7 +296,7 @@ ${have.map(([rg, s], i) => { const sx = T.regStat(s.daily); return `<h4 class="t
 ${daily('toptoon', s, {h, cap: sx && sx.cap})}`; }).join('')}
 <div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div>
 ${have.map(([rg, s]) => estNote(s, `${rg} `)).join('')}
-<div class="tz-note">캐릭터 채팅만 집계(멀티 작품 미포함). 캐릭터가 추가·삭제된 날은 누적 합계가 한 번에 움직여 증가분이 튀거나 음수가 될 수 있다 — 눈금 밖으로 튄 날은 막대를 끝까지 채우고 실제 값을 적는다. 지역 간 집계 단위가 같은지는 확인되지 않았다.</div></section>`;
+<div class="tz-note">캐릭터 채팅만 집계(단체방 미포함 — 아래에 따로 표시). 캐릭터가 추가·삭제된 날은 누적 합계가 한 번에 움직여 증가분이 튀거나 음수가 될 수 있다 — 눈금 밖으로 튄 날은 막대를 끝까지 채우고 실제 값을 적는다. 지역 간 집계 단위가 같은지는 확인되지 않았다.</div></section>`;
   }
 
   // 탑툰챗 지역(KR·JP·NA·TW) — 같은 캐릭터라도 도메인마다 따로 센다
@@ -315,6 +315,24 @@ ${have.map(([rg, s]) => estNote(s, `${rg} `)).join('')}
 <td class="nl">${esc(t.name || '—')} <span class="flat num">${K(t.count)}</span></td></tr>`; }).join('')}</tbody></table></div>
 <div class="tz-note">JP·NA·TW 는 KR 원작 캐릭터를 현지 출시한 것 — 캐릭터 등록일(createdAt)이 지역 출시보다 앞서므로 지역 출시일 기준으로 나눈다. JP 5/27 · NA 7/31 · TW 5/27 은 대략값.</div></section>
 ${regionDaily(rows)}`;
+  }
+
+  // 단체방(여러 캐릭터 대화) — 사이트가 캐릭터와 따로 세는 항목이라 위 합계에 넣지 않는다. HTS 자료에는 이 모양이 없어 늘 자체 수집본을 쓴다
+  function multiRooms() {
+    const s = ((got.self || {}).data || {}).multi;
+    if (!s || !(s.chars || []).length) return '';
+    const Lt = s.latest || {}, g = s.growth || {}, err = (got.self.data.errors || {}).toptoon_multi;
+    const has = (s.daily || []).some(r => r.d != null);
+    return `<section class="tz-card"><h3>단체방 <span class="tz-h3s">여러 캐릭터와 함께 하는 대화 · KR · 위 누적·일간·지역 합계에 넣지 않고 따로 셈 · ${esc(mdhm(s.asof))} 기준</span></h3>
+${err ? `<div class="tz-note">이번 회차 수집 실패 — 직전 값입니다: ${esc(err)}</div>` : ''}
+<div class="tz-facts">
+<div><span>누적 채팅</span><b class="num">${n(Lt.count)}</b><small>방당 ${K(Lt.per_char)}</small></div>
+<div><span>단체방 수</span><b class="num">${n(Lt.n_chars)}</b><small>첫 공개 ${esc(date((s.lifetime || {}).launch))}</small></div>
+<div><span>${g.d24 != null ? '24시간 증가' : '추적 후 증가'}</span><b class="num">${g.d24 != null ? sig(g.d24) : g.since_first != null ? sig(g.since_first) : '—'}</b><small>첫 기록 ${esc(mdhm(g.first_t))}</small></div>
+<div><span>30일 증가</span><b class="num">${g.mom != null ? sig(g.mom) : '—'}</b><small>${g.mom != null ? `${sig(g.mom_pct, 1)}%` : `쌓이는 중 D-${n(g.mom_days_left)}`}</small></div>
+</div>
+${has ? `<h4 class="tz-h4">일간 증가 <span class="tz-h3s">KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날</span></h4>${daily('toptoon', s, {h: W(1) < 520 ? 150 : 170})}<div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div>` : ''}
+<h4 class="tz-h4">많이 대화한 단체방 <span class="tz-h3s">상위 ${n(Math.min(10, s.chars.length))} / ${n(s.chars.length)}</span></h4>${top(Object.assign({unit: '단체방'}, s), 'toptoon', 10, true)}</section>`;
   }
 
   function stock(k, s, d) {
@@ -371,7 +389,7 @@ ${daily(k, s)}
 <section class="tz-card"><h3>신규 캐릭터 타임라인 <span class="tz-h3s">등록일 최신순 · 최근 30일 ${n((s.new30 || []).length)}</span></h3>${timeline(s)}</section>
 ${rank(s) || `<section class="tz-card"><h3>전체 캐릭터 <span class="tz-h3s">${n((s.chars || []).length)}</span></h3>${top(s, k, 17, true)}</section>`}
 </div>
-${k === 'toptoon' ? regions(s, d) : ''}
+${k === 'toptoon' ? regions(s, d) + multiRooms() : ''}
 ${stock(k, s, d)}`;
   }
 

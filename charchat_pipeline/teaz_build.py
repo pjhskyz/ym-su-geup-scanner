@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 KST = dt.timezone(dt.timedelta(hours=9))
-SERVICES = ["teaz", "toptoon", "toptoon_jp", "toptoon_na", "toptoon_tw"]
+SERVICES = ["teaz", "toptoon", "toptoon_jp", "toptoon_na", "toptoon_tw", "toptoon_multi"]
 SOURCE = "api.myteaz.io · chat.toptoon.com(.jp · global · .net) 공개 API — 자체 수집(GitHub Actions 30분)"
 # HTS 자료가 한 번도 없을 때 쓰는 서비스 정보
 META_DEFAULT = {
@@ -30,6 +30,7 @@ META_DEFAULT = {
     "toptoon_jp": {"label": "탑툰챗 JP", "metric": "채팅", "launch": "2026-05-27T00:00:00+09:00"},
     "toptoon_na": {"label": "탑툰챗 NA", "metric": "채팅", "launch": "2026-07-31T00:00:00+09:00"},
     "toptoon_tw": {"label": "탑툰챗 TW", "metric": "채팅", "launch": "2026-05-27T00:00:00+09:00"},
+    "toptoon_multi": {"label": "탑툰챗 단체방", "metric": "채팅", "launch": "2026-08-30T21:00:00+09:00"},   # 여러 캐릭터 대화 — 캐릭터 합계에 넣지 않는다
 }
 EXTRA_IDS = Path(__file__).resolve().parent / "toptoon_extra_ids.json"
 FILL = Path(__file__).resolve().parent / "toptoon_fill.json"      # 로그인하지 않은 목록에 없어 놓친 값을 HTS 기록으로 채운 것
@@ -569,9 +570,11 @@ def build(data_dir: Path, now: dt.datetime | None = None) -> dict:
     services = {k: built[k] for k in ("teaz", "toptoon") if k in built}
     regions = {k: {f: built[k][f] for f in ("service", "meta", "asof", "latest", "growth", "lifetime", "series", "daily", "top5", "gaps", "incomplete", "added")}
                for k in ("toptoon_jp", "toptoon_na", "toptoon_tw") if k in built}
+    # 단체방 — 탑툰챗 KR 합계에 넣지 않고 따로 보인다
+    multi = {f: built["toptoon_multi"][f] for f in ("service", "meta", "asof", "latest", "growth", "lifetime", "series", "daily", "chars", "gaps", "incomplete", "added")} if "toptoon_multi" in built else None
     data = {
         "built": iso(now), "source_kind": "self", "img_direct": True,
-        "services": services, "regions": regions,
+        "services": services, "regions": regions, "multi": multi,
         "compare": {"caveat": static.get("compare_caveat") or "지표 단위가 다르다 — 티즈 message_count(대화방별 메시지) vs 탑툰챗 chatCount(채팅). 원값 비율로 비교하지 않는다.",
                     "rows": {k: compare_row(v) for k, v in services.items()}},
         "pricing": static.get("pricing") or {}, "tax": static.get("tax", 0.22),

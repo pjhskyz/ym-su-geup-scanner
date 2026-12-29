@@ -12,6 +12,8 @@ GitHub Actions(.github/workflows/charchat-collect.yml)가 30분마다 실행한�
           2026-12-24 12:00 부터 KR 목록은 로그인하지 않으면 전연령 캐릭터만 준다(152개 → 15개). 캐릭터는 그대로 살아 있어
           한 번이라도 본 캐릭터(daily.json) + toptoon_extra_ids.json 은 목록에 없으면 하나씩 조회해 합계에 넣는다.
           목록에 처음부터 안 보이는 새 성인 캐릭터는 알 수 없다 — 로그인해서 확인한 id 를 toptoon_extra_ids.json 에 더한다.
+  탑툰챗 단체방(여러 캐릭터 대화)  https://chat.toptoon.com/api/content/{id}
+          목록(/api/content)은 로그인해야 보여 toptoon_extra_ids.json 의 toptoon_multi 에 적은 방을 하나씩 조회한다. 캐릭터 합계와 섞지 않고 toptoon_multi 로 따로 센다.
 
 저장 형식(DATA 폴더, 모두 JSON):
   latest.json  마지막 스냅샷의 캐릭터별 값과 정보(이름·원작·장르·등록일·썸네일)
@@ -48,7 +50,8 @@ TOPTOON_HOSTS = {
     "toptoon_na": "https://chat.global.toptoon.com",
     "toptoon_tw": "https://chat.toptoon.net",
 }
-SERVICES = ["teaz"] + list(TOPTOON_HOSTS)
+MULTI = "toptoon_multi"    # 탑툰챗 KR 단체방 — 캐릭터 합계와 따로 센다
+SERVICES = ["teaz"] + list(TOPTOON_HOSTS) + [MULTI]
 HTS_API = "https://hts-web.duckdns.org/api/teaz"
 RECENT_HOURS = 30
 EVENTS_MAX = 300
@@ -185,19 +188,28 @@ def toptoon_char(it: dict) -> dict:
     }
 
 
-def fetch_toptoon(host: str, fetch=http_json, known=(), prev: dict | None = None, t: dt.datetime | None = None, pause: float = 0.0) -> dict:
-    """목록 전체 + 목록에서 빠진 known 캐릭터를 하나씩 조회. prev = 직전 스냅샷의 이 서비스({chars, gone})."""
+def multi_room(it: dict, start_at: str | None = None) -> dict:
+    """단체방 하나 — 캐릭터와 같은 모양. 제목이 이름이고, 상세 조회에 공개 시각이 없어 적어 둔 것(start_at)을 쓴다."""
+    start = it.get("startAt") or start_at
+    return dict(toptoon_char(it), name=it.get("title"), official=bool(it.get("isLicensed")), start_at=start, created_at=it.get("createdAt") or start)
+
+
+def fetch_toptoon(host: str, fetch=http_json, known=(), prev: dict | None = None, t: dt.datetime | None = None, pause: float = 0.0, multi: bool = False) -> dict:
+    """목록 전체 + 목록에서 빠진 known 캐릭터를 하나씩 조회. prev = 직전 스냅샷의 이 서비스({chars, gone}).
+    multi 면 단체방(known = {id: 공개 시각}) — 로그인하지 않으면 목록이 비어 있는 것이 정상이다."""
     t = t or now_kst()
+    api = f"{host}/api/{'content' if multi else 'characters'}"
+    make = (lambda it: multi_room(it, known.get(str(it.get("id"))))) if multi else toptoon_char
     chars, page, pages = {}, 1, 1
     while page <= pages and page <= 40:
-        j = fetch(f"{host}/api/characters?page={page}&limit=50")
+        j = fetch(f"{api}?page={page}&limit=50")
         data = (j or {}).get("data") or {}
-        for it in data.get("data") or []:
+        for it in data.get("items" if multi else "data") or []:
             if it.get("id") is not None and num(it.get("chatCount")) is not None:
-                chars[str(it["id"])] = toptoon_char(it)
-        pages = int(((data.get("pagination") or {}).get("totalPages")) or 1)
+                chars[str(it["id"])] = make(it)
+        pages = int((data if multi else data.get("pagination") or {}).get("totalPages") or 1)
         page += 1
-    if not chars:
+    if not chars and not multi:
         raise FetchError("목록이 비어 있음")
     before = (prev or {}).get("chars") or {}
     gone = {cid: at for cid, at in ((prev or {}).get("gone") or {}).items() if cid not in chars}
@@ -211,10 +223,10 @@ def fetch_toptoon(host: str, fetch=http_json, known=(), prev: dict | None = None
             time.sleep(pause)
         asked += 1
         try:
-            it = (fetch(f"{host}/api/characters/{urllib.parse.quote(str(cid))}") or {}).get("data") or {}
+            it = (fetch(f"{api}/{urllib.parse.quote(str(cid))}") or {}).get("data") or {}
             if num(it.get("chatCount")) is None:
                 raise FetchError("형식 오류")
-            chars[cid] = toptoon_char(it)
+            chars[cid] = make(it)
             hidden.append(cid)
             gone.pop(cid, None)
         except NotFound:
@@ -229,14 +241,18 @@ def fetch_toptoon(host: str, fetch=http_json, known=(), prev: dict | None = None
     for cid in failed:
         chars[cid] = before[cid]
         hidden.append(cid)
+    if not chars:
+        raise FetchError("조회된 단체방이 없음")
     return {"chars": chars, "hidden": hidden, "gone": gone}
 
 
 def known_toptoon(data_dir: Path) -> dict:
     """탑툰챗 지역별로 지금까지 한 번이라도 집계한 캐릭터 id(날짜별 첫 스냅샷) + 손으로 더한 id."""
     daily, extra = load(data_dir / "daily.json", {}), load(EXTRA_IDS, {})
-    return {svc: {cid for d in (daily.get(svc) or {}).values() for cid in d["c"]} | {str(i) for i in extra.get(svc) or []}
-            for svc in TOPTOON_HOSTS}
+    known = {svc: {cid for d in (daily.get(svc) or {}).values() for cid in d["c"]} | {str(i) for i in extra.get(svc) or []}
+             for svc in TOPTOON_HOSTS}
+    known[MULTI] = dict({cid: None for d in (daily.get(MULTI) or {}).values() for cid in d["c"]}, **(extra.get(MULTI) or {}))
+    return known
 
 
 def collect(prev_latest: dict | None, fetch=http_json, t: dt.datetime | None = None, known: dict | None = None, pause: float = 0.0) -> dict:
@@ -252,6 +268,11 @@ def collect(prev_latest: dict | None, fetch=http_json, t: dt.datetime | None = N
             snap["svc"][svc] = fetch_toptoon(host, fetch, (known or {}).get(svc) or (), prev.get(svc), t, pause)
         except FetchError as e:
             snap["errors"][svc] = str(e)
+    if (known or {}).get(MULTI):
+        try:
+            snap["svc"][MULTI] = fetch_toptoon(TOPTOON_HOSTS["toptoon"], fetch, known[MULTI], prev.get(MULTI), t, pause, multi=True)
+        except FetchError as e:
+            snap["errors"][MULTI] = str(e)
     return snap
 
 
@@ -324,9 +345,9 @@ def merge(data_dir: Path, snap: dict) -> dict:
                     wrong["kind"] = "hidden"
                     continue
                 # 탑툰챗 목록은 쪽을 넘기는 사이 순서가 바뀌어 한 회차만 빠지기도 한다 — 두 번 이어서 안 보일 때 적는다
-                if svc in TOPTOON_HOSTS and (cid not in before_hidden or cid in (extra.get(svc) or []) or (wrong and wrong["kind"] == "hidden")):
+                if svc in SERVICES[1:] and (cid not in before_hidden or cid in (extra.get(svc) or []) or (wrong and wrong["kind"] == "hidden")):
                     continue
-                if svc in TOPTOON_HOSTS or cid not in before_hidden:
+                if svc in SERVICES[1:] or cid not in before_hidden:
                     events.insert(0, {"kind": "hidden", "svc": svc, "id": cid, "name": s["chars"][cid].get("name"), "ts": snap["t"]})
             for cid in set(before) - set(s["chars"]):
                 events.insert(0, {"kind": "gone", "svc": svc, "id": cid, "name": before[cid].get("name"), "ts": snap["t"]})
@@ -343,8 +364,10 @@ def merge(data_dir: Path, snap: dict) -> dict:
 
     # series — 같은 시각이 이미 있으면 덮어쓴다
     cols = series.get("cols") or SERVICES
+    new = [s for s in SERVICES if s not in cols]          # 나중에 추가된 서비스 — 지난 줄은 빈 칸으로 둔다
+    cols = cols + new
     row = [snap["t"]] + [total(snap["svc"].get(c)) for c in cols]
-    rows = [r for r in series.get("rows", []) if r[0] != snap["t"]]
+    rows = [r + [None] * len(new) for r in series.get("rows", []) if r[0] != snap["t"]]
     rows.append(row)
     rows.sort(key=lambda r: r[0])
     series = {"cols": cols, "rows": rows}
@@ -415,7 +438,7 @@ def summary(snap: dict) -> str:
         s = snap["svc"].get(svc)
         if s:
             parts.append(f"{svc}: ok 캐릭터 {len(s['chars'])} 합계 {total(s):,}" + (f" 숨김 {len(s['hidden'])}" if s.get("hidden") else ""))
-        else:
+        elif svc != MULTI or svc in snap["errors"]:
             parts.append(f"{svc}: 실패 {snap['errors'].get(svc)}")
     return " / ".join(parts)
 

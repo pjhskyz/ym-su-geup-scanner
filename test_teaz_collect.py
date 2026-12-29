@@ -27,6 +27,7 @@ class FakeWeb:
         self.teaz_counts, self.removed, self.hidden_alive = teaz_counts, set(removed), set(hidden_alive)
         self.calls = []
         self.kr_list, self.detail, self.lookups = None, {}, []      # 탑툰챗 KR 목록과 개별 조회(없으면 404)
+        self.rooms = {}                                             # 단체방 개별 조회 {id: 채팅 수 또는 오류} — 로그인하지 않으면 목록은 늘 비어 있다
 
     def __call__(self, url):
         self.calls.append(url)
@@ -48,6 +49,17 @@ class FakeWeb:
             if "cursor=" in url:
                 return {"items": items[2:], "next_cursor": None}
             return {"items": items[:2], "next_cursor": "abc/def="}
+        if url.startswith("https://chat.toptoon.com/api/content?"):
+            return {"success": True, "data": {"items": [], "total": 0, "page": 1, "limit": 50, "totalPages": 0}}
+        if url.startswith("https://chat.toptoon.com/api/content/"):
+            i = url.rsplit("/", 1)[1]
+            r = self.rooms.get(i)
+            if r is None:
+                raise C.NotFound("HTTP 404")
+            if isinstance(r, Exception):
+                raise r
+            return {"success": True, "data": {"id": int(i), "title": f"단체방{i}", "chatCount": r, "viewCount": 100, "likeCount": 2, "genre": "drama",
+                                              "conversationType": "multi", "isLicensed": False, "safeThumbnail": "https://s/r.jpg", "hashtags": ["원작B", "c"]}}
         if url.startswith("https://chat.toptoon.com/api/characters/"):
             self.lookups.append(url.rsplit("/", 1)[1])
             r = self.detail.get(url.rsplit("/", 1)[1])
@@ -131,6 +143,63 @@ class CollectTest(unittest.TestCase):
             latest = json.loads((d / "latest.json").read_text())
             self.assertEqual(latest["svc"]["teaz"]["t"], C.iso(t0))
             self.assertEqual(latest["errors"]["teaz"], "HTTP 500")
+
+
+class MultiRoomTest(unittest.TestCase):
+    """단체방 — 목록이 비어 있어도 적어 둔 방을 하나씩 조회해, 캐릭터 합계와 섞지 않고 따로 센다."""
+    T = dt.datetime(2026, 12, 29, 14, 0, tzinfo=KST)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        self.extra, C.EXTRA_IDS = C.EXTRA_IDS, self.d / "extra.json"
+        self.ids({"5": "2026-09-26T12:00:00Z", "6": "2026-08-30T12:00:00Z"})
+
+    def tearDown(self):
+        C.EXTRA_IDS = self.extra
+        self.tmp.cleanup()
+
+    def ids(self, rooms):
+        C.EXTRA_IDS.write_text(json.dumps({C.MULTI: rooms}))
+
+    def step(self, rooms, minutes=0):
+        web = FakeWeb([1])
+        web.rooms = rooms
+        snap = C.collect(C.load(self.d / "latest.json", None), web, self.T + dt.timedelta(minutes=minutes), known=C.known_toptoon(self.d))
+        C.merge(self.d, snap)
+        return snap, C.load(self.d / "series.json", {})
+
+    def test_counted_apart_from_characters(self):
+        # 단체방을 세기 전에 쌓인 자료(칸이 하나 적다)에 이어 붙는다
+        old = [s for s in C.SERVICES if s != C.MULTI]
+        C.dump(self.d / "series.json", {"cols": old, "rows": [["2026-12-29T13:30:00+09:00", 1, 2, 3, 4, 5]]})
+        snap, series = self.step({"5": 1000, "6": 2000})
+        self.assertEqual(series["cols"], old + [C.MULTI])
+        self.assertEqual(series["rows"][0], ["2026-12-29T13:30:00+09:00", 1, 2, 3, 4, 5, None])
+        self.assertEqual(series["rows"][1][-1], 3000)
+        self.assertNotIn("단체방5", [c["name"] for c in snap["svc"]["toptoon"]["chars"].values()])
+        room = snap["svc"][C.MULTI]["chars"]["5"]
+        self.assertEqual((room["name"], room["count"], room["start_at"], room["created_at"], room["work"]), ("단체방5", 1000, "2026-09-26T12:00:00Z", "2026-09-26T12:00:00Z", "원작B"))
+        self.assertEqual(C.load(self.d / "events.json", None), [])
+
+    def test_new_room_and_failures(self):
+        self.step({"5": 1000, "6": 2000})
+        self.ids({"5": "2026-09-26T12:00:00Z", "6": "2026-08-30T12:00:00Z", "7": "2026-12-29T03:00:00Z"})
+        snap, series = self.step({"5": C.FetchError("HTTP 500"), "6": 2010, "7": 50}, 30)          # 5 는 잠깐 실패 — 직전 값
+        self.assertEqual(series["rows"][-1][-1], 1000 + 2010 + 50)
+        self.assertEqual(C.load(self.d / "added.json", {}), {C.MULTI: {"7": [snap["t"], 50]}})
+        self.assertEqual([(e["kind"], e["svc"], e["id"]) for e in C.load(self.d / "events.json", [])], [("new", C.MULTI, "7")])
+        snap, series = self.step({}, 60)                                                            # 모두 404 — 합계를 0 으로 적지 않는다
+        self.assertIn(C.MULTI, snap["errors"])
+        self.assertIsNone(series["rows"][-1][-1])
+        self.assertIsNotNone(series["rows"][-1][2])                                                 # 캐릭터 집계에는 영향이 없다
+
+    def test_skipped_without_ids(self):
+        self.ids({})
+        snap, _ = self.step({"5": 1})
+        self.assertNotIn(C.MULTI, snap["svc"])
+        self.assertNotIn(C.MULTI, snap["errors"])
+        self.assertNotIn(C.MULTI, C.summary(snap))
 
 
 class ToptoonHiddenTest(unittest.TestCase):

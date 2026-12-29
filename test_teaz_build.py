@@ -97,6 +97,26 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(self.s["lifetime"]["dplus"], (self.last.date() - dt.date(2026, 10, 19)).days)
 
 
+class MultiTest(unittest.TestCase):
+    def test_rooms_are_shown_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d, t0 = Path(tmp), dt.datetime(2026, 12, 29, 14, 0, tzinfo=KST)
+            for h in range(0, 60):
+                s = snap(t0 + dt.timedelta(hours=h), [100], [1000 + h])
+                if h == 0:
+                    C.merge(d, s)                                   # 단체방을 세기 전 스냅샷
+                    self.assertIsNone(B.build(d)["data"]["multi"])
+                    continue
+                s["svc"][C.MULTI] = {"chars": {"5": {"name": "방", "count": 5000 + 10 * h, "views": 90000, "likes": 5, "created_at": "2026-09-26T12:00:00Z", "genre": "drama", "official": False}}, "hidden": ["5"], "gone": {}}
+                C.merge(d, s)
+            v = B.build(d)["data"]
+            self.assertEqual(v["services"]["toptoon"]["latest"]["count"], 1059)      # 캐릭터 합계에는 넣지 않는다
+            self.assertNotIn(C.MULTI, v["regions"])
+            m = v["multi"]
+            self.assertEqual((m["latest"]["count"], m["latest"]["n_chars"], m["growth"]["d24"], m["chars"][0]["name"]), (5590, 1, 240, "방"))
+            self.assertEqual([(r["date"], r["d"], r["partial"]) for r in m["daily"]], [("2026-12-30", 240, False), ("2026-12-31", 240, False), ("2027-01-01", 10, True)][:len(m["daily"])])
+
+
 class GapTest(unittest.TestCase):
     """캐릭터가 통째로 빠진 스냅샷(탑툰챗 KR 2026-12-24 12:00~)은 누적에서 빈칸으로 두고, 그 사이 늘어난 양은 날짜별로 나눠 추정으로 표시한다."""
     D = dt.datetime(2026, 12, 23, 0, 0, tzinfo=KST)
