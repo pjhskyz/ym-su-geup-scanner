@@ -1,0 +1,705 @@
+{
+ "schema_version": 2,
+ "id": "2026-12-30",
+ "kind": "reports",
+ "report_date": "2026-12-30",
+ "asof": "08:20",
+ "title": "기업 14건·산업 5건 — 신한투자증권은 SK하이닉스 목표주가를 1,900,000원으로 낮추면서도 4분기 영업이익 100조 원 초과를 전망, 삼성전자는 320,000원 제시. 키움증권은 이마트를 96,000원으로 상향, iM증권은 MLCC 공급 부족 지속에 주목",
+ "editions": [
+  {
+   "asof": "08:20",
+   "total": 19
+  }
+ ],
+ "summary": [
+  {
+   "kind": "fact",
+   "text": "아침 08:20 기준 새 리포트는 기업 14건, 산업 5건으로 모두 19건입니다. FnGuide 목록 13건(07:41 조회)과 네이버 증권 자료를 합친 것이며, 어제 날짜인 하나증권의 포스코인터내셔널 1건이 뒤늦게 들어왔습니다. 유안타증권이 소형주 중심으로 5건을 내 가장 많습니다. 2건은 읽을 요약이 없었습니다."
+  },
+  {
+   "kind": "fact",
+   "text": "목표주가가 달린 자료는 5건입니다. 신한투자증권은 SK하이닉스를 1,900,000원으로 낮췄고 삼성전자는 320,000원, 풍산은 91,000원을 제시했습니다. 키움증권은 이마트를 96,000원으로 올렸고, 하나증권의 포스코인터내셔널은 105,000원입니다. 이마트는 어제 NH투자증권이 100,000원으로 낮춘 종목이어서 두 증권사의 방향이 엇갈렸습니다."
+  },
+  {
+   "kind": "infer",
+   "text": "간밤 시장과 겹치는 주제는 메모리입니다. 미국에서 마이크론이 4.54% 내린 날, 신한투자증권은 중국 고객의 재고 조정으로 두 회사의 4분기 출하가 예상보다 적겠지만 실적은 견조하다고 봤습니다. 어제 기관이 1,633억 원 순매도한 삼성전기에는 iM증권의 MLCC 가격 인상 전망이 나왔습니다. KB증권의 CES 로봇 자료는 중국이 로봇 수출 허가제를 시작한 때와 겹칩니다."
+  }
+ ],
+ "basis": "목록·작성자·목표주가 방향은 FnGuide 기준이고, 목표주가 금액·작성 시점 주가·PDF는 네이버 증권 리서치 기준입니다. 요약은 FnGuide 공식 요약을 정리한 내부 브리핑과 네이버 증권의 요약 본문을 읽고 다시 쓴 것이며, 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이고 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했고, 네이버 증권에 없는 리포트는 비워 둡니다.",
+ "items": [
+  {
+   "id": "company-98965",
+   "nid": "company-98965",
+   "type": "company",
+   "no": 1,
+   "name": "삼성전자",
+   "code": "005930",
+   "sector": "IT",
+   "broker": "신한투자증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "약세 시나리오를 선반영한 주가",
+   "opinion": "매수",
+   "target": 320000.0,
+   "change": "",
+   "price": 181100.0,
+   "upside": 76.7,
+   "link": "https://m.stock.naver.com/research/company/98965",
+   "pdf": "https://stock.pstatic.net/stock-research/company/21/20261230_company_462889000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "신한투자증권은 삼성전자 주가가 나쁜 상황을 이미 반영했고 실적 흐름은 견조하다고 봤습니다. 목표주가는 320,000원입니다.",
+   "points": [
+    "최근 메모리 현물가격 하락은 소비자 수요 둔화와 중국 클라우드 회사의 주문 감소 때문이라고 설명했습니다.",
+    "삼성전자는 현물시장 비중이 작고 큰 고객과의 가격·물량 협상을 이미 마쳤다고 했습니다.",
+    "4분기 출하는 D램과 낸드 모두 회사 전망에 못 미치겠지만, 낮아진 시장 기대에는 맞출 것으로 예상했습니다."
+   ],
+   "checks": [
+    "4분기 이익 추정치는 요약에 없습니다.",
+    "목표주가 방향은 FnGuide 목록에 없어 비어 있습니다."
+   ]
+  },
+  {
+   "id": "fn-1162510",
+   "nid": "company-98964",
+   "type": "company",
+   "no": 2,
+   "name": "SK하이닉스",
+   "code": "000660",
+   "sector": "IT",
+   "broker": "신한투자증권",
+   "author": "김형태",
+   "date": "2026-12-30",
+   "title": "다시 한 번 언급될 Sold-out",
+   "opinion": "매수",
+   "target": 1900000.0,
+   "change": "down",
+   "price": 1157000.0,
+   "upside": 64.2,
+   "link": "https://m.stock.naver.com/research/company/98964",
+   "pdf": "https://stock.pstatic.net/stock-research/company/21/20261230_company_560880000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "신한투자증권은 SK하이닉스의 출하 전망을 낮추면서도 4분기 영업이익이 100조 원을 넘을 것으로 봤습니다. 목표주가는 1,900,000원으로 낮췄습니다.",
+   "points": [
+    "중국 클라우드 회사들이 재고를 줄이고 개인 소비자 수요가 약해진 점을 출하 전망에 반영했습니다.",
+    "분기마다 주주환원 기대가 커질 것으로 내다봤습니다."
+   ],
+   "checks": [
+    "출하 전망을 얼마나 낮췄는지, 이전 목표주가가 얼마였는지는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98945",
+   "nid": "company-98945",
+   "type": "company",
+   "no": 3,
+   "name": "포스코인터내셔널",
+   "code": "047050",
+   "sector": "산업재",
+   "broker": "하나증권",
+   "author": "",
+   "date": "2026-12-29",
+   "title": "인도네시아 가스전 지분 인수 발표",
+   "opinion": "Buy",
+   "target": 105000.0,
+   "change": "",
+   "price": 53300.0,
+   "upside": 97.0,
+   "link": "https://m.stock.naver.com/research/company/98945",
+   "pdf": "https://stock.pstatic.net/stock-research/company/57/20261229_company_370036000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권은 포스코인터내셔널의 인도네시아 안다만 가스전 인수 내용을 정리했습니다. 목표주가는 105,000원입니다.",
+   "points": [
+    "3개 광구 지분을 약 1.2억 달러에 삽니다. 현지 지주회사를 새로 세워 광구들을 함께 관리합니다.",
+    "회사 몫은 1.3Tcf가량이고, 2.9Tcf 규모의 유망 구조 다섯 곳은 더 탐사할 수 있습니다.",
+    "인도네시아 정부 승인을 거쳐 2027년에 마무리될 예정입니다."
+   ],
+   "checks": [
+    "인수액은 정산에 따라, 매장량은 탐사와 평가에 따라 바뀔 수 있다고 했습니다.",
+    "목표주가 방향은 FnGuide 목록에 없는 리포트라 비어 있습니다."
+   ]
+  },
+  {
+   "id": "fn-1162499",
+   "nid": "company-98962",
+   "type": "company",
+   "no": 4,
+   "name": "이마트",
+   "code": "139480",
+   "sector": "경기관련소비재",
+   "broker": "키움증권",
+   "author": "박상준",
+   "date": "2026-12-30",
+   "title": "반등의 실마리가 보인다",
+   "opinion": "Buy",
+   "target": 96000.0,
+   "change": "up",
+   "price": 74100.0,
+   "upside": 29.6,
+   "link": "https://m.stock.naver.com/research/company/98962",
+   "pdf": "https://stock.pstatic.net/stock-research/company/39/20261230_company_752000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "키움증권은 이마트의 반등 기대가 커질 것이라며 목표주가를 96,000원으로 올렸습니다.",
+   "points": [
+    "4분기 영업이익 추정치를 564억 원으로 높였습니다.",
+    "회사 전체 실적이 돌아설 것이라는 기대가 퍼질 것으로 봤습니다."
+   ],
+   "checks": [
+    "이전 추정치와 목표주가는 요약에 없습니다. 어제 NH투자증권은 이마트 목표주가를 100,000원으로 낮춰 방향이 엇갈렸습니다."
+   ]
+  },
+  {
+   "id": "fn-1162512",
+   "nid": "company-98966",
+   "type": "company",
+   "no": 5,
+   "name": "풍산",
+   "code": "103140",
+   "sector": "소재",
+   "broker": "신한투자증권",
+   "author": "박광래",
+   "date": "2026-12-30",
+   "title": "구리 가격과 환율이 동시에 부담인 4분기",
+   "opinion": "매수",
+   "target": 91000.0,
+   "change": "",
+   "price": 56200.0,
+   "upside": 61.9,
+   "link": "https://m.stock.naver.com/research/company/98966",
+   "pdf": "https://stock.pstatic.net/stock-research/company/21/20261230_company_476993000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "신한투자증권은 풍산이 저평가에서 벗어나는 데 시간이 걸리고, 주가의 큰 흐름은 2027년 하반기에 바뀔 수 있다고 봤습니다. 목표주가는 91,000원입니다.",
+   "points": [
+    "2027년 하반기 영업이익을 1년 전보다 33.2% 많은 1,602억 원으로 추정했습니다.",
+    "방산 공급망이 정상으로 돌아오고 미뤄진 물량이 매출로 잡히는 것이 조건입니다.",
+    "부산사업장 이전 보상금도 기업가치를 높일 요인으로 들었습니다."
+   ],
+   "checks": [
+    "제목은 4분기에 구리 가격과 환율이 부담이라고 했으나 4분기 추정치는 요약에 없습니다.",
+    "목표주가 방향 칸은 비어 있습니다."
+   ]
+  },
+  {
+   "id": "fn-1162519",
+   "nid": "",
+   "type": "company",
+   "no": 6,
+   "name": "금호타이어",
+   "code": "073240",
+   "sector": "경기관련소비재",
+   "broker": "대신증권",
+   "author": "김귀연 / 박서영",
+   "date": "2026-12-30",
+   "title": "선반영된 악재, 재반영될 호재",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162519",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1162501",
+   "nid": "company-98967",
+   "type": "company",
+   "no": 7,
+   "name": "제이에스링크",
+   "code": "127120",
+   "sector": "건강관리",
+   "broker": "유안타증권",
+   "author": "권명준 / 조계철",
+   "date": "2026-12-30",
+   "title": "[다시봐] 영구자석 나야~나!",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 25500.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98967",
+   "pdf": "https://stock.pstatic.net/stock-research/company/18/20261230_company_273979000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 제이에스링크의 영구자석 사업이 의심에서 확인으로 넘어가는 때라고 평가했습니다.",
+   "points": [
+    "2027년에는 매출이 실제로 나오는지를 확인할 수 있다고 봤습니다.",
+    "2028년에는 그 매출이 커지는지를 볼 수 있다고 제시했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "고객사와 예상 매출 규모는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162509",
+   "nid": "company-98963",
+   "type": "company",
+   "no": 8,
+   "name": "에스티아이",
+   "code": "039440",
+   "sector": "IT",
+   "broker": "신한투자증권",
+   "author": "박현우",
+   "date": "2026-12-30",
+   "title": "수주잔고와 함께 높아지는 실적 가시성",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 20300.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98963",
+   "pdf": "https://stock.pstatic.net/stock-research/company/21/20261230_company_552741000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "신한투자증권은 에스티아이의 중앙 약품 공급장치(C.C.S.S) 수주가 본격화되며 실적을 내다보기 쉬워졌다고 평가했습니다.",
+   "points": [
+    "2027년에 이어 2028년까지 이익을 낼 힘이 쌓이고 있다고 봤습니다.",
+    "2027년 예상 이익의 5.5배로, 이익이 늘던 과거보다 싸다고 판단했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "수주 잔고 금액은 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162502",
+   "nid": "company-98968",
+   "type": "company",
+   "no": 9,
+   "name": "KX하이텍",
+   "code": "052900",
+   "sector": "IT",
+   "broker": "유안타증권",
+   "author": "권명준 / 조계철",
+   "date": "2026-12-30",
+   "title": "[관심필요한소형주] 실적은 우상향 VS. 주가는 횡보",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 964.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98968",
+   "pdf": "https://stock.pstatic.net/stock-research/company/18/20261230_company_562072000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 KX하이텍의 실적이 크게 늘었는데도 주가는 제자리라고 짚었습니다.",
+   "points": [
+    "3분기까지 매출은 1,285.5억 원으로 1년 전보다 45.5% 늘었습니다.",
+    "같은 기간 영업이익은 244.5억 원으로 약 여섯 배가 됐습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "실적이 늘어난 이유는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162503",
+   "nid": "company-98969",
+   "type": "company",
+   "no": 10,
+   "name": "아이컴포넌트",
+   "code": "059100",
+   "sector": "",
+   "broker": "유안타증권",
+   "author": "권명준 / 조계철",
+   "date": "2026-12-30",
+   "title": "[관심필요한소형주] ESL에서 태양전지, 우주로",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 4950.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98969",
+   "pdf": "https://stock.pstatic.net/stock-research/company/18/20261230_company_559335000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 아이컴포넌트가 전자 가격표용 필름에서 태양전지와 우주용으로 사업을 넓힌다고 소개했습니다.",
+   "points": [
+    "새 사업으로 태양전지용과 우주용 배리어 필름을 들었습니다.",
+    "시가총액은 350억 원, 3분기까지 영업이익은 57.3억 원이라고 적었습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "새 사업의 고객과 매출은 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162504",
+   "nid": "",
+   "type": "company",
+   "no": 11,
+   "name": "플랜티넷",
+   "code": "",
+   "sector": "",
+   "broker": "유안타증권",
+   "author": "권명준 / 조계철",
+   "date": "2026-12-30",
+   "title": "[관심필요한소형주] 모아진, 해외 확대, 정부과제",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162504",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 플랜티넷의 성장동력으로 모아진, 해외 확대, 정부 과제를 꼽았습니다.",
+   "points": [
+    "2005년 코스닥에 상장한 회사입니다.",
+    "세 가지 동력을 나란히 제시했지만 요약에는 각각의 규모가 나오지 않습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "실적 수치는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162506",
+   "nid": "",
+   "type": "company",
+   "no": 12,
+   "name": "바이오포트",
+   "code": "",
+   "sector": "",
+   "broker": "유안타증권",
+   "author": "권명준 / 조계철",
+   "date": "2026-12-30",
+   "title": "[관심필요한소형주] 인수 & 영역 확대 & 신제품",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162506",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 바이오포트의 올해 실적이 나아졌는데도 주가는 내렸다고 짚었습니다.",
+   "points": [
+    "2027년 성장동력으로 세 가지를 들었습니다.",
+    "보고서 제목은 인수, 영역 확대, 신제품을 앞세웠습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "개선된 실적의 수치와 인수 대상은 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98961",
+   "nid": "company-98961",
+   "type": "company",
+   "no": 13,
+   "name": "탑엔지니어링",
+   "code": "065130",
+   "sector": "",
+   "broker": "한국IR협의회",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "사업 포트폴리오 재편과 밸류업 추진에 주목",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98961",
+   "pdf": "https://stock.pstatic.net/stock-research/company/74/20261230_company_651850000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 탑엔지니어링의 올해 영업이익을 188억 원 흑자로 예상했습니다.",
+   "points": [
+    "올해 매출은 18.2% 늘어난 9,436억 원, 지배주주순이익은 45억 원으로 추정했습니다.",
+    "자동차 전장과 새 장비로 이익원을 넓히고, 배당·자사주 정책을 구체화하는 점을 투자 포인트로 꼽았습니다.",
+    "올해 예상 순자산의 0.3배에 거래된다고 적었습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "재평가에는 꾸준한 이익과 주주환원의 실제 집행이 필요하다고 했습니다."
+   ]
+  },
+  {
+   "id": "fn-1162498",
+   "nid": "",
+   "type": "company",
+   "no": 14,
+   "name": "탑엔지니어링",
+   "code": "",
+   "sector": "",
+   "broker": "한국IR협의회(리서치센터)",
+   "author": "이나연 / 권지승",
+   "date": "2026-12-30",
+   "title": "사업 포트폴리오 재편과 밸류업 추진에 주목",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162498",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한국IR협의회는 탑엔지니어링이 올해 흑자로 돌아설 것으로 전망했습니다.",
+   "points": [
+    "장비와 전자부품 두 사업을 하는 회사로, 사업 구성을 바꾸며 수익성을 높이고 있다고 했습니다.",
+    "기업가치를 끌어올리려는 회사의 움직임에 주목했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없습니다.",
+    "흑자 규모는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162513",
+   "nid": "",
+   "type": "industry",
+   "no": 1,
+   "name": "양방향미디어와서비스",
+   "code": "",
+   "sector": "양방향미디어와서비스",
+   "broker": "IBK투자증권",
+   "author": "이승훈 / 박상준",
+   "date": "2026-12-30",
+   "title": "IBKS Daily [인터넷/게임]",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162513",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "industry-47694",
+   "nid": "industry-47694",
+   "type": "industry",
+   "no": 2,
+   "name": "인터넷포탈",
+   "code": "",
+   "sector": "인터넷포탈",
+   "broker": "IBK투자증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "[IBKS Daily] 인터넷/게임",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47694",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/40/20261230_industry_185492000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "IBK투자증권의 인터넷·게임 일일 뉴스 모음으로, 카카오게임즈의 계열사 협력과 신작 일정을 다뤘습니다.",
+   "points": [
+    "신작 \"오딘Q\"가 내년 1월 26일 한국, 대만, 일본에 함께 나옵니다.",
+    "미투온(지난달 인수, 지분 39.56%)을 앞세워 캐주얼 게임과 소셜카지노로 넓힐 계획입니다."
+   ],
+   "checks": [
+    "뉴스 모음이며 투자의견은 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162507",
+   "nid": "",
+   "type": "industry",
+   "no": 3,
+   "name": "기계",
+   "code": "",
+   "sector": "기계",
+   "broker": "KB증권",
+   "author": "김선봉 / 성현동",
+   "date": "2026-12-30",
+   "title": "CES 2027, 관전 포인트 세 가지",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162507",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "KB증권은 CES 2027에서 볼 점으로 휴머노이드의 양산 일정, 주요 공급망, 로봇 손 기술을 꼽았습니다.",
+   "points": [
+    "로봇 전용 구역이 처음 생기고 로봇 분야 참가 회사 수도 역대 가장 많습니다.",
+    "12월 로봇 업종은 7.0% 올랐고 부품 회사와 현대차그룹이 이끌었다고 했습니다."
+   ],
+   "checks": [
+    "공개를 앞둔 국내 업체 이름과 종목 의견은 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47696",
+   "nid": "industry-47696",
+   "type": "industry",
+   "no": 4,
+   "name": "전기전자",
+   "code": "",
+   "sector": "전기전자",
+   "broker": "iM증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "MLCC Tracker #6 협상력은 여전히 공급사에",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47696",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/61/20261230_industry_124322000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "iM증권은 적층세라믹콘덴서(MLCC) 납기가 더 길어져 2027년에도 가격 협상력이 공급사에 남을 것으로 봤습니다.",
+   "points": [
+    "고용량 대형 제품의 납기가 30주에 가까워졌고, 품절 표본도 9개에서 11개로 늘었습니다.",
+    "삼성전기가 주요 고객 대부분과 내년 1분기 가격 인상에 합의한 것으로 전해진다고 했습니다.",
+    "새 공장 물량은 대부분 2028년 뒤에 나와 공급 부족이 이어질 것으로 전망했습니다."
+   ],
+   "checks": [
+    "데이터센터 건설 지연이 변수입니다. 1월 말 4분기 실적 발표에서 가격 협상 결과를 확인해야 한다고 했습니다."
+   ]
+  },
+  {
+   "id": "industry-47695",
+   "nid": "industry-47695",
+   "type": "industry",
+   "no": 5,
+   "name": "해운",
+   "code": "",
+   "sector": "해운",
+   "broker": "유진투자증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "중동에 이은 미국 걸프만 리스크",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47695",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/63/20261230_industry_260608000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유진투자증권은 미국의 쿠바 공습이 지금 해운업에 주는 영향은 제한적이지만, 길어지면 가스선과 유조선 운임이 오를 수 있다고 봤습니다.",
+   "points": [
+    "미국 원유 수출의 96%, LNG의 95%가 멕시코만에서 나갑니다. 29일 기준 항만과 해협 통항은 정상입니다.",
+    "초대형 LPG선 하루 수익은 10월 21만 달러에서 11만 달러로 내려와 있습니다.",
+    "국내 선사는 대부분 장기계약이라 운임 변동의 영향이 작다고 했습니다."
+   ],
+   "checks": [
+    "수출 물량 자체가 줄면 운임이 오히려 내릴 수 있다고 덧붙였습니다.",
+    "종목별 투자의견은 요약에 없습니다."
+   ]
+  }
+ ],
+ "unverified": [
+  "08:20 이후에 올라온 리포트는 들어 있지 않습니다. FnGuide 목록은 07:41에 조회한 것입니다. 저녁 회차에서 더해집니다.",
+  "목표주가 방향은 FnGuide 목록에 표시된 리포트에만 붙습니다. 목표주가가 있는 5건 가운데 삼성전자, 풍산, 포스코인터내셔널은 방향 칸이 비어 있습니다.",
+  "탑엔지니어링은 한국IR협의회의 같은 보고서가, IBK투자증권의 인터넷·게임 일일 자료는 같은 제목의 글이 두 목록에 다르게 적혀 두 건씩 실렸습니다.",
+  "삼성전기의 1분기 가격 인상 합의는 iM증권이 전한 내용이며 회사 발표로 확인하지 못했습니다.",
+  "마이크론 등락률은 오늘 모닝 브리핑, 삼성전기 수급은 어제 마감 브리핑 기준입니다.",
+  "요약 글만 읽고 썼습니다. 보고서 원문은 확인하지 않았습니다."
+ ],
+ "sources": [
+  {
+   "name": "FnGuide 리서치",
+   "what": "그날 전체 리포트 목록, 작성자, 목표주가 방향, 공식 요약(내부 리포트 브리핑 사이트를 거쳐 읽음)",
+   "url": "https://www.fnguide.com/Research/SearchReport"
+  },
+  {
+   "name": "네이버 증권 리서치",
+   "what": "투자의견, 목표주가, 작성 시점 주가, 요약 본문, 보고서 PDF",
+   "url": "https://m.stock.naver.com/research"
+  }
+ ],
+ "stats": {
+  "total": 19,
+  "company": 14,
+  "industry": 5,
+  "detailed": 17,
+  "unread": 2,
+  "up": 1,
+  "down": 1,
+  "new": 0
+ }
+}
