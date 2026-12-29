@@ -35,6 +35,8 @@ EXTRA_IDS = Path(__file__).resolve().parent / "toptoon_extra_ids.json"
 INTERVALS_MAX = 3000
 DIP_HOURS = 4              # 합계가 줄었다가 이 시간 안에 돌아오면 목록 누락으로 본다
 MIDNIGHT_HOURS = 6         # 자정 앞뒤 점이 이 간격 안이면 자정 값을 시간 비율로 나눠 구한다
+EST_MAX_DAYS = 4           # 집계가 빠진 구간이 이보다 길면 날짜별로 나누지 않고 빈칸으로 둔다
+SHAPE_DAYS, SHAPE_MIN = 14, 5   # 하루 안 시간대별 증가 비중은 빠지기 전 14일로 구하고, 쓸 수 있는 날이 5일이 안 되면 시간 비율로 나눈다
 NEW_DAYS = 14              # 공개된 지 이 날수 안에 더한 캐릭터는 '새로 나온 캐릭터'로 본다(teaz_collect.py 와 같은 값)
 FULL_SERIES_DAYS = 14
 KEEP_RATIO = 0.8           # 누적 합계가 직전 정상값의 이 비율 밑이면 캐릭터가 통째로 빠진 스냅샷으로 보고 그리지 않는다
@@ -158,6 +160,60 @@ def step(added, t0, t1):
     return sum(v for f, v, _, start in added.values() if t0 < f <= t1 and not (start and start > t0))
 
 
+def day_shape(points, until, added=None):
+    """until 이 있는 날의 앞 SHAPE_DAYS 일로 구한 하루 30분 칸별 증가 비중(합 1). 쓸 수 있는 날이 SHAPE_MIN 일이 안 되면 None(시간 비율로 나눔).
+    칸 하나라도 줄었거나(목록 변동 · HTS 와 맞닿는 날) 캐릭터를 손으로 더한 날은 뺀다."""
+    times = [t for t, _ in points]
+
+    def at(when):
+        k = bisect.bisect_left(times, when)
+        if k < len(points) and times[k] == when:
+            return points[k][1]
+        if not k or k == len(points) or times[k] - times[k - 1] > dt.timedelta(hours=MIDNIGHT_HOURS):
+            return None
+        (a, va), (b, vb) = points[k - 1], points[k]
+        return va + (vb - va) * ((when - a) / (b - a))
+
+    day0, total, n = dt.datetime.fromisoformat(kday(until)).replace(tzinfo=KST), [0.0] * 48, 0
+    for i in range(1, SHAPE_DAYS + 1):
+        d = day0 - dt.timedelta(days=i)
+        v = [at(d + dt.timedelta(minutes=30 * j)) for j in range(49)]
+        if None in v or v[48] <= v[0] or any(y < x for x, y in zip(v, v[1:])) or step(added or {}, d, d + dt.timedelta(days=1)):
+            continue
+        total = [x + (v[j + 1] - v[j]) / (v[48] - v[0]) for j, x in enumerate(total)]
+        n += 1
+    return [x / n for x in total] if n >= SHAPE_MIN else None
+
+
+def split_gap(points, a, b, added=None):
+    """집계가 빠진 구간(a → b)에 실제로 늘어난 양을 날짜별로 나눈 추정. 구간 전체의 증가는 앞뒤 누적값의 차이라 확정된 값이고(손으로 더한 캐릭터는 뺀다),
+    날짜 사이 배분만 빠지기 전의 시간대별 비중으로 추정한다. 반환: {날짜: 증가}(합 = 구간 증가). 나눌 수 없으면 {}."""
+    at = dict(points)
+    net = at[b] - at[a] - step(added or {}, a, b)
+    if net <= 0 or b - a > dt.timedelta(days=EST_MAX_DAYS):
+        return {}
+    shape = day_shape(points, a, added) or [1 / 48] * 48
+
+    def share(t0, t1):
+        d = dt.datetime.fromisoformat(kday(t0)).replace(tzinfo=KST)
+        x, y = ((t - d).total_seconds() / 1800 for t in (t0, t1))
+        return sum(w * max(0.0, min(y, j + 1) - max(x, j)) for j, w in enumerate(shape))
+
+    parts, t = [], a
+    while t < b:
+        end = min(b, dt.datetime.fromisoformat(kday(t)).replace(tzinfo=KST) + dt.timedelta(days=1))
+        parts.append((kday(t), share(t, end)))
+        t = end
+    whole, acc, done, out = sum(w for _, w in parts), 0.0, 0, {}
+    if whole <= 0:
+        return {}
+    for day, w in parts:            # 누적으로 반올림해 합이 구간 증가와 똑같게 한다
+        acc += w
+        out[day] = round(net * acc / whole) - done
+        done += out[day]
+    return out
+
+
 def intervals(points, seed_iv, first_ours, gaps=(), added=None):
     iv, cut = [], {a for a, _ in gaps}
     for (t0, v0), (t1, v1) in zip(points, points[1:]):
@@ -176,7 +232,8 @@ def intervals(points, seed_iv, first_ours, gaps=(), added=None):
 def daily_rows(points, seed_daily, first_ours, launch, now, gaps=(), added=None):
     """KST 날짜별 증가 = 다음 날 0시 값 − 그날 0시 값(HTS 와 같은 기준). 0시 점이 없으면 앞뒤 점으로 나눠 구하고, 그럴 수 없으면 그날 마지막 값.
     자체 수집 첫날 이전 날짜는 HTS 기록을 쓴다.
-    집계가 빠진 구간(gaps)에 늘어난 만큼은 어느 날 것인지 모르므로 빼고, 그날은 gap·partial 로 표시한다."""
+    집계가 빠진 구간(gaps)에 늘어난 만큼은 split_gap 으로 날짜별로 나눠 더하고, 그날은 gap 과 추정분 est 를 적는다(d 는 est 를 포함).
+    나눌 수 없으면(아직 빠져 있거나 너무 긴 구간) 그만큼은 빼고 gap·partial 로 표시한다."""
     by_day = {}
     for t, v in points:
         by_day[kday(t)] = (t, v)
@@ -215,6 +272,16 @@ def daily_rows(points, seed_daily, first_ours, launch, now, gaps=(), added=None)
         rows[day] = {"date": day, "d": v1 - prev - lost, "v1": v1, "partial": day == today or gap, "launch_day": day == launch_day}
         if gap:
             rows[day]["gap"] = True
+    for a, b in gaps:
+        if not b or first_ours and a < first_ours:
+            continue
+        acc = at[a]
+        for day, d in split_gap(points, a, b, added).items():
+            acc += d
+            r = rows.setdefault(day, {"date": day, "d": 0, "v1": at[b] if day == kday(b) else acc, "launch_day": day == launch_day, "gap": True})
+            r.update({"d": r["d"] + d, "est": r.get("est", 0) + d, "partial": day == today})
+            if day != kday(b):      # 그날 0시에 집계가 빠져 있었다 — 합계도 추정이다
+                r.update({"v1": acc, "v1_est": True})
     out = [rows[d] for d in sorted(rows)]
     return out
 
@@ -372,7 +439,7 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
         "series": [{"t": iso(t), "v": v} for t, v in ser],
         "daily": daily_rows(points, ((seed.get("svc") or {}).get(svc) or {}).get("daily"), first_seen_day, launch, now, gaps, added),
         "added": [{"t": iso(f), "n": sum(1 for x in fresh if x[0] == f), "count": sum(x[1] for x in fresh if x[0] == f)} for f in sorted({x[0] for x in fresh})],
-        "gaps": [{"t0": iso(a), "t1": iso(b) if b else None} for a, b in gaps], "incomplete": incomplete,
+        "gaps": [dict({"t0": iso(a), "t1": iso(b) if b else None}, **({"d": sum(split_gap(points, a, b, added).values()) or None} if b else {})) for a, b in gaps], "incomplete": incomplete,
         "chars": chars, "top5": chars[:5],
         "concentration": {"top5_share": rnd(sum(shares[:5]), 1), "hhi": rnd(sum(s * s for s in shares), 0)},
         "by_work": group(lambda c: c["work"]), "by_genre": group(lambda c: c["genre"]),

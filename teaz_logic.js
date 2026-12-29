@@ -186,6 +186,7 @@
   }
 
   // 지역별 일간 요약 — 하루가 다 찬 날만(첫날·오늘 제외). 어제 · 최근 7일 평균 · 직전 7일 대비(%) · 눈금 상한(중앙값 × 2.5)
+  // 집계가 빠져 일부를 추정한 날(est)도 하루로 치고, 최근 7일에 며칠 들었는지 est7 로 알린다
   function regStat(daily) {
     const full = (daily || []).filter(r => r.d != null && !r.partial);
     if (!full.length) return null;
@@ -193,7 +194,7 @@
     const l7 = full.slice(-7), p7 = full.slice(-14, -7);
     const a7 = avg(l7), b7 = p7.length === 7 && l7.length === 7 ? avg(p7) : null;
     const sorted = full.map(r => r.d).sort((x, y) => x - y), med = sorted[Math.floor(sorted.length / 2)];
-    return {last: full[full.length - 1], days: full.length, avg7: a7, n7: l7.length, chg: b7 ? (a7 / b7 - 1) * 100 : null, cap: med > 0 ? med * 2.5 : null};
+    return {last: full[full.length - 1], days: full.length, avg7: a7, n7: l7.length, est7: l7.filter(r => r.est).length, chg: b7 ? (a7 / b7 - 1) * 100 : null, cap: med > 0 ? med * 2.5 : null};
   }
 
   // 자료 시각이 오래됐는지(HTS 수집이 멈췄는지). 기본 2시간.

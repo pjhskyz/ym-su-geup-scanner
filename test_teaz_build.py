@@ -98,7 +98,7 @@ class BuildTest(unittest.TestCase):
 
 
 class GapTest(unittest.TestCase):
-    """캐릭터가 통째로 빠진 스냅샷(탑툰챗 KR 2026-12-24 12:00~)은 빈칸으로 두고, 앞뒤 증가 계산에 섞지 않는다."""
+    """캐릭터가 통째로 빠진 스냅샷(탑툰챗 KR 2026-12-24 12:00~)은 누적에서 빈칸으로 두고, 그 사이 늘어난 양은 날짜별로 나눠 추정으로 표시한다."""
     D = dt.datetime(2026, 12, 23, 0, 0, tzinfo=KST)
 
     def build(self, resume):
@@ -126,22 +126,41 @@ class GapTest(unittest.TestCase):
             (d / f"{name}.json").write_text(json.dumps(obj))
         return B.build(d)["data"]["services"]["toptoon"]
 
-    def test_gap_is_blank_and_not_counted_as_growth(self):
+    def test_gap_is_blank_in_total_and_split_by_day(self):
         s = self.build(dt.datetime(2026, 12, 27, 6, 0, tzinfo=KST))
-        self.assertEqual(s["gaps"], [{"t0": "2026-12-24T11:00:00+09:00", "t1": "2026-12-27T06:00:00+09:00"}])
+        self.assertEqual(s["gaps"], [{"t0": "2026-12-24T11:00:00+09:00", "t1": "2026-12-27T06:00:00+09:00", "d": 6700}])
         self.assertFalse(s["incomplete"])
         self.assertTrue(all(p["v"] > 80000 for p in s["series"]))
         self.assertTrue(all(i["d"] == 100 for i in s["intervals"]))
         day = {r["date"]: r for r in s["daily"]}
-        self.assertEqual(sorted(day), ["2026-12-24", "2026-12-27", "2026-12-28", "2026-12-29"])     # 25·26일은 만들지 않는다
-        self.assertEqual((day["2026-12-24"]["d"], day["2026-12-24"]["partial"], day["2026-12-24"]["gap"]), (1100, True, True))   # 0시 → 11시
-        self.assertEqual((day["2026-12-27"]["d"], day["2026-12-27"]["partial"], day["2026-12-27"]["gap"]), (1800, True, True))   # 06시 → 24시만
+        self.assertEqual(sorted(day), [f"2026-12-{d}" for d in range(24, 30)])
+        got = [(day[f"2026-12-{d}"]["d"], day[f"2026-12-{d}"]["est"], day[f"2026-12-{d}"]["partial"], day[f"2026-12-{d}"]["gap"]) for d in range(24, 28)]
+        self.assertEqual(got, [(2400, 1300, False, True), (2400, 2400, False, True), (2400, 2400, False, True), (2400, 600, False, True)])   # 24일 11시 → 27일 6시만 추정
+        self.assertEqual([(day[f"2026-12-{d}"]["v1"], day[f"2026-12-{d}"].get("v1_est")) for d in (24, 25, 26, 27)],
+                         [(94805, True), (97205, True), (99605, True), (102005, None)])                 # 27일 0시까지의 합계는 추정, 그 뒤는 실제
         self.assertEqual((day["2026-12-28"]["d"], day["2026-12-28"]["partial"]), (2400, False))
         self.assertNotIn("gap", day["2026-12-28"])
+        self.assertNotIn("est", day["2026-12-28"])
         self.assertEqual(s["growth"]["d24"], 2400)
 
-    def test_first_point_after_gap_has_no_daily_row(self):
-        s = self.build(self.D + dt.timedelta(days=6))                                                # 마지막 스냅샷이 다시 집계한 첫 점
+    def test_gap_is_split_by_usual_hours(self):
+        """하루 증가가 모두 저녁(18~24시)에 몰리는 서비스 — 빠진 낮에는 0, 빠진 저녁에 몰아서 나누고 합은 실제 증가와 같다. 손으로 더한 캐릭터는 증가로 치지 않는다."""
+        t0 = self.D - dt.timedelta(days=10)
+        v = lambda t: 50000 + 1200 * (t - t0).days + max(0, t.hour - 18) * 200
+        a, b = self.D + dt.timedelta(hours=12), self.D + dt.timedelta(days=2, hours=21)
+        ts = [t0 + dt.timedelta(hours=h) for h in range(24 * 14)]
+        added = {"x": (b, 7000, False, None)}
+        pts = [(t, v(t) + (7000 if t >= b else 0)) for t in ts if t <= a or t >= b]
+        self.assertEqual(list(B.split_gap(pts, a, b, added).values()), [1200, 1200, 600])
+        rows = {r["date"]: r for r in B.daily_rows(pts, [], ts[0], None, ts[-1], [(a, b)], added)}
+        self.assertEqual([(rows[f"2026-12-{d}"]["d"], rows[f"2026-12-{d}"]["est"], rows[f"2026-12-{d}"]["partial"]) for d in (23, 24, 25)],
+                         [(1200, 1200, False), (1200, 1200, False), (1200, 600, False)])
+
+    def test_gap_too_long_is_not_split(self):
+        s = self.build(self.D + dt.timedelta(days=6))                                                # 4일 넘게 빠졌고, 마지막 스냅샷이 다시 집계한 첫 점
+        self.assertIsNone(s["gaps"][0]["d"])
+        self.assertTrue(s["daily"][0]["partial"])
+        self.assertNotIn("est", s["daily"][0])
         self.assertEqual([r["date"] for r in s["daily"]], ["2026-12-24"])
         self.assertFalse(s["incomplete"])
 

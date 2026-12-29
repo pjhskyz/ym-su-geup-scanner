@@ -113,6 +113,8 @@ test('지역 일간 요약 — 하루가 다 찬 날만', () => {
   assert.equal(s.avg7, 20);
   assert.equal(s.chg, 100);
   assert.equal(s.last.d, 20);
+  assert.equal(s.est7, 0);
+  assert.equal(T.regStat(daily.map((r, i) => (i === 12 || i === 13 ? Object.assign({est: 5}, r) : r))).est7, 2);   // 일부 추정한 날도 하루로 치고 며칠인지 알린다
   assert.equal(T.regStat([{d: 1, partial: true}]), null);
 });
 

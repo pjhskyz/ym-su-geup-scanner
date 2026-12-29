@@ -121,14 +121,18 @@
     const bars = rows.map((r, i) => {
       const a = L + i * slot, w = Math.max(2, Math.min(44, slot * 0.62)), x = a + (slot - w) / 2, y = Y(Math.max(0, r.d));
       const d = `${r.date.slice(5, 7)}/${r.date.slice(8, 10)}`;
-      const note = r.launch_day ? ' (출시일 · 출시 시각부터)' : r.gap ? ' (집계가 빠진 시간 제외)' : r.partial ? (i === rows.length - 1 ? ' (오늘 · 진행 중)' : ' (첫 스냅샷부터)') : '';
+      const note = r.launch_day ? ' (출시일 · 출시 시각부터)' : r.est ? ` (집계가 빠진 시간의 ${n(r.est)}은 추정)` : r.gap ? ' (집계가 빠진 시간 제외)' : r.partial ? (i === rows.length - 1 ? ' (오늘 · 진행 중)' : ' (첫 스냅샷부터)') : '';
       const over = r.d > ymax;
-      const tip = `${d}${note} · 증가 ${sig(r.d)}${over ? ' (눈금 밖)' : ''} · 합계 ${n(r.v1)}${r.d_total != null && r.d_total !== r.d ? ` · 합계 차이로는 ${sig(r.d_total)} (목록 변동 포함)` : ''}`;
+      const tip = `${d}${note} · 증가 ${sig(r.d)}${over ? ' (눈금 밖)' : ''} · 합계 ${r.v1_est ? '약 ' : ''}${n(r.v1)}${r.d_total != null && r.d_total !== r.d ? ` · 합계 차이로는 ${sig(r.d_total)} (목록 변동 포함)` : ''}`;
       const lastI = i === rows.length - 1;
       const lab = labs || over || r.d < 0 || lastI ? `<text x="${(lastI && !labs ? a + slot : a + slot / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="${lastI && !labs ? 'end' : 'middle'}" class="tz-vl${r.partial ? ' p' : ''}">${n(r.d)}</text>` : '';
       const xl = ((i % every === 0 && rows.length - 1 - i >= every / 2) || i === rows.length - 1) ? `<text x="${(a + slot / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="tz-ax">${d}</text>` : '';
+      // 추정분(est)은 점선 테두리로 위에 쌓고, 실제로 센 만큼만 채운 막대로 그린다
+      const ym = r.est ? Y(Math.max(0, r.d - r.est)) : y;
+      const est = r.est ? `<rect x="${(x + 0.5).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, w - 1).toFixed(1)}" height="${Math.max(0, ym - y).toFixed(1)}" class="tz-bar-e"><title>${esc(tip)}</title></rect>` : '';
+      const real = r.est && r.d <= r.est ? '' : `<rect x="${x.toFixed(1)}" y="${ym.toFixed(1)}" width="${w.toFixed(1)}" height="${(H - B - ym).toFixed(1)}" rx="${r.est ? 0 : 3}" class="tz-bar${r.partial ? ' tz-bar-p' : ''}"><title>${esc(tip)}</title></rect>`;
       return `<g class="tz-bg" data-tz-pick="1" data-tip="${esc(tip)}"><rect x="${a.toFixed(1)}" y="${Tp}" width="${slot.toFixed(1)}" height="${H - B - Tp}" class="tz-hit"/>
-<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="3" class="tz-bar${r.partial ? ' tz-bar-p' : ''}"><title>${esc(tip)}</title></rect>${lab}${xl}</g>`;
+${real}${est}${lab}${xl}</g>`;
     }).join('');
     return `<svg class="tz-chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${esc(SVC_LABEL(svc))} 일간 증가">
 <line x1="${L}" x2="${Wd - R}" y1="${H - B}" y2="${H - B}" class="tz-base"/>${grid(0, ymax, 3, L, Wd, R, Y)}${bars}</svg>`;
@@ -280,14 +284,18 @@ ${Lt.conv != null ? `<div><span class="tz-kl">조회 → 채팅</span><div class
 <td class="nr num">${c.count != null ? K(c.count) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
   }
 
+  // 집계가 빠져 추정으로 나눠 넣은 구간 안내
+  const estNote = (s, who) => (s.gaps || []).filter(g => g.d).map(g => `<div class="tz-note">${who}${esc(mdhm(g.t0))} ~ ${esc(mdhm(g.t1))} 집계가 빠졌습니다. 그 사이 늘어난 합계 ${sig(g.d)}은 앞뒤 누적값으로 확인한 값이고, 날짜별로 나눈 것(점선 막대)만 직전 2주의 시간대별 비중으로 추정했습니다.</div>`).join('');
+
   function regionDaily(rows) {
     const have = rows.filter(r => (r[1].daily || []).some(x => x.d != null));
     if (have.length < 2) return '';
     const h = W(1) < 520 ? 150 : 170;
-    return `<section class="tz-card"><h3>지역별 일간 증가 <span class="tz-h3s">채팅 수 하루 증가분 · KST 자정 기준 · 지역마다 세로 눈금이 다름 · 연한 막대 = 하루가 다 차지 않은 날</span></h3>
-${have.map(([rg, s], i) => { const sx = T.regStat(s.daily); return `<h4 class="tz-h4${i ? '' : ' first'}">${rg} <span class="tz-h3s">${sx ? `${T.dayName(sx.last.date)} ${n(sx.last.d)} · 최근 ${n(sx.n7)}일 평균 ${n(sx.avg7)}${sx.chg == null ? '' : ` · 직전 7일 대비 ${sig(sx.chg, 1)}%`}` : '하루치 대기'}</span></h4>
+    return `<section class="tz-card"><h3>지역별 일간 증가 <span class="tz-h3s">채팅 수 하루 증가분 · KST 자정 기준 · 지역마다 세로 눈금이 다름 · 연한 막대 = 하루가 다 차지 않은 날${have.some(r => (r[1].daily || []).some(x => x.est)) ? ' · 점선 막대 = 집계가 빠져 추정한 값' : ''}</span></h3>
+${have.map(([rg, s], i) => { const sx = T.regStat(s.daily); return `<h4 class="tz-h4${i ? '' : ' first'}">${rg} <span class="tz-h3s">${sx ? `${T.dayName(sx.last.date)} ${n(sx.last.d)} · 최근 ${n(sx.n7)}일 평균 ${n(sx.avg7)}${sx.est7 ? `(${sx.est7}일은 일부 추정)` : ''}${sx.chg == null ? '' : ` · 직전 7일 대비 ${sig(sx.chg, 1)}%`}` : '하루치 대기'}</span></h4>
 ${daily('toptoon', s, {h, cap: sx && sx.cap})}`; }).join('')}
 <div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div>
+${have.map(([rg, s]) => estNote(s, `${rg} `)).join('')}
 <div class="tz-note">캐릭터 채팅만 집계(멀티 작품 미포함). 캐릭터가 추가·삭제된 날은 누적 합계가 한 번에 움직여 증가분이 튀거나 음수가 될 수 있다 — 눈금 밖으로 튄 날은 막대를 끝까지 채우고 실제 값을 적는다. 지역 간 집계 단위가 같은지는 확인되지 않았다.</div></section>`;
   }
 
@@ -347,9 +355,9 @@ ${st.view === 'inc' ? '<div class="tz-pick" aria-live="polite">막대를 누르�
 <div class="tz-legend"><span><i class="tz-li"></i>${esc(m.label)} 누적</span>${st.view === 'inc' ? '<span class="flat">막대 = 구간 시간당 증가</span>' : '<span class="flat">점 = 하루 마지막 스냅샷</span>'}${(s.gaps || []).length && st.view !== 'inc' ? '<span class="flat">점선 = 집계가 빠진 구간(추정해 채우지 않음)</span>' : ''}</div>
 ${(s.added || []).map(a => `<div class="tz-note">${esc(md(a.t))}부터 로그인해야 보이던 캐릭터 ${n(a.n)}개(당시 ${n(a.count)}건)를 합계에 더했습니다. 그만큼 뛴 것은 일간·30일 증가에서 뺍니다.</div>`).join('')}
 </section>
-<section class="tz-card"><h3>일간 증가 <span class="tz-h3s">하루 단위 · KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날(첫날·오늘${(s.gaps || []).length ? '·집계가 빠진 날' : ''})</span></h3>
+<section class="tz-card"><h3>일간 증가 <span class="tz-h3s">하루 단위 · KST 자정 기준 · 연한 막대 = 하루가 다 차지 않은 날(첫날·오늘${(s.gaps || []).some(g => !g.d) ? '·집계가 빠진 날' : ''})${(s.gaps || []).some(g => g.d) ? ' · 점선 막대 = 집계가 빠져 추정한 값' : ''}</span></h3>
 ${daily(k, s)}
-<div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div></section>
+<div class="tz-pick" aria-live="polite">막대를 누르면 날짜·증가량·합계가 여기 나옵니다</div>${estNote(s, '')}</section>
 <div class="tz-g2">
 <section class="tz-card"><h3>구간별 증가 <span class="tz-h3s">30분 스냅샷 · ${n((s.intervals || []).length)}구간</span></h3>${intervals(s)}</section>
 <section class="tz-card"><h3>원작별 합계 <span class="tz-h3s">${k === 'toptoon' ? '첫 해시태그(원작·시나리오 제목) 기준 · 전부 회사 제작' : '웹툰별'}</span></h3>${bars(s.by_work || [])}${k === 'toptoon' ? `<h4 class="tz-h4">출처별 <span class="tz-h3s">원작 IP = 탑툰 웹툰·노벨피아 원작 / 탑툰챗 오리지널 = 회사 자체 기획</span></h4>${bars(s.by_kind || [])}` : ''}</section>

@@ -64,6 +64,8 @@
 .tz-lab{fill:var(--tz-a);font-family:var(--mono);font-size:11.5px;font-weight:600}
 .tz-bar{fill:var(--tz-a);opacity:.85}
 .tz-bar-p{opacity:.35}
+.tz-bar-e{fill:var(--tz-a);fill-opacity:.16;stroke:var(--tz-a);stroke-width:1;stroke-dasharray:2.5 2}
+.tz-bg:hover .tz-bar-e,.tz-bg.on .tz-bar-e{fill-opacity:.4;stroke:#8cc4ff}
 .tz-hit{fill:transparent}
 .tz-bg{cursor:pointer}
 .tz-bg:hover .tz-bar,.tz-bg.on .tz-bar{opacity:1;fill:#8cc4ff}
