@@ -156,6 +156,19 @@ class GapTest(unittest.TestCase):
         self.assertEqual([(rows[f"2026-12-{d}"]["d"], rows[f"2026-12-{d}"]["est"], rows[f"2026-12-{d}"]["partial"]) for d in (23, 24, 25)],
                          [(1200, 1200, False), (1200, 1200, False), (1200, 600, False)])
 
+    def test_30_day_base_inside_gap(self):
+        """30일 전이 빠진 구간이면 그때까지의 추정 증가만 더한다 — 구간 끝에서 손으로 더한 7,000 은 섞이지 않는다."""
+        t = lambda h: self.D + dt.timedelta(hours=h)
+        pts = [(t(0), 1000), (t(10), 1100), (t(60), 8600), (t(70), 8700)]
+        gaps, added = [(t(10), t(60))], {"x": (t(60), 7000, False, None)}
+        self.assertEqual(B.base_at(pts, t(20), gaps=gaps, added=added), (t(20), 1200))
+        self.assertEqual(B.base_at(pts, t(50), gaps=gaps, added=added), (t(50), 1500))               # 앞 점에서 36시간이 넘어도 비지 않는다
+        self.assertEqual(B.base_at(pts, t(10), gaps=gaps, added=added), (t(10), 1100))
+        self.assertEqual(B.base_at(pts, t(60), gaps=gaps, added=added), (t(60), 8600))
+        far = [(t(0), 1000), (t(10), 1100), (t(130), 9000)]                                          # 나눌 수 없는 긴 구간은 앞 점(36시간 안)만 쓴다
+        self.assertEqual(B.base_at(far, t(30), gaps=[(t(10), t(130))]), (t(10), 1100))
+        self.assertIsNone(B.base_at(far, t(60), gaps=[(t(10), t(130))]))
+
     def test_gap_too_long_is_not_split(self):
         s = self.build(self.D + dt.timedelta(days=6))                                                # 4일 넘게 빠졌고, 마지막 스냅샷이 다시 집계한 첫 점
         self.assertIsNone(s["gaps"][0]["d"])

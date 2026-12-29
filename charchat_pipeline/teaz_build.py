@@ -84,9 +84,14 @@ def value_at(points: list[tuple[dt.datetime, float]], when: dt.datetime, slack_h
     return None
 
 
-def base_at(points, when: dt.datetime, slack_h: float = 36):
+def base_at(points, when: dt.datetime, slack_h: float = 36, gaps=(), added=None):
     """when 시점의 합계. 한 시간 안쪽에 점이 있으면 그 값, 없으면 앞뒤 점 사이를 시간 비율로 나눈 값(오래된 이력은 하루 한 점뿐이라).
-    앞쪽 점만 있으면 그 점을 쓰고, slack_h 시간보다 멀면 None. 반환: (시각, 값)"""
+    앞쪽 점만 있으면 그 점을 쓰고, slack_h 시간보다 멀면 None. 반환: (시각, 값)
+    집계가 빠진 구간(gaps) 안이면 앞 정상값에 그때까지의 추정 증가를 더한다 — 구간 끝에서 손으로 더한 캐릭터의 누적이 섞이지 않게 뒤 점과 잇지 않는다."""
+    for g0, g1 in gaps:
+        if g0 < when and (not g1 or when < g1):
+            curve = gap_curve(points, g0, g1, added) if g1 else None
+            return (when, round(dict(points)[g0] + curve(when))) if curve else value_at(points, when, slack_h)
     a = value_at(points, when, slack_h)
     if not a or (when - a[0]).total_seconds() <= 3600:
         return a
@@ -185,31 +190,37 @@ def day_shape(points, until, added=None):
     return [x / n for x in total] if n >= SHAPE_MIN else None
 
 
-def split_gap(points, a, b, added=None):
-    """집계가 빠진 구간(a → b)에 실제로 늘어난 양을 날짜별로 나눈 추정. 구간 전체의 증가는 앞뒤 누적값의 차이라 확정된 값이고(손으로 더한 캐릭터는 뺀다),
-    날짜 사이 배분만 빠지기 전의 시간대별 비중으로 추정한다. 반환: {날짜: 증가}(합 = 구간 증가). 나눌 수 없으면 {}."""
+def gap_curve(points, a, b, added=None):
+    """집계가 빠진 구간(a → b)에서 a 부터 t 까지 늘어난 양을 돌려주는 함수(추정). 구간 전체의 증가는 앞뒤 누적값의 차이라 확정된 값이고(손으로 더한 캐릭터는 뺀다),
+    그 사이 배분만 빠지기 전의 시간대별 비중으로 추정한다. 늘지 않았거나 너무 긴 구간이면 None."""
     at = dict(points)
     net = at[b] - at[a] - step(added or {}, a, b)
     if net <= 0 or b - a > dt.timedelta(days=EST_MAX_DAYS):
-        return {}
+        return None
     shape = day_shape(points, a, added) or [1 / 48] * 48
 
-    def share(t0, t1):
-        d = dt.datetime.fromisoformat(kday(t0)).replace(tzinfo=KST)
-        x, y = ((t - d).total_seconds() / 1800 for t in (t0, t1))
-        return sum(w * max(0.0, min(y, j + 1) - max(x, j)) for j, w in enumerate(shape))
+    def share(t):
+        total, x = 0.0, a
+        while x < t:
+            d = dt.datetime.fromisoformat(kday(x)).replace(tzinfo=KST)
+            y = min(t, d + dt.timedelta(days=1))
+            p, q = (x - d).total_seconds() / 1800, (y - d).total_seconds() / 1800
+            total += sum(w * max(0.0, min(q, k + 1) - max(p, k)) for k, w in enumerate(shape))
+            x = y
+        return total
 
-    parts, t = [], a
-    while t < b:
-        end = min(b, dt.datetime.fromisoformat(kday(t)).replace(tzinfo=KST) + dt.timedelta(days=1))
-        parts.append((kday(t), share(t, end)))
-        t = end
-    whole, acc, done, out = sum(w for _, w in parts), 0.0, 0, {}
-    if whole <= 0:
-        return {}
-    for day, w in parts:            # 누적으로 반올림해 합이 구간 증가와 똑같게 한다
-        acc += w
-        out[day] = round(net * acc / whole) - done
+    whole = share(b)
+    return (lambda t: net * share(t) / whole) if whole > 0 else None
+
+
+def split_gap(points, a, b, added=None):
+    """집계가 빠진 구간의 증가를 날짜별로 나눈 추정(gap_curve). 반환: {날짜: 증가}(합 = 구간 증가). 나눌 수 없으면 {}."""
+    curve = gap_curve(points, a, b, added)
+    t, done, out = a, 0, {}
+    while curve and t < b:          # 누적으로 반올림해 합이 구간 증가와 똑같게 한다
+        day = kday(t)
+        t = min(b, dt.datetime.fromisoformat(day).replace(tzinfo=KST) + dt.timedelta(days=1))
+        out[day] = round(curve(t)) - done
         done += out[day]
     return out
 
@@ -400,9 +411,11 @@ def build_service(svc, latest_svc, points, seed, static_meta, recent, daily_snap
         if r and asof > r[0]:
             g["rate_recent"] = rnd((same(r[0]) - r[1]) / ((asof - r[0]).total_seconds() / 3600), 1)
             g["rate_recent_from"] = iso(r[0])
-        m = base_at(points, asof - dt.timedelta(days=30))
+        m = base_at(points, asof - dt.timedelta(days=30), gaps=gaps, added=added)
         if m and m[1]:
             g["mom"], g["mom_pct"], g["mom_base_t"] = same(m[0]) - m[1], rnd((same(m[0]) / m[1] - 1) * 100, 1), iso(m[0])
+            if any(b and a < m[0] < b for a, b in gaps):
+                g["mom_base_est"] = True        # 30일 전에 집계가 빠져 있어 그때 합계를 추정했다
             if late(m[0]):
                 g["mom_excl"] = len(late(m[0]))
         else:

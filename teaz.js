@@ -181,7 +181,7 @@ ${real}${est}${lab}${xl}</g>`;
   function kpis(s) {
     const Lt = s.latest || {}, g = s.growth || {}, lt = s.lifetime || {}, m = s.meta || {};
     const mom = g.mom != null
-      ? `<div class="tz-kv num ${cls(g.mom_pct)}">${sig(g.mom_pct, 1)}%</div><div class="tz-ks">${dl(g.mom)} 30일 전 대비 · 기준 ${esc(md(g.mom_base_t))}${g.mom_excl ? ` · 과거 값 없는 ${n(g.mom_excl)}개 제외` : ''}</div>`
+      ? `<div class="tz-kv num ${cls(g.mom_pct)}">${sig(g.mom_pct, 1)}%</div><div class="tz-ks">${dl(g.mom)} 30일 전 대비 · 기준 ${esc(md(g.mom_base_t))}${g.mom_base_est ? '(집계가 빠져 추정)' : ''}${g.mom_excl ? ` · 과거 값 없는 ${n(g.mom_excl)}개 제외` : ''}</div>`
       : `<div class="tz-kv tz-kv-s">MoM 데이터 쌓이는 중 <span class="tz-dn">D-${n(g.mom_days_left)}</span></div>
 <div class="tz-ks">첫 기록 ${esc(mdhm(g.first_t))} 이후 ${dl(g.since_first)} · 24h ${g.d24 == null ? '<span class="flat">대기</span>' : dl(g.d24)} · 시간당 <b class="num">${tnum(g.rate_all)}</b></div>`;
     const ratio = g.rate_recent != null && g.rate_all ? g.rate_recent / g.rate_all : null;
