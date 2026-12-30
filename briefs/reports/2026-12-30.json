@@ -3,32 +3,36 @@
  "id": "2026-12-30",
  "kind": "reports",
  "report_date": "2026-12-30",
- "asof": "08:20",
- "title": "기업 14건·산업 5건 — 신한투자증권은 SK하이닉스 목표주가를 1,900,000원으로 낮추면서도 4분기 영업이익 100조 원 초과를 전망, 삼성전자는 320,000원 제시. 키움증권은 이마트를 96,000원으로 상향, iM증권은 MLCC 공급 부족 지속에 주목",
+ "asof": "18:21",
+ "title": "리포트 59건 — 신한투자증권 삼성전자 32만 원·SK하이닉스 190만 원으로 목표주가 하향, 대신증권은 게임주 8곳 분석 시작, 은행·보험은 이자마진과 배당 여력",
  "editions": [
   {
    "asof": "08:20",
    "total": 19
+  },
+  {
+   "asof": "18:21",
+   "total": 59
   }
  ],
  "summary": [
   {
    "kind": "fact",
-   "text": "아침 08:20 기준 새 리포트는 기업 14건, 산업 5건으로 모두 19건입니다. FnGuide 목록 13건(07:41 조회)과 네이버 증권 자료를 합친 것이며, 어제 날짜인 하나증권의 포스코인터내셔널 1건이 뒤늦게 들어왔습니다. 유안타증권이 소형주 중심으로 5건을 내 가장 많습니다. 2건은 읽을 요약이 없었습니다."
+   "text": "12월 30일 리포트는 59건입니다. 기업 38건, 산업 21건이고 저녁에 40건이 더해졌습니다. 대신증권이 게임사 8곳과 게임 업종 분석을 한꺼번에 시작했고, 은행 3건과 보험 2건이 나왔습니다. 5건은 읽을 글이 없어 목록만 실었습니다."
   },
   {
    "kind": "fact",
-   "text": "목표주가가 달린 자료는 5건입니다. 신한투자증권은 SK하이닉스를 1,900,000원으로 낮췄고 삼성전자는 320,000원, 풍산은 91,000원을 제시했습니다. 키움증권은 이마트를 96,000원으로 올렸고, 하나증권의 포스코인터내셔널은 105,000원입니다. 이마트는 어제 NH투자증권이 100,000원으로 낮춘 종목이어서 두 증권사의 방향이 엇갈렸습니다."
+   "text": "신한투자증권은 삼성전자를 320,000원, SK하이닉스를 1,900,000원으로 낮췄습니다. 언론 보도에 따르면 직전은 45만 원과 300만 원입니다. 풍산, 이노션, 파트론, LG생활건강도 내려갔고 이마트와 티엘비는 올라갔습니다. 현대차증권은 카카오페이 43,000원을 새로 냈습니다."
   },
   {
    "kind": "infer",
-   "text": "간밤 시장과 겹치는 주제는 메모리입니다. 미국에서 마이크론이 4.54% 내린 날, 신한투자증권은 중국 고객의 재고 조정으로 두 회사의 4분기 출하가 예상보다 적겠지만 실적은 견조하다고 봤습니다. 어제 기관이 1,633억 원 순매도한 삼성전기에는 iM증권의 MLCC 가격 인상 전망이 나왔습니다. KB증권의 CES 로봇 자료는 중국이 로봇 수출 허가제를 시작한 때와 겹칩니다."
+   "text": "오늘 삼성전자(-2.76%)와 SK하이닉스(-2.85%)가 내린 가운데 신한투자증권은 출하 전망을 낮추면서도 이익은 견조하다고 봤고, KB증권은 우려가 주가에 이미 반영됐다고 했습니다. 태양광은 중국의 공급 조절이 실제 가격으로 이어지는지, 보험은 준비금 개편이 결산 배당으로 이어지는지가 확인할 점입니다."
   }
  ],
  "basis": "목록·작성자·목표주가 방향은 FnGuide 기준이고, 목표주가 금액·작성 시점 주가·PDF는 네이버 증권 리서치 기준입니다. 요약은 FnGuide 공식 요약을 정리한 내부 브리핑과 네이버 증권의 요약 본문을 읽고 다시 쓴 것이며, 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이고 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했고, 네이버 증권에 없는 리포트는 비워 둡니다.",
  "items": [
   {
-   "id": "company-98965",
+   "id": "fn-1162511",
    "nid": "company-98965",
    "type": "company",
    "no": 1,
@@ -36,17 +40,18 @@
    "code": "005930",
    "sector": "IT",
    "broker": "신한투자증권",
-   "author": "",
+   "author": "김형태",
    "date": "2026-12-30",
    "title": "약세 시나리오를 선반영한 주가",
    "opinion": "매수",
    "target": 320000.0,
-   "change": "",
+   "change": "down",
    "price": 181100.0,
    "upside": 76.7,
    "link": "https://m.stock.naver.com/research/company/98965",
    "pdf": "https://stock.pstatic.net/stock-research/company/21/20261230_company_462889000.pdf",
    "src": [
+    "fnguide",
     "naver"
    ],
    "added": "08:20",
@@ -97,10 +102,105 @@
    ]
   },
   {
+   "id": "fn-1162612",
+   "nid": "",
+   "type": "company",
+   "no": 3,
+   "name": "NAVER",
+   "code": "035420",
+   "sector": "커뮤니케이션서비스",
+   "broker": "BNK투자증권",
+   "author": "이종원",
+   "date": "2026-12-30",
+   "title": "‘27 년 멀티플의 회복조건",
+   "opinion": "매수",
+   "target": 300000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162612",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "BNK투자증권은 네이버의 주가 평가가 회복되려면 성장 규모보다 투자한 돈을 거둬들이는 속도가 중요하다고 봤습니다.",
+   "points": [
+    "물류 경쟁력을 높이는 일도 투자 효율이 갖춰진 뒤의 문제라고 했습니다.",
+    "2027년에 평가가 다시 높아질 조건을 주로 다뤘고, 목표주가 300,000원은 유지했습니다."
+   ],
+   "checks": [
+    "두나무 결합 불허(12/30 공정위 발표)를 반영했는지는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162613",
+   "nid": "",
+   "type": "company",
+   "no": 4,
+   "name": "카카오",
+   "code": "035720",
+   "sector": "커뮤니케이션서비스",
+   "broker": "BNK투자증권",
+   "author": "이종원",
+   "date": "2026-12-30",
+   "title": "인적분할 이후에도 중요한 본원적 이익 체력",
+   "opinion": "매수",
+   "target": 44000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162613",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1162556",
+   "nid": "",
+   "type": "company",
+   "no": 5,
+   "name": "에이피알",
+   "code": "278470",
+   "sector": "경기관련소비재",
+   "broker": "한국투자증권",
+   "author": "김명주",
+   "date": "2026-12-30",
+   "title": "4Q26 Preview: 새해 복 많이 받으세요",
+   "opinion": "매수",
+   "target": 450000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162556",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한국투자증권은 에이피알의 4분기 영업이익이 시장 기대를 4.7% 웃돌 것으로 예상했습니다. 목표주가 450,000원은 유지했습니다.",
+   "points": [
+    "닥터멜락신은 보수적으로 잡아도 2027년 순이익 추정치를 9.2% 끌어올린다고 계산했습니다.",
+    "주가가 싸졌다는 점이 부각되며 회복할 것으로 봤습니다."
+   ],
+   "checks": [
+    "닥터멜락신과 관련한 거래 조건과 시점은 읽은 글에 없습니다."
+   ]
+  },
+  {
    "id": "company-98945",
    "nid": "company-98945",
    "type": "company",
-   "no": 3,
+   "no": 6,
    "name": "포스코인터내셔널",
    "code": "047050",
    "sector": "산업재",
@@ -132,10 +232,178 @@
    ]
   },
   {
+   "id": "company-98980",
+   "nid": "company-98980",
+   "type": "company",
+   "no": 7,
+   "name": "크래프톤",
+   "code": "259960",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "배틀그라운드, 원툴이 아닌 플랫폼",
+   "opinion": "Buy",
+   "target": 280000.0,
+   "change": "",
+   "price": 198900.0,
+   "upside": 40.8,
+   "link": "https://m.stock.naver.com/research/company/98980",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_879713000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 크래프톤 분석을 새로 시작하며 목표주가 280,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 상각전영업이익(EBITDA) 1조 6,117억 원에 6.0배를 곱한 값입니다.",
+    "비교 회사 넷이즈의 6.1배와 크래프톤의 최근 1년 평균 5.5배를 함께 참고했습니다.",
+    "제목에서 배틀그라운드를 게임 하나가 아닌 플랫폼으로 봤습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162552",
+   "nid": "",
+   "type": "company",
+   "no": 8,
+   "name": "카카오페이",
+   "code": "377300",
+   "sector": "IT",
+   "broker": "현대차증권",
+   "author": "김성훈",
+   "date": "2026-12-30",
+   "title": "탄탄한 본업 위에 판은 더 커진다",
+   "opinion": "BUY",
+   "target": 43000.0,
+   "change": "new",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162552",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "현대차증권은 카카오페이의 결제 본업이 탄탄한 데다 새 사업 기회까지 더해진다고 봤습니다. 목표주가 43,000원을 새로 냈습니다.",
+   "points": [
+    "자회사들이 함께 기여해 실적이 좋았다고 평가했습니다.",
+    "AI가 대신 물건을 사는 에이전틱 커머스와 스테이블코인을 새 기회로 꼽았습니다."
+   ],
+   "checks": [
+    "실적 수치와 새 사업의 시작 시점은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98979",
+   "nid": "company-98979",
+   "type": "company",
+   "no": 9,
+   "name": "NC",
+   "code": "036570",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "한국 대표 클래식 IP 보유",
+   "opinion": "Buy",
+   "target": 250000.0,
+   "change": "",
+   "price": 183200.0,
+   "upside": 36.5,
+   "link": "https://m.stock.naver.com/research/company/98979",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_133661000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 NC 분석을 새로 시작하며 목표주가 250,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 EBITDA 6,610억 원에 6.0배를 곱해 계산했습니다.",
+    "넷이즈의 6.1배와 NC의 최근 1년 평균 6.3배를 참고한 배수입니다.",
+    "제목에서 한국을 대표하는 클래식 IP를 가진 회사로 소개했습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98982",
+   "nid": "company-98982",
+   "type": "company",
+   "no": 10,
+   "name": "LG생활건강",
+   "code": "051900",
+   "sector": "경기관련소비재",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "닥터그루트로도 아직은 메우기 어려운 골",
+   "opinion": "Buy",
+   "target": 250000.0,
+   "change": "",
+   "price": 237500.0,
+   "upside": 5.3,
+   "link": "https://m.stock.naver.com/research/company/98982",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_114876000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 LG생활건강의 4분기 실적 부담이 크다며 목표주가를 250,000원으로 낮췄습니다.",
+   "points": [
+    "화장품은 미국 자회사 에이본 매각으로 분기마다 600억 원가량의 매출이 비고, 희망퇴직 비용과 마케팅비도 늘었습니다.",
+    "생활용품은 홈플러스 쪽 매출이 빠져 부진하고, 음료는 값을 올렸지만 수요가 약하다고 봤습니다.",
+    "목표주가는 2027년 예상 주당순이익 12,329원에 20.5배를 적용했습니다."
+   ],
+   "checks": [
+    "직전 목표주가 금액은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98973",
+   "nid": "company-98973",
+   "type": "company",
+   "no": 11,
+   "name": "넷마블",
+   "code": "251270",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "조용히 글로벌 퍼블리셔가 되어 있었다",
+   "opinion": "MarketPerform",
+   "target": 35000.0,
+   "change": "",
+   "price": 31750.0,
+   "upside": 10.2,
+   "link": "https://m.stock.naver.com/research/company/98973",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_22679000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 넷마블 분석을 중립에 해당하는 의견으로 시작하며 목표주가 35,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 EBITDA 3,828억 원에 세계 게임 유통사 평균인 9.0배를 적용했습니다.",
+    "제목에서 넷마블이 어느새 글로벌 퍼블리셔가 됐다고 표현했습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
    "id": "fn-1162499",
    "nid": "company-98962",
    "type": "company",
-   "no": 4,
+   "no": 12,
    "name": "이마트",
    "code": "139480",
    "sector": "경기관련소비재",
@@ -166,10 +434,111 @@
    ]
   },
   {
+   "id": "company-98975",
+   "nid": "company-98975",
+   "type": "company",
+   "no": 13,
+   "name": "펄어비스",
+   "code": "263750",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "사막에서 축적한 기술력",
+   "opinion": "MarketPerform",
+   "target": 34000.0,
+   "change": "",
+   "price": 28800.0,
+   "upside": 18.1,
+   "link": "https://m.stock.naver.com/research/company/98975",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_238607000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 펄어비스 분석을 중립에 해당하는 의견으로 시작하며 목표주가 34,000원을 제시했습니다.",
+   "points": [
+    "2027년과 2028년 예상 EBITDA의 평균인 2,043억 원에 7.8배를 곱했습니다.",
+    "비교 회사 평균은 11.2배이지만 미래 이익의 불확실성을 감안해 30% 깎았습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98976",
+   "nid": "company-98976",
+   "type": "company",
+   "no": 14,
+   "name": "시프트업",
+   "code": "462870",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "서브컬처 승리의 여신 반복되는 강림의 가능성",
+   "opinion": "Buy",
+   "target": 35000.0,
+   "change": "",
+   "price": 27650.0,
+   "upside": 26.6,
+   "link": "https://m.stock.naver.com/research/company/98976",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_846258000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 시프트업 분석을 새로 시작하며 목표주가 35,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 EBITDA 1,000억 원에 14.3배를 적용했습니다. 해외 액션 RPG 콘솔 게임사들의 평균 배수입니다.",
+    "제목에서 서브컬처 게임의 흥행이 되풀이될 가능성을 짚었습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162519",
+   "nid": "company-98974",
+   "type": "company",
+   "no": 15,
+   "name": "금호타이어",
+   "code": "073240",
+   "sector": "경기관련소비재",
+   "broker": "대신증권",
+   "author": "김귀연 / 박서영",
+   "date": "2026-12-30",
+   "title": "선반영된 악재, 재반영될 호재",
+   "opinion": "Buy",
+   "target": 8000.0,
+   "change": "keep",
+   "price": 5400.0,
+   "upside": 48.1,
+   "link": "https://m.stock.naver.com/research/company/98974",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_263208000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "대신증권은 금호타이어 주가가 악재를 이미 반영했고 광주 공장부지 매각이라는 호재가 남았다고 봤습니다. 목표주가 8,000원은 유지했습니다.",
+   "points": [
+    "4분기 매출은 1.2조 원으로 6% 늘지만 영업이익은 1,029억 원으로 29% 줄 것으로 예상했습니다.",
+    "원재료와 운임 상승, 유럽의 중국산 타이어 관세가 부담입니다.",
+    "1월 7일로 보도된 호남권 반도체 클러스터 협약식을 단기 반등 계기로 꼽았습니다."
+   ],
+   "checks": [
+    "협약식 일정은 언론 보도를 옮긴 것이고, 부지 매각 금액과 시점은 읽은 글에 없습니다."
+   ]
+  },
+  {
    "id": "fn-1162512",
    "nid": "company-98966",
    "type": "company",
-   "no": 5,
+   "no": 16,
    "name": "풍산",
    "code": "103140",
    "sector": "소재",
@@ -179,7 +548,7 @@
    "title": "구리 가격과 환율이 동시에 부담인 4분기",
    "opinion": "매수",
    "target": 91000.0,
-   "change": "",
+   "change": "down",
    "price": 56200.0,
    "upside": 61.9,
    "link": "https://m.stock.naver.com/research/company/98966",
@@ -202,39 +571,109 @@
    ]
   },
   {
-   "id": "fn-1162519",
+   "id": "company-98981",
+   "nid": "company-98981",
+   "type": "company",
+   "no": 17,
+   "name": "카카오게임즈",
+   "code": "293490",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "운영자금 수혈 이후 사업 정상화 시도 중",
+   "opinion": "MarketPerform",
+   "target": 13000.0,
+   "change": "",
+   "price": 12470.0,
+   "upside": 4.3,
+   "link": "https://m.stock.naver.com/research/company/98981",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_807214000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 카카오게임즈 분석을 중립에 해당하는 의견으로 시작했습니다. 제목에서 운영자금을 받은 뒤 사업 정상화를 시도하는 단계로 봤습니다.",
+   "points": [
+    "2027년 예상 EBITDA 1,296억 원에 9.5배를 적용했습니다.",
+    "배수는 세계 게임 유통사들의 평균을 따랐습니다."
+   ],
+   "checks": [
+    "목표주가가 네이버 표에는 13,000원, 요약 본문에는 12,000원으로 달라 PDF에서 확인이 필요합니다."
+   ]
+  },
+  {
+   "id": "company-98977",
+   "nid": "company-98977",
+   "type": "company",
+   "no": 18,
+   "name": "더블유게임즈",
+   "code": "192080",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "불황 속에 찾게 되는 카지노 게임",
+   "opinion": "Buy",
+   "target": 85000.0,
+   "change": "",
+   "price": 61500.0,
+   "upside": 38.2,
+   "link": "https://m.stock.naver.com/research/company/98977",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_374198000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 더블유게임즈 분석을 새로 시작하며 목표주가 85,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 EBITDA 3,095억 원에 3.1배를 적용했습니다. 소셜카지노와 캐주얼 게임을 하는 플레이티카의 배수입니다.",
+    "제목에서 카지노 게임을 불황에 찾는 게임으로 표현했습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162551",
    "nid": "",
    "type": "company",
-   "no": 6,
-   "name": "금호타이어",
-   "code": "073240",
-   "sector": "경기관련소비재",
-   "broker": "대신증권",
-   "author": "김귀연 / 박서영",
+   "no": 19,
+   "name": "티엘비",
+   "code": "356860",
+   "sector": "IT",
+   "broker": "메리츠증권",
+   "author": "양승수",
    "date": "2026-12-30",
-   "title": "선반영된 악재, 재반영될 호재",
-   "opinion": "",
-   "target": null,
-   "change": "",
+   "title": "메모리 기판, 새로운 업사이클의 주인공",
+   "opinion": "BUY",
+   "target": 56000.0,
+   "change": "up",
    "price": null,
    "upside": null,
-   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162519",
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162551",
    "pdf": "",
    "src": [
     "fnguide"
    ],
-   "added": "08:20",
-   "status": "unread",
-   "one_line": "",
-   "points": [],
-   "checks": [],
-   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "메리츠증권은 티엘비의 4분기 실적이 이미 높아진 시장 기대까지 넘을 것으로 봤습니다. 적정주가를 56,000원으로 올렸습니다.",
+   "points": [
+    "메모리 기판의 판매가격 인상 흐름이 아직 끝나지 않았다고 판단했습니다.",
+    "제목에서 메모리 기판을 새로운 상승 국면의 주인공으로 꼽았습니다."
+   ],
+   "checks": [
+    "실적 추정치와 직전 적정주가는 읽은 글에 없습니다."
+   ]
   },
   {
    "id": "fn-1162501",
    "nid": "company-98967",
    "type": "company",
-   "no": 7,
+   "no": 20,
    "name": "제이에스링크",
    "code": "127120",
    "sector": "건강관리",
@@ -266,10 +705,143 @@
    ]
   },
   {
+   "id": "fn-1162522",
+   "nid": "",
+   "type": "company",
+   "no": 21,
+   "name": "이노션",
+   "code": "214320",
+   "sector": "커뮤니케이션서비스",
+   "broker": "NH투자증권",
+   "author": "이화정",
+   "date": "2026-12-30",
+   "title": "안정성을 원한다면",
+   "opinion": "BUY",
+   "target": 23000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162522",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "NH투자증권은 이노션을 실적과 배당의 균형이 좋은 회사로 평가하면서도 목표주가는 23,000원으로 낮췄습니다.",
+   "points": [
+    "4분기에는 계절적인 비용이 들어가 이익에 부담이 된다고 했습니다.",
+    "2027년에도 새 사업 확대와 비용 줄이기가 이어질 것으로 예상했습니다."
+   ],
+   "checks": [
+    "목표주가를 낮춘 이유와 직전 금액은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162610",
+   "nid": "",
+   "type": "company",
+   "no": 22,
+   "name": "노타",
+   "code": "486990",
+   "sector": "IT",
+   "broker": "BNK투자증권",
+   "author": "이종원",
+   "date": "2026-12-30",
+   "title": "‘27년: NetsPresso 플랫폼 경쟁력의 지속향상 기대",
+   "opinion": "매수",
+   "target": 38000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162610",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "BNK투자증권은 노타의 사업이 AI 경량화에서 데이터센터와 기업용 AI로 넓어진다고 봤습니다. 목표주가 38,000원은 유지했습니다.",
+   "points": [
+    "기기 안에서 바로 돌아가는 온디바이스 AI와 엣지 AI의 필요성이 커진다고 진단했습니다.",
+    "넷츠프레소 플랫폼에서 되풀이되는 매출이 나올 것으로 기대했습니다."
+   ],
+   "checks": [
+    "매출과 이익 추정치는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162541",
+   "nid": "",
+   "type": "company",
+   "no": 23,
+   "name": "엘티씨",
+   "code": "170920",
+   "sector": "IT",
+   "broker": "BNK투자증권",
+   "author": "김영규",
+   "date": "2026-12-30",
+   "title": "최대주주 변경: 엘에스이 할인 해소의 출발점",
+   "opinion": "매수",
+   "target": 79000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162541",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "BNK투자증권은 엘티씨의 최대주주 변경이 엘에스이의 저평가를 푸는 출발점이라고 해석했습니다. 목표주가 79,000원은 유지했습니다.",
+   "points": [
+    "창원기전이 2,000억 원에 경영권을 사들입니다.",
+    "2027년에 최대 실적을 낼 것이라는 전망도 바꾸지 않았습니다."
+   ],
+   "checks": [
+    "엘티씨 주가는 12/30에 11.11% 내렸습니다(네이버 종가). 보고서가 이 하락을 다뤘는지는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "company-98978",
+   "nid": "company-98978",
+   "type": "company",
+   "no": 24,
+   "name": "컴투스",
+   "code": "078340",
+   "sector": "커뮤니케이션서비스",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "야구로 기본은 하는 회사, RPG가 더하는 이익",
+   "opinion": "Buy",
+   "target": 45000.0,
+   "change": "",
+   "price": 28650.0,
+   "upside": 57.1,
+   "link": "https://m.stock.naver.com/research/company/98978",
+   "pdf": "https://stock.pstatic.net/stock-research/company/15/20261230_company_551022000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 컴투스 분석을 새로 시작하며 목표주가 45,000원을 제시했습니다.",
+   "points": [
+    "2027년 예상 EBITDA 1,491억 원에 3.1배를 적용했습니다.",
+    "최근 1년 평균 4.4배에서 신작에 기대는 정도를 감안해 30%를 깎은 배수입니다.",
+    "제목에서 야구 게임이 바탕이 되고 RPG가 이익을 더한다고 봤습니다."
+   ],
+   "checks": [
+    "신작 일정과 실적 근거는 읽은 글에 없습니다."
+   ]
+  },
+  {
    "id": "fn-1162509",
    "nid": "company-98963",
    "type": "company",
-   "no": 8,
+   "no": 25,
    "name": "에스티아이",
    "code": "039440",
    "sector": "IT",
@@ -301,10 +873,110 @@
    ]
   },
   {
+   "id": "fn-1162535",
+   "nid": "",
+   "type": "company",
+   "no": 26,
+   "name": "한진",
+   "code": "002320",
+   "sector": "산업재",
+   "broker": "한국투자증권",
+   "author": "최고운",
+   "date": "2026-12-30",
+   "title": "이제는 글로벌 물류에서 차별화",
+   "opinion": "중립",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162535",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한국투자증권은 한진의 택배 적자를 항만과 글로벌 사업이 메웠다고 봤습니다. 투자의견은 중립입니다.",
+   "points": [
+    "해외 거점을 넓히며 K뷰티 전문 물류사로 자리를 잡고 있다고 평가했습니다.",
+    "항만 같은 물류 시설의 가치를 생각하면 2027년 예상 주가순자산비율(PBR) 0.2배는 싸다고 했습니다."
+   ],
+   "checks": [
+    "목표주가는 없습니다. 택배가 적자로 돌아선 원인은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162545",
+   "nid": "",
+   "type": "company",
+   "no": 27,
+   "name": "휴메딕스",
+   "code": "200670",
+   "sector": "건강관리",
+   "broker": "한국투자증권",
+   "author": "위해주",
+   "date": "2026-12-30",
+   "title": "마케팅 전략은 긍정적이지만 마진 개선 필요",
+   "opinion": "매수",
+   "target": 45000.0,
+   "change": "keep",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162545",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한국투자증권은 휴메딕스의 마케팅은 좋게 봤지만 이익률은 나아져야 한다고 지적했습니다. 목표주가 45,000원은 유지했습니다.",
+   "points": [
+    "영업이익 증가율을 4분기 3%, 2027년 13%로 예상했습니다.",
+    "이른바 오젬픽 페이스를 겨냥한 마케팅을 하고 있습니다.",
+    "벨피엔이 식약처 허가를 받으면 전망보다 좋아질 수 있다고 했습니다."
+   ],
+   "checks": [
+    "허가 시점은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162648",
+   "nid": "",
+   "type": "company",
+   "no": 28,
+   "name": "파트론",
+   "code": "091700",
+   "sector": "IT",
+   "broker": "KB증권",
+   "author": "이창민 / 김연수",
+   "date": "2026-12-30",
+   "title": "당분간 지속될 구조적 어려움",
+   "opinion": "HOLD",
+   "target": 4000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162648",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "KB증권은 스마트폰 판매가 줄어 파트론의 카메라 모듈 부진이 이어진다고 봤습니다. 목표주가를 4,000원으로 낮췄고 투자의견은 보유입니다.",
+   "points": [
+    "4분기 실적이 시장 예상에 못 미칠 것으로 내다봤습니다.",
+    "스마트폰 판매가 계속 줄면 실적이 더 나빠질 수 있다고 했습니다."
+   ],
+   "checks": [
+    "실적 추정치와 직전 목표주가는 읽은 글에 없습니다."
+   ]
+  },
+  {
    "id": "fn-1162502",
    "nid": "company-98968",
    "type": "company",
-   "no": 9,
+   "no": 29,
    "name": "KX하이텍",
    "code": "052900",
    "sector": "IT",
@@ -336,10 +1008,144 @@
    ]
   },
   {
+   "id": "fn-1162521",
+   "nid": "company-98972",
+   "type": "company",
+   "no": 30,
+   "name": "유니켐",
+   "code": "011330",
+   "sector": "",
+   "broker": "DS투자증권",
+   "author": "김수현 / 김수연",
+   "date": "2026-12-30",
+   "title": "휴머노이드 피부, 촉각센서 양산 준비",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 6570.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98972",
+   "pdf": "https://stock.pstatic.net/stock-research/company/66/20261230_company_618607000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "DS투자증권은 유니켐이 미국 루미아를 사들여 로봇용 촉각센서 사업을 본격화한다고 소개했습니다.",
+   "points": [
+    "현대차와 기아에 시트용 가죽을 대는 50년 된 회사입니다. 루미아 지분 전부를 약 600만 달러에 인수하며 1월 중 계약을 마칠 예정입니다.",
+    "회사 목표의 절반만 이뤄도 루미아의 가치가 1천억 원을 넘는다고 추정했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다. 북미 고객사와는 아직 시제품 시험과 협의 단계입니다."
+   ]
+  },
+  {
+   "id": "fn-1162619",
+   "nid": "",
+   "type": "company",
+   "no": 31,
+   "name": "딥노이드",
+   "code": "315640",
+   "sector": "",
+   "broker": "독립리서치-R",
+   "author": "R-Advisory Team",
+   "date": "2026-12-30",
+   "title": "매출69% 감소, 적자는 이미 지난해 전체 초과, 자본잠식 앞둔 재무, 추가 증자 여부 확인 필요",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162619",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "독립리서치 R은 딥노이드가 의료AI 매출에 비해 비용이 크고 상장 뒤 흑자를 낸 적이 없다고 지적했습니다.",
+   "points": [
+    "9개월 매출은 21억 원이고 그 가운데 의료AI는 4.4억 원인데, 같은 기간 판매관리비는 116.9억 원입니다.",
+    "시가총액 499억 원은 해마다 순이익 35억 원을 내야 설명되는 수준이라고 했습니다.",
+    "제목에서 자본잠식 가능성과 추가 증자 여부를 확인하라고 했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162621",
+   "nid": "",
+   "type": "company",
+   "no": 32,
+   "name": "SamsungElec",
+   "code": "",
+   "sector": "",
+   "broker": "신한투자증권",
+   "author": "김형태",
+   "date": "2026-12-30",
+   "title": "Bear-case scenario prematurely priced in",
+   "opinion": "매수",
+   "target": 320000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162621",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "신한투자증권의 삼성전자 영문 보고서입니다. 나쁜 상황이 주가에 너무 일찍 반영됐다고 봤습니다.",
+   "points": [
+    "4분기 메모리 영업이익이 125조 원을 넘어 사상 최대가 될 것으로 예상했습니다.",
+    "중국 클라우드 업체와 소비자용 주문이 줄어도 실적은 견조하고, 2027년 주주환원 확대와 HBM 선두 회복 기대도 살아 있다고 했습니다."
+   ],
+   "checks": [
+    "아침에 실은 국문 보고서와 같은 내용으로 보입니다."
+   ]
+  },
+  {
+   "id": "fn-1162639",
+   "nid": "",
+   "type": "company",
+   "no": 33,
+   "name": "SK Hynix",
+   "code": "",
+   "sector": "",
+   "broker": "신한투자증권",
+   "author": "김형태",
+   "date": "2026-12-30",
+   "title": "Tight supply to regain the spotlight",
+   "opinion": "매수",
+   "target": 1900000.0,
+   "change": "down",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162639",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "신한투자증권의 SK하이닉스 영문 보고서입니다. 출하 전망을 낮췄지만 4분기 영업이익은 100조 원을 넘을 것으로 봤습니다.",
+   "points": [
+    "중국 클라우드 업체의 재고 조정과 소비자 수요 둔화를 출하 전망에 반영했습니다.",
+    "실적을 발표할 분기마다 주주환원이 관심사가 될 것이라고 했습니다."
+   ],
+   "checks": [
+    "아침에 실은 국문 보고서와 같은 내용으로 보입니다."
+   ]
+  },
+  {
    "id": "fn-1162503",
    "nid": "company-98969",
    "type": "company",
-   "no": 10,
+   "no": 34,
    "name": "아이컴포넌트",
    "code": "059100",
    "sector": "",
@@ -372,11 +1178,11 @@
   },
   {
    "id": "fn-1162504",
-   "nid": "",
+   "nid": "company-98970",
    "type": "company",
-   "no": 11,
+   "no": 35,
    "name": "플랜티넷",
-   "code": "",
+   "code": "075130",
    "sector": "",
    "broker": "유안타증권",
    "author": "권명준 / 조계철",
@@ -385,12 +1191,13 @@
    "opinion": "",
    "target": null,
    "change": "",
-   "price": null,
+   "price": 2045.0,
    "upside": null,
-   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162504",
-   "pdf": "",
+   "link": "https://m.stock.naver.com/research/company/98970",
+   "pdf": "https://stock.pstatic.net/stock-research/company/18/20261230_company_747306000.pdf",
    "src": [
-    "fnguide"
+    "fnguide",
+    "naver"
    ],
    "added": "08:20",
    "status": "summarized",
@@ -406,11 +1213,11 @@
   },
   {
    "id": "fn-1162506",
-   "nid": "",
+   "nid": "company-98971",
    "type": "company",
-   "no": 12,
+   "no": 36,
    "name": "바이오포트",
-   "code": "",
+   "code": "188040",
    "sector": "",
    "broker": "유안타증권",
    "author": "권명준 / 조계철",
@@ -419,12 +1226,13 @@
    "opinion": "",
    "target": null,
    "change": "",
-   "price": null,
+   "price": 5290.0,
    "upside": null,
-   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162506",
-   "pdf": "",
+   "link": "https://m.stock.naver.com/research/company/98971",
+   "pdf": "https://stock.pstatic.net/stock-research/company/18/20261230_company_669196000.pdf",
    "src": [
-    "fnguide"
+    "fnguide",
+    "naver"
    ],
    "added": "08:20",
    "status": "summarized",
@@ -442,7 +1250,7 @@
    "id": "company-98961",
    "nid": "company-98961",
    "type": "company",
-   "no": 13,
+   "no": 37,
    "name": "탑엔지니어링",
    "code": "065130",
    "sector": "",
@@ -477,7 +1285,7 @@
    "id": "fn-1162498",
    "nid": "",
    "type": "company",
-   "no": 14,
+   "no": 38,
    "name": "탑엔지니어링",
    "code": "",
    "sector": "",
@@ -508,10 +1316,43 @@
    ]
   },
   {
-   "id": "fn-1162513",
+   "id": "fn-1162532",
    "nid": "",
    "type": "industry",
    "no": 1,
+   "name": "은행",
+   "code": "",
+   "sector": "은행",
+   "broker": "BNK투자증권",
+   "author": "김인",
+   "date": "2026-12-30",
+   "title": "11월 은행 여수신 및 가중평균금리 동향",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162532",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "BNK투자증권은 은행의 순이자마진(NIM)이 2027년 1분기 뒤로 꾸준히 오를 것으로 예상했습니다.",
+   "points": [
+    "11월 총대출이 15.9조 원, 총수신이 27.3조 원 늘었습니다.",
+    "예금이 대출보다 더 많이 늘어난 달입니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다. LS증권은 같은 날 4분기 NIM 하락을 예상했습니다."
+   ]
+  },
+  {
+   "id": "fn-1162513",
+   "nid": "",
+   "type": "industry",
+   "no": 2,
    "name": "양방향미디어와서비스",
    "code": "",
    "sector": "양방향미디어와서비스",
@@ -540,7 +1381,7 @@
    "id": "industry-47694",
    "nid": "industry-47694",
    "type": "industry",
-   "no": 2,
+   "no": 3,
    "name": "인터넷포탈",
    "code": "",
    "sector": "인터넷포탈",
@@ -573,7 +1414,7 @@
    "id": "fn-1162507",
    "nid": "",
    "type": "industry",
-   "no": 3,
+   "no": 4,
    "name": "기계",
    "code": "",
    "sector": "기계",
@@ -603,15 +1444,148 @@
    ]
   },
   {
-   "id": "industry-47696",
+   "id": "fn-1162638",
+   "nid": "",
+   "type": "industry",
+   "no": 5,
+   "name": "반도체와반도체장비",
+   "code": "",
+   "sector": "반도체와반도체장비",
+   "broker": "KB증권",
+   "author": "이창민 / 강다현 / 김연수",
+   "date": "2026-12-30",
+   "title": "우려는 선반영, 공급은 여전히 부족",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162638",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "KB증권은 반도체 우려가 주가에 이미 반영됐고 메모리 공급은 여전히 모자란다고 봤습니다.",
+   "points": [
+    "AI 투자가 다시 투자를 부르는 흐름에 들어서며 메모리 수요가 구조적으로 늘 것으로 전망했습니다.",
+    "공급 부족이 심해질수록 실적을 내다보기 쉬워지고 주가 평가도 높아질 것으로 기대했습니다.",
+    "호황이 반도체 기판과 MLCC로 번지고 있다고 했습니다."
+   ],
+   "checks": [
+    "근거가 되는 수급 수치는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162559",
+   "nid": "",
+   "type": "industry",
+   "no": 6,
+   "name": "은행",
+   "code": "",
+   "sector": "은행",
+   "broker": "LS증권",
+   "author": "전배승",
+   "date": "2026-12-30",
+   "title": "11월 가중평균금리동향: 지연되는 NIM 반등",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162559",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "LS증권은 은행의 예금과 대출 금리 차이가 11월에 반등했지만 순이자마진(NIM) 회복은 늦어진다고 봤습니다.",
+   "points": [
+    "돈을 끌어오는 비용 부담이 4분기에도 이어져 NIM 하락 폭을 3~4bp로 예상했습니다.",
+    "새로 나간 대출과 기존 대출 모두 금리 차이가 벌어졌지만 줄어들 압력은 남아 있다고 했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162553",
+   "nid": "",
+   "type": "industry",
+   "no": 7,
+   "name": "손해보험",
+   "code": "",
+   "sector": "손해보험",
+   "broker": "LS증권",
+   "author": "전배승",
+   "date": "2026-12-30",
+   "title": "배당여력 확대와 함께 현금흐름 관리역량 제고 과제",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162553",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "LS증권은 보험사의 해약환급금준비금이 줄어 배당할 여유가 커지지만 현금흐름 관리가 과제라고 봤습니다.",
+   "points": [
+    "제도 개선으로 준비금이 평균 60% 줄 것으로 계산했습니다.",
+    "현대해상은 2026년 배당 가능성이 커졌고, 한화생명은 연말에 배당할 수 있는 이익이 얼마인지가 관건이라고 했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162515",
+   "nid": "",
+   "type": "industry",
+   "no": 8,
+   "name": "기계",
+   "code": "",
+   "sector": "기계",
+   "broker": "NH투자증권",
+   "author": "윤진호",
+   "date": "2026-12-30",
+   "title": "Post-CES, 대형주로의 Shift",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162515",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "NH투자증권은 CES가 끝나면 로봇주의 매수세가 대형주로 옮겨 갈 것으로 예상했습니다.",
+   "points": [
+    "해외 관심 기업으로 셰플러를 꼽았습니다.",
+    "보고서 제목도 CES 이후 대형주로의 이동입니다."
+   ],
+   "checks": [
+    "국내 어떤 대형주를 말하는지는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162525",
    "nid": "industry-47696",
    "type": "industry",
-   "no": 4,
+   "no": 9,
    "name": "전기전자",
    "code": "",
-   "sector": "전기전자",
+   "sector": "전자장비와기기",
    "broker": "iM증권",
-   "author": "",
+   "author": "고의영 / 박정하",
    "date": "2026-12-30",
    "title": "MLCC Tracker #6 협상력은 여전히 공급사에",
    "opinion": "",
@@ -622,6 +1596,7 @@
    "link": "https://m.stock.naver.com/research/industry/47696",
    "pdf": "https://stock.pstatic.net/stock-research/industry/61/20261230_industry_124322000.pdf",
    "src": [
+    "fnguide",
     "naver"
    ],
    "added": "08:20",
@@ -637,15 +1612,235 @@
    ]
   },
   {
-   "id": "industry-47695",
-   "nid": "industry-47695",
+   "id": "fn-1162577",
+   "nid": "",
    "type": "industry",
-   "no": 5,
-   "name": "해운",
+   "no": 10,
+   "name": "에너지장비및서비스",
    "code": "",
-   "sector": "해운",
+   "sector": "에너지장비및서비스",
+   "broker": "교보증권",
+   "author": "조혜빈",
+   "date": "2026-12-30",
+   "title": "국내 전력망 제약 완화로 태양광 설치 확대 기대",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162577",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "교보증권은 정부의 전력망 후속 대책으로 태양광 설치가 늘어날 여건이 갖춰진다고 봤습니다.",
+   "points": [
+    "기후에너지환경부가 12월 29일 후속조치를 내놓으면서 접속 물량과 설비 계획이 구체적으로 나왔습니다.",
+    "9월 대책의 핵심은 새 송전망 없이 지금 있는 전력망에 더 많이 연결하는 유연접속입니다."
+   ],
+   "checks": [
+    "구체적인 접속 물량 숫자는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47701",
+   "nid": "industry-47701",
+   "type": "industry",
+   "no": 11,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "그 게임, 쇼츠보다 재밌나요?",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47701",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/15/20261230_industry_829992000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 게임 업종 분석을 중립 의견으로 시작하며 2027년 하반기에 실적이 반등할 것으로 예상했습니다.",
+   "points": [
+    "업종 전체가 구조적으로 살아난다고 보기에는 이르다고 했습니다.",
+    "혼자 즐기는 여가가 늘고 생성형 AI로 비슷한 게임이 쏟아져, 이용자가 다시 찾을 이유를 만드는 회사가 유리하다고 봤습니다."
+   ],
+   "checks": [
+    "같은 날 게임사 8곳의 분석도 함께 시작했습니다."
+   ]
+  },
+  {
+   "id": "industry-47700",
+   "nid": "industry-47700",
+   "type": "industry",
+   "no": 12,
+   "name": "보험",
+   "code": "",
+   "sector": "보험",
+   "broker": "대신증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "해약환급금준비금, 시장이 원하는 방향으로 개선",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47700",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/15/20261230_industry_319118000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "대신증권은 금융위원회의 해약환급금준비금 개편이 보험사에 유리한 방향이라고 평가했습니다.",
+   "points": [
+    "2026년 9월 말 기준 준비금이 67.6조 원에서 28.8조 원으로 57.4% 줄 전망입니다.",
+    "마이너스 보험부채의 영향을 없애고 변액보험을 적립 대상에서 뺍니다.",
+    "새 계약을 팔 때 쌓는 부담도 줄고, 생명보험사의 배당 재원에도 도움이 된다고 했습니다."
+   ],
+   "checks": [
+    "1월 중 감독규정을 고쳐 2026년 결산부터 적용할 예정이며 아직 확정 전입니다."
+   ]
+  },
+  {
+   "id": "fn-1162561",
+   "nid": "",
+   "type": "industry",
+   "no": 13,
+   "name": "IT서비스",
+   "code": "",
+   "sector": "IT서비스",
+   "broker": "메리츠증권",
+   "author": "김선우 / 우서현",
+   "date": "2026-12-30",
+   "title": "Meritz Overnight Tech",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162561",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1162526",
+   "nid": "",
+   "type": "industry",
+   "no": 14,
+   "name": "자동차",
+   "code": "",
+   "sector": "자동차",
+   "broker": "메리츠증권",
+   "author": "김준성 / 배현서",
+   "date": "2026-12-30",
+   "title": "Mobility at a glance",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162526",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "fn-1162589",
+   "nid": "",
+   "type": "industry",
+   "no": 15,
+   "name": "기계",
+   "code": "",
+   "sector": "기계",
+   "broker": "유진투자증권",
+   "author": "양승윤",
+   "date": "2026-12-30",
+   "title": "안녕하세요 데일리에요(로봇/방산/조선)",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162589",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "unread",
+   "one_line": "",
+   "points": [],
+   "checks": [],
+   "unread_reason": "FnGuide 공식 요약과 네이버 증권 요약 본문이 모두 없거나 너무 짧습니다."
+  },
+  {
+   "id": "industry-47702",
+   "nid": "industry-47702",
+   "type": "industry",
+   "no": 16,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
    "broker": "유진투자증권",
    "author": "",
+   "date": "2026-12-30",
+   "title": "안녕하세요 데일리에요(로봇/방산/조선)",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47702",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/63/20261230_industry_709001000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "유진투자증권의 로봇·방산·조선 일일 뉴스 모음입니다. 읽은 글에는 12월 29일 로봇 소식이 담겼습니다.",
+   "points": [
+    "국내에서는 삼성SDS의 로봇 관제 브랜드 공개와 레인보우로보틱스의 UAE 로봇 판매·대여를 다뤘습니다.",
+    "해외에서는 가정용 로봇 NEO의 첫 인도와 유니트리의 로봇 손 기술 공개를 실었습니다."
+   ],
+   "checks": [
+    "방산과 조선 내용은 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162520",
+   "nid": "industry-47695",
+   "type": "industry",
+   "no": 17,
+   "name": "해운",
+   "code": "",
+   "sector": "조선",
+   "broker": "유진투자증권",
+   "author": "양승윤 / 임범수",
    "date": "2026-12-30",
    "title": "중동에 이은 미국 걸프만 리스크",
    "opinion": "",
@@ -656,6 +1851,7 @@
    "link": "https://m.stock.naver.com/research/industry/47695",
    "pdf": "https://stock.pstatic.net/stock-research/industry/63/20261230_industry_260608000.pdf",
    "src": [
+    "fnguide",
     "naver"
    ],
    "added": "08:20",
@@ -670,15 +1866,150 @@
     "수출 물량 자체가 줄면 운임이 오히려 내릴 수 있다고 덧붙였습니다.",
     "종목별 투자의견은 요약에 없습니다."
    ]
+  },
+  {
+   "id": "fn-1162632",
+   "nid": "",
+   "type": "industry",
+   "no": 18,
+   "name": "방송과엔터테인먼트",
+   "code": "",
+   "sector": "방송과엔터테인먼트",
+   "broker": "하나증권",
+   "author": "이기훈 / 김채현",
+   "date": "2026-12-30",
+   "title": "알아두면 쓸모있는 콘텐츠 캘린더",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://www.fnguide.com/Research/PdfViewer?rptId=1162632",
+   "pdf": "",
+   "src": [
+    "fnguide"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "하나증권의 콘텐츠 일정 모음입니다. JYP와 SM의 신인 그룹이 1월 11일 같은 날 데뷔한다고 전했습니다.",
+   "points": [
+    "JYP는 오브더블루, SM은 익스틴스입니다.",
+    "BTS는 일본 추가 공연 9회를 발표했고 관객 규모는 약 66만 명입니다.",
+    "SBS 드라마 굿파트너2는 12회 시청률 17.5%로 이번 시즌 최고를 기록했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162540",
+   "nid": "industry-47697",
+   "type": "industry",
+   "no": 19,
+   "name": "은행",
+   "code": "",
+   "sector": "은행",
+   "broker": "한화투자증권",
+   "author": "김도하",
+   "date": "2026-12-30",
+   "title": "11월 은행 금리: 하나는 좋아졌지만, 다른 하나는 아직…",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47697",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/16/20261230_industry_720140000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한화투자증권은 은행의 기업대출 금리는 좋아졌지만 예금 구성은 아직 숙제라고 봤습니다.",
+   "points": [
+    "11월 잔액 기준 예금과 대출의 금리 차이는 2.21%로 한 달 전보다 1bp 올랐습니다.",
+    "연초와 비교하면 여전히 2bp 낮습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가는 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47699",
+   "nid": "industry-47699",
+   "type": "industry",
+   "no": 20,
+   "name": "ESG",
+   "code": "",
+   "sector": "기타",
+   "broker": "한화투자증권",
+   "author": "",
+   "date": "2026-12-30",
+   "title": "[ESG] 초저PBR주부터 시작될 증여 러시",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47699",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/16/20261230_industry_402163000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한화투자증권은 주가가 순자산보다 크게 낮은 회사의 최대주주가 2027년까지 지분 증여를 서두를 수 있다고 봤습니다.",
+   "points": [
+    "2028년부터 PBR 0.8배 미만 회사의 최대주주 지분은 주가 대신 이익과 순자산으로 증여세를 매긴다고 설명했습니다.",
+    "해당 회사는 660곳입니다. 계산이 되는 654곳 가운데 절반은 세금이 약 1.9배 이상으로 늘어납니다.",
+    "업종 안 PBR 순위나 주주환원 요건을 채우면 예외가 됩니다."
+   ],
+   "checks": [
+    "법 개정이 확정됐는지는 읽은 글에 없습니다."
+   ]
+  },
+  {
+   "id": "fn-1162543",
+   "nid": "industry-47698",
+   "type": "industry",
+   "no": 21,
+   "name": "에너지장비및서비스",
+   "code": "",
+   "sector": "에너지장비및서비스",
+   "broker": "한화투자증권",
+   "author": "김예인",
+   "date": "2026-12-30",
+   "title": "태양광 업종 주가 급등 코멘트",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47698",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/16/20261230_industry_121389000.pdf",
+   "src": [
+    "fnguide",
+    "naver"
+   ],
+   "added": "18:21",
+   "status": "summarized",
+   "one_line": "한화투자증권은 중국이 공급을 조절할 것이라는 기대가 12월 29일 태양광주 급등을 이끌었다고 봤습니다.",
+   "points": [
+    "HD현대에너지솔루션 27.0%, 한화솔루션 19.8%, OCI홀딩스 17.8% 올랐습니다.",
+    "국내 정책이 성장의 바탕을 만들었고, 중국발 가격 회복은 추가 상승 요인이 될 수 있다고 했습니다."
+   ],
+   "checks": [
+    "중국의 저가 경쟁이 실제로 누그러지는지 확인해야 한다고 했습니다."
+   ]
   }
  ],
  "unverified": [
-  "08:20 이후에 올라온 리포트는 들어 있지 않습니다. FnGuide 목록은 07:41에 조회한 것입니다. 저녁 회차에서 더해집니다.",
-  "목표주가 방향은 FnGuide 목록에 표시된 리포트에만 붙습니다. 목표주가가 있는 5건 가운데 삼성전자, 풍산, 포스코인터내셔널은 방향 칸이 비어 있습니다.",
-  "탑엔지니어링은 한국IR협의회의 같은 보고서가, IBK투자증권의 인터넷·게임 일일 자료는 같은 제목의 글이 두 목록에 다르게 적혀 두 건씩 실렸습니다.",
-  "삼성전기의 1분기 가격 인상 합의는 iM증권이 전한 내용이며 회사 발표로 확인하지 못했습니다.",
-  "마이크론 등락률은 오늘 모닝 브리핑, 삼성전기 수급은 어제 마감 브리핑 기준입니다.",
-  "요약 글만 읽고 썼습니다. 보고서 원문은 확인하지 않았습니다."
+  "수집 시각(18:21) 뒤에 올라온 리포트는 없습니다. FnGuide 목록은 18:01에 조회한 것입니다.",
+  "목표주가 방향은 FnGuide 목록에 표시된 리포트에만 붙습니다. LG생활건강은 표시가 없지만 요약 본문에 하향으로 적혀 있습니다.",
+  "신한투자증권의 직전 목표주가(삼성전자 45만 원, SK하이닉스 300만 원)는 리포트가 아니라 이투데이와 파이낸셜뉴스 보도에서 확인했습니다.",
+  "카카오게임즈(대신증권)의 목표주가는 네이버 표에 13,000원, 요약 본문에 12,000원으로 다르게 적혀 있습니다. 목록에는 표의 값이 들어 있습니다.",
+  "같은 자료가 두 번 실린 것이 있습니다: 신한투자증권 삼성전자·SK하이닉스(국문·영문), 탑엔지니어링, 유진투자증권 로봇·방산·조선 일일 자료, IBK투자증권 인터넷·게임 일일 자료."
  ],
  "sources": [
   {
@@ -693,13 +2024,13 @@
   }
  ],
  "stats": {
-  "total": 19,
-  "company": 14,
-  "industry": 5,
-  "detailed": 17,
-  "unread": 2,
-  "up": 1,
-  "down": 1,
-  "new": 0
+  "total": 59,
+  "company": 38,
+  "industry": 21,
+  "detailed": 54,
+  "unread": 5,
+  "up": 2,
+  "down": 7,
+  "new": 1
  }
 }
