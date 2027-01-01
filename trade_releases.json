@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "as_of": "2026-12-26",
+  "as_of": "2027-01-01",
   "sources": {
     "kcs-202612-d20": {
       "label": "관세청 수출입 현황",
@@ -85,6 +85,58 @@
     "korea-202611-m": {
       "label": "한국투자증권",
       "url": "https://yeouidonews.com/go/878999"
+    },
+    "kcs-202512-m": {
+      "label": "관세청 수출입 현황",
+      "url": "https://www.customs.go.kr/kcs/na/ntt/selectNttInfo.do?bbsId=1362&mi=2891&nttSn=10153438&nttSnUrl=7fdfb053155a8543d6d35aafa5511584"
+    },
+    "icecream": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/icecream/"
+    },
+    "battery": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/battery/"
+    },
+    "cable-high-voltage": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/cable-high-voltage/"
+    },
+    "excavator": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-statistics/excavator/"
+    },
+    "beauty-202611": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-preview-k-beauty-26-11/"
+    },
+    "food-202611": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-preview-k-food-26-11/"
+    },
+    "semi-202611": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-preview-semiconductor-it-26-11/"
+    },
+    "food-202512": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/25-12-k-food-export-preview/"
+    },
+    "beauty-202512": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/25-12-k-beauty-export-preview/"
+    },
+    "semi-202512": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/25-12-semiconductor-it-export-preview/"
+    },
+    "battery-202611": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/export-preview-k-battery-26-11/"
+    },
+    "battery-202512": {
+      "label": "머니레시피",
+      "url": "https://moneyrecipe.blog/25-12-k-battery-export-preview/"
     }
   },
   "entries": [
@@ -122,6 +174,71 @@
     {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"d10","amount":366120000,"source":"korea-202611-d10","rounded":true},
     {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"d20","amount":829370000,"source":"korea-202611-d20","rounded":true},
     {"hs":"8504230000","name":"대형 액체유전체 변압기","flow":"exp","month":"202612","span":"d20","amount":144520000,"rounded":true,"source":"quick"},
-    {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"m","amount":1169460000,"rounded":true,"source":"korea-202611-m"}
+    {"hs":"3304","name":"화장품","flow":"exp","month":"202611","span":"m","amount":1169460000,"rounded":true,"source":"korea-202611-m"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202612","span":"d10","amount":37668000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202612","span":"d20","amount":78858000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202611","span":"d10","amount":33440000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202611","span":"d20","amount":77414000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202611","span":"m","amount":121639000000,"rounded":true,"source":"kcs-202611-m"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202512","span":"d10","amount":20540000000,"rounded":true,"source":"kcs-202612-d10"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202512","span":"d20","amount":42972000000,"rounded":true,"source":"kcs-202612-d20"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"exp","month":"202512","span":"m","amount":69575000000,"rounded":true,"source":"kcs-202512-m"},
+    {"hs":"TOTAL","name":"전국 합계","flow":"imp","month":"202512","span":"m","amount":57395000000,"rounded":true,"source":"kcs-202512-m"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202612","span":"m","amount":162200000,"rounded":true,"source":"ramyeon"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202612","span":"m","amount":23883800000,"rounded":true,"source":"dram"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202612","span":"m","amount":3994700000,"rounded":true,"source":"nand"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202612","span":"m","amount":682500000,"rounded":true,"source":"skincare"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202612","span":"m","amount":95400000,"rounded":true,"source":"make-up"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202612","span":"d10","amount":1800000,"rounded":true,"source":"icecream"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202612","span":"d20","amount":3100000,"rounded":true,"source":"icecream"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202612","span":"m","amount":4080000,"rounded":true,"source":"icecream"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202612","span":"d10","amount":153400000,"rounded":true,"source":"battery"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202612","span":"d20","amount":206000000,"rounded":true,"source":"battery"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202612","span":"m","amount":498700000,"rounded":true,"source":"battery"},
+    {"hs":"854460","name":"전선·케이블(1,000V 초과)","flow":"exp","month":"202612","span":"d10","amount":35200000,"rounded":true,"source":"cable-high-voltage"},
+    {"hs":"854460","name":"전선·케이블(1,000V 초과)","flow":"exp","month":"202612","span":"d20","amount":144000000,"rounded":true,"source":"cable-high-voltage"},
+    {"hs":"854460","name":"전선·케이블(1,000V 초과)","flow":"exp","month":"202612","span":"m","amount":355300000,"rounded":true,"source":"cable-high-voltage"},
+    {"hs":"842952","name":"굴착기","flow":"exp","month":"202612","span":"d10","amount":66200000,"rounded":true,"source":"excavator"},
+    {"hs":"842952","name":"굴착기","flow":"exp","month":"202612","span":"d20","amount":138700000,"rounded":true,"source":"excavator"},
+    {"hs":"842952","name":"굴착기","flow":"exp","month":"202612","span":"m","amount":209300000,"rounded":true,"source":"excavator"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202611","span":"d10","amount":206000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202611","span":"d20","amount":450000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202611","span":"m","amount":628000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202611","span":"d10","amount":19000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202611","span":"d20","amount":50000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202611","span":"m","amount":68000000,"rounded":true,"source":"beauty-202611"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202611","span":"d10","amount":3000000,"rounded":true,"source":"food-202611"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202611","span":"d20","amount":7000000,"rounded":true,"source":"food-202611"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202611","span":"m","amount":9000000,"rounded":true,"source":"food-202611"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202611","span":"m","amount":166000000,"rounded":true,"source":"food-202611"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202611","span":"d10","amount":6665000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202611","span":"d20","amount":14424000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202611","span":"m","amount":21802000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202611","span":"d10","amount":901000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202611","span":"d20","amount":1943000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202611","span":"m","amount":3140000000,"rounded":true,"source":"semi-202611"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202512","span":"d10","amount":3000000,"rounded":true,"source":"food-202512"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202512","span":"d20","amount":5000000,"rounded":true,"source":"food-202512"},
+    {"hs":"2105","name":"아이스크림·빙과","flow":"exp","month":"202512","span":"m","amount":6500000,"rounded":true,"source":"food-202512"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202512","span":"d10","amount":49000000,"rounded":true,"source":"food-202512"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202512","span":"d20","amount":95000000,"rounded":true,"source":"food-202512"},
+    {"hs":"1902301010","name":"라면","flow":"exp","month":"202512","span":"m","amount":136000000,"rounded":true,"source":"food-202512"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202512","span":"d10","amount":147000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304991000","name":"기초 화장품","flow":"exp","month":"202512","span":"d20","amount":286000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202512","span":"d10","amount":22000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202512","span":"d20","amount":49000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304992000","name":"메이크업","flow":"exp","month":"202512","span":"m","amount":71000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202512","span":"d10","amount":1224000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202512","span":"d20","amount":2593000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"8542321010","name":"D램","flow":"exp","month":"202512","span":"m","amount":4156000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202512","span":"d10","amount":350000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202512","span":"d20","amount":633000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"8542321030","name":"낸드 플래시","flow":"exp","month":"202512","span":"m","amount":1276000000,"rounded":true,"source":"semi-202512"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202611","span":"d10","amount":189000000,"rounded":true,"source":"battery-202611"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202611","span":"d20","amount":336000000,"rounded":true,"source":"battery-202611"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202611","span":"m","amount":465000000,"rounded":true,"source":"battery-202611"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"d10","amount":98000000,"rounded":true,"source":"battery-202512"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"d20","amount":250000000,"rounded":true,"source":"battery-202512"},
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"m","amount":453000000,"rounded":true,"source":"battery-202512"}
   ]
 }
