@@ -141,6 +141,26 @@
     "badonions-202612-m": {
       "label": "나쁜양파",
       "url": "https://t.me/Badonions/9624"
+    },
+    "nh-bio-202611-d10": {
+      "label": "NH투자증권 헬스케어 잠정치",
+      "url": "https://t.me/nhis_bio/1366"
+    },
+    "nh-bio-202611-d20": {
+      "label": "NH투자증권 헬스케어 잠정치",
+      "url": "https://t.me/nhis_bio/1371"
+    },
+    "nh-bio-202611-m": {
+      "label": "NH투자증권 헬스케어 잠정치",
+      "url": "https://t.me/nhis_bio/1374"
+    },
+    "nh-bio-202612-d10": {
+      "label": "NH투자증권 헬스케어 잠정치",
+      "url": "https://t.me/nhis_bio/1375"
+    },
+    "nh-bio-202612-d20": {
+      "label": "NH투자증권 헬스케어 잠정치",
+      "url": "https://t.me/nhis_bio/1376"
     }
   },
   "entries": [
@@ -247,6 +267,26 @@
     {"hs":"3304991000+3304999000","name":"기초 화장품 합산","flow":"exp","month":"202612","span":"m","amount":1187700000,"weight":33361900,"rounded":true,"source":"badonions-202612-m"},
     {"hs":"3304992000+330491+330430","name":"색조 화장품 합산","flow":"exp","month":"202612","span":"m","amount":105400000,"weight":2023700,"rounded":true,"source":"badonions-202612-m"},
     {"hs":"3307904000","name":"마스크팩","flow":"exp","month":"202612","span":"m","amount":67130000,"weight":4573900,"rounded":true,"source":"badonions-202612-m"},
-    {"hs":"3305100000","name":"샴푸","flow":"exp","month":"202612","span":"m","amount":27770000,"weight":4027000,"rounded":true,"source":"badonions-202612-m"}
+    {"hs":"3305100000","name":"샴푸","flow":"exp","month":"202612","span":"m","amount":27770000,"weight":4027000,"rounded":true,"source":"badonions-202612-m"},
+    {"hs":"3002491000","name":"톡신","flow":"exp","month":"202611","span":"d10","amount":12660000,"rounded":true,"source":"nh-bio-202611-d10"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202611","span":"d10","amount":7072000,"rounded":true,"source":"nh-bio-202611-d10"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202611","span":"d10","amount":120281000,"rounded":true,"source":"nh-bio-202611-d10"},
+    {"hs":"3002491000","name":"톡신","flow":"exp","month":"202611","span":"d20","amount":25812000,"rounded":true,"source":"nh-bio-202611-d20"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202611","span":"d20","amount":34734000,"rounded":true,"source":"nh-bio-202611-d20"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202611","span":"d20","amount":278628000,"rounded":true,"source":"nh-bio-202611-d20"},
+    {"hs":"3002491000","name":"톡신","flow":"exp","month":"202611","span":"m","amount":36424000,"rounded":true,"source":"nh-bio-202611-m"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202611","span":"m","amount":43484000,"rounded":true,"source":"nh-bio-202611-m"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202611","span":"m","amount":395135000,"rounded":true,"source":"nh-bio-202611-m"},
+    {"hs":"3002491000","name":"톡신","flow":"exp","month":"202612","span":"d10","amount":11508000,"rounded":true,"source":"nh-bio-202612-d10"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202612","span":"d10","amount":8008000,"rounded":true,"source":"nh-bio-202612-d10"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202612","span":"d10","amount":154361000,"rounded":true,"source":"nh-bio-202612-d10"},
+    {"hs":"3002491000","name":"톡신","flow":"exp","month":"202612","span":"d20","amount":23303000,"rounded":true,"source":"nh-bio-202612-d20"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202612","span":"d20","amount":25279000,"rounded":true,"source":"nh-bio-202612-d20"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202612","span":"d20","amount":306307000,"rounded":true,"source":"nh-bio-202612-d20"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202512","span":"d10","amount":94000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202512","span":"d20","amount":197000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"3304999000","name":"필러","flow":"exp","month":"202512","span":"m","amount":293000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202512","span":"d10","amount":3000000,"rounded":true,"source":"beauty-202512"},
+    {"hs":"8543702020","name":"가정용 미용기기","flow":"exp","month":"202512","span":"d20","amount":11000000,"rounded":true,"source":"beauty-202512"}
   ]
 }
