@@ -575,10 +575,15 @@
       if (!active()) return;
       observer?.disconnect();
       try {
-        const [module,data] = await Promise.all([import('./ramen/dashboard.mjs'),trade,ready]);
-        if (!active()) return;
-        const warning = [cache.trade?.error || !data ? '최신 월 확정치 확인 지연' : '', TP?.error || (!TP ? '잠정치 확인 지연' : '')].filter(Boolean).join(' · ');
-        dispose = module.mountRamen(host,data,TP?.data,{standalone:dedicated,warning});
+        const moduleReady=import('./ramen/dashboard.mjs');
+        const [module,data,memberState] = await Promise.all([moduleReady,trade,moduleReady.then(m=>m.loadMemberWorld()),ready]);
+        if(!active())return;
+        const warning = [cache.trade?.error || !data ? '최신 월 확정치 확인 지연' : '', TP?.error || (!TP ? '잠정치 확인 지연' : ''),memberState.warning].filter(Boolean).join(' · ');
+        dispose = module.mountRamen(host,data,TP?.data,{standalone:dedicated,warning,memberState,onSaved:async msg=>{
+          if(!active())return;
+          await renderRamen(true);
+          const out=document.querySelector('#rsRamen .rm-editor output');if(out){out.textContent=msg;out.closest('details').open=true;}
+        }});
       } catch (error) {
         if (!active()) return;
         host.innerHTML = '<p class="rs-note">라면 대시보드를 불러오지 못했습니다. <button class="btn" data-rs="reload">다시 확인</button> <a class="rs-link" target="_blank" rel="noopener noreferrer" href="https://www.yminvestment.kr/k-ramen-dashboard/">기존 사이트 ↗</a></p>';

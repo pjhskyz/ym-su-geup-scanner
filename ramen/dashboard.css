@@ -1,4 +1,8 @@
 /* 수출입 분석 안의 K-라면 대시보드와 #ramen 공통 */
+.rm-editor{padding:12px 16px;margin:12px 0;border:1px solid var(--line);border-radius:10px}
+.rm-editor summary{cursor:pointer;font-weight:600}.rm-editor p,.rm-editor output{color:var(--rm-muted)}
+.rm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.rm-fields label{display:grid;gap:4px}.rm-fields input,.rm-fields select{min-width:0;background:var(--bg);color:var(--txt);font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px}
 #nav button[data-tab="r-ramen"]{padding-left:24px;font-size:13px}
 #nav button[data-tab="r-ramen"]::before{content:"";width:6px;height:6px;border-left:1px solid var(--txt-faint);border-bottom:1px solid var(--txt-faint);margin:-3px 9px 0 -5px}
 .rm-desk{min-width:0;width:100%;container-type:inline-size;color:var(--txt);font-size:13px;line-height:1.55;--rm-gold:#f6b849;--rm-muted:#aebaca;--rm-rule:1px solid var(--line)}

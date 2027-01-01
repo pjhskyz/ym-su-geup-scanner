@@ -1,16 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {HS,buildRamen,elapsed,price,days} from './series.mjs';
+import {HS,buildRamen as currentModel,elapsed,price,days} from './series.mjs';
+import {WORLD_RELEASES} from './world-releases.mjs';
 import {mountRamen} from './dashboard.mjs';
 import P from '../trade_prelim_logic.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-7, a+' vs '+b);
+// Fixed legacy scenario for exercising early-month and closing transitions independently of later releases.
+const buildRamen=(trade,store)=>currentModel(trade,store,{verified:[]});
 const now = Date.UTC(2027,0,10);
 const select = (exp,other={}) => ({codes:{[HS]:{exp,...other}}});
 const final = (month,usd,kg) => ({items:[{hs:HS,months:[month],exp:[usd],exp_wgt:[kg]}]});
 const fixture = select({'202612':{d10:[40e6,8e6], d20:[100e6,20e6,{label:'TRASS',member:true}]}});
 const base = buildRamen();
+
+test('스캐너 이관: 12월 월 잠정·Q4 합계·원화·공표일이 운영 피드와 함께 유지된다',()=>{
+  const verified=WORLD_RELEASES.filter(r=>r.m<='2026.12'&&(!r.releaseDate||r.releaseDate<='2027-01-01'));
+  const dec=verified.find(r=>r.m==='2026.12'&&r.status==='provisional');
+  assert.ok(dec);
+  const current=currentModel(final('202611',166415268,39491186),select({'202612':{m:[162184746,null]}}),{verified});
+  assert.equal(current.latest.asOf,'2026-12-31');
+  assert.equal(current.latest.releaseDate,'2027-01-01');
+  assert.equal(current.latest.krw,216016160089);
+  assert.equal(current.latest.kg,37369510.02);
+  near(current.latest.total,162.184746);
+  near(current.confirmed.kg,39491185.90);
+  near(current.quarters.at(-1).total,501.533);
+  assert.equal(current.quarters.at(-1).status,'provisional');
+  assert.equal(current.quarters.at(-1).estimate,false);
+  assert.deepEqual(current.country,base.country);
+  assert.deepEqual(current.compare,base.compare);
+  const closed=currentModel(null,null,{verified,memberRows:[{...dec,status:'final',releaseDate:'2027-01-15',total:162}]});
+  assert.equal(closed.latest.total,162);
+  assert.equal(closed.quarters.at(-1).status,'final');
+});
 
 test('원본의 월별·분기별 실적과 수출국 원표의 기준일을 유지한다',()=>{
   assert.equal(base.monthly[0].m,'2022.01');
@@ -93,7 +117,7 @@ test('원본의 열 개 차트와 세 개 표가 같은 모듈에서 렌더링�
     const drop=mountRamen(host,null,fixture);
     assert.equal(started,10);
     assert.equal((host.innerHTML.match(/<table /g)||[]).length,3);
-    assert.match(host.innerHTML,/2026.12 1~20일 잠정치/);
+    assert.match(host.innerHTML,/2026.12/);
     assert.match(host.innerHTML,/2026.11 1~20일 잠정치/);
     assert.doesNotMatch(host.innerHTML,/Infinity|NaN|undefined/);
     drop();

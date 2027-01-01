@@ -9,6 +9,7 @@ import L from "../../auth/auth_logic.js";
 import P from "../../trade_prelim_logic.js";
 import { getStore } from "../lib/blobs.mjs";
 import { crossOrigin, currentUser, json } from "../lib/identity.mjs";
+import { ramenWorld } from "../lib/ramen-world.mjs";
 
 const MAX_BODY = 1024 * 1024;
 const TRIES = 3;
@@ -48,6 +49,7 @@ export default async (req, context) => {
 
   try {
     const store = getStore({ name: storeName(context), consistency: "strong" });
+    if (new URL(req.url).searchParams.get('view')==='ramen') return await ramenWorld(req,store,admin);
     if (req.method === "GET") return json(view((await read(store, "data")).data, admin));
     if (req.method !== "POST") return json({ error: "지원하지 않는 요청입니다." }, 405);
 

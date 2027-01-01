@@ -1,4 +1,5 @@
 import {YEARLY, COUNTRY_MONTHS, TOTAL_RELEASES} from './history.mjs';
+import {WORLD_RELEASES} from './world-releases.mjs';
 
 export const HS = '1902301010';
 export const FIELDS = ['cn', 'us', 'jp', 'nl', 'gb', 'others'];
@@ -8,7 +9,7 @@ const valid = x => Number.isFinite(x) && x >= 0;
 const sum = (rows, key) => rows.length && rows.every(r => valid(r[key])) ? rows.reduce((s,r) => s + r[key], 0) : null;
 const dot = m => m.slice(0,4) + '.' + m.slice(4);
 const keyOf = r => r.m + '/' + r.period;
-const rank = r => r.period === 'full' && r.status !== 'provisional' ? 4 : periodRank[r.period];
+const rank = r => r.period==='full' && r.status==='final' ? 5 : r.period==='full' && r.status!=='provisional' ? 4 : periodRank[r.period];
 const shift = (m,n) => {
   const d = new Date(Date.UTC(+m.slice(0,4), +m.slice(5) - 1 + n, 1));
   return d.getUTCFullYear() + '.' + String(d.getUTCMonth()+1).padStart(2,'0');
@@ -41,14 +42,24 @@ function countries() {
   return rows.map(r => comparisons(r, index, ['total','cn','us']));
 }
 
-function world(trade, store, archive) {
+function world(trade, store, archive, verified, memberRows) {
   const byPeriod = new Map();
-  const add = r => {
+  const priority = new Map();
+  const add = (r, level=0) => {
     const key = keyOf(r), old = byPeriod.get(key);
-    if (!old || rank(r) > rank(old) || (rank(r) === rank(old) && (!r.rounded || old.rounded))) byPeriod.set(key, r);
+    // First choose the closing status; within a status keep a precise, verified observation.
+    // A rounded public figure or an identical USD-only import must not erase KRW, dates or weight.
+    const quality=(r.rounded?0:10)+level;
+    const bothVerified=old && !old.rounded && !r.rounded && quality>=15 && priority.get(key)>=15;
+    const newer=bothVerified && r.releaseDate && old.releaseDate && r.releaseDate!==old.releaseDate;
+    if (!old || rank(r) > rank(old) || (rank(r) === rank(old) && (newer?r.releaseDate>old.releaseDate:quality>=priority.get(key)))) {
+      const sameIssue=bothVerified && old.status===r.status && old.releaseDate===r.releaseDate && old.total===r.total;
+      byPeriod.set(key,sameIssue?{...r,kg:r.kg??old.kg,krw:r.krw??old.krw}:r); priority.set(key,quality);
+    }
   };
-  archive.forEach(add);
-  TOTAL_RELEASES.forEach(add);
+  archive.forEach(r=>add(r));
+  TOTAL_RELEASES.forEach(r=>add(r,2));
+  verified.forEach(r=>add(r,5));
   // 과거 원본의 비교용 10일/20일 합계는 같은 달의 공식 월 실적과 구분한다.
   for (const r of archive) {
     if (r.prevMonthSamePeriod && !byPeriod.has(keyOf(r.prevMonthSamePeriod))) {
@@ -60,11 +71,12 @@ function world(trade, store, archive) {
   item?.months?.forEach((month,i) => {
     if (!/^20\d{2}(0[1-9]|1[0-2])$/.test(month) || !valid(item.exp?.[i])) return;
     const m = dot(month);
-    if (m < lastArchive) return; // 원본의 과거 금액과 중량 정밀도를 유지한다.
+    if (m < lastArchive || (trade.latest_month && month>trade.latest_month)) return;
+    if (item.exp[i]===0 && !(item.exp_wgt?.[i]>0)) return; // 빈 월간 응답을 실적 0으로 승격하지 않는다.
     const old = byPeriod.get(m+'/full');
     if (old?.status === 'final' && Math.round(old.total*1e6) === item.exp[i] && old.kg === item.exp_wgt?.[i]) return;
     add({m,period:'full',status:'final',total:item.exp[i]/1e6,
-      kg:valid(item.exp_wgt?.[i]) ? item.exp_wgt[i] : null, source:'관세청 수출입무역통계'});
+      kg:valid(item.exp_wgt?.[i]) ? item.exp_wgt[i] : null, source:'관세청 수출입무역통계'},3);
   });
   // 금액·중량은 승인된 회원의 TradePrelim 메모리에서만 읽는다. HS 190230 묶음이나 수입은 사용하지 않는다.
   const values = store?.codes?.[HS]?.exp ?? {};
@@ -75,9 +87,11 @@ function world(trade, store, archive) {
       if (!Array.isArray(cell) || !valid(cell[0])) continue;
       const [usd, kg, source] = cell;
       add({m:dot(month),period,status:'provisional',total:usd/1e6,kg:valid(kg)?kg:null,
-        source:source?.member ? 'TRASS' : source?.label || '공개 통계',rounded:!!source?.rounded});
+        source:source?.member ? 'TRASS' : source?.label || '공개 통계',rounded:!!source?.rounded},source?.member?4:1);
     }
   }
+  // These rows are returned by the scanner's authenticated, member-only release store.
+  for (const r of memberRows) add(r,6);
   const latestByMonth = new Map();
   const periods = [...byPeriod.values()].sort((a,b)=>a.m.localeCompare(b.m) || rank(a)-rank(b))
     .map(r => comparisons(r,byPeriod,['total']));
@@ -139,9 +153,9 @@ function compareCountries(rows) {
   });
 }
 
-export function buildRamen(trade, store) {
+export function buildRamen(trade, store, {verified=WORLD_RELEASES,memberRows=[]}={}) {
   const country = countries();
-  const {monthly,latest,releases}=world(trade,store,country);
+  const {monthly,latest,releases}=world(trade,store,country,verified,memberRows);
   const quarters=quarterly(monthly);
   const year=Number(latest.m.slice(0,4));
   const ytd=monthly.filter(r=>Number(r.m.slice(0,4))===year);

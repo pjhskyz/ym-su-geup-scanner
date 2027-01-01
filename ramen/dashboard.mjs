@@ -1,4 +1,7 @@
 import {buildRamen, price, status, range, elapsed, days, periodText} from './series.mjs';
+import {asSeries} from './release-format.mjs';
+import {editorHTML,bindEditor} from './member-releases.mjs';
+export {loadMemberWorld} from './member-releases.mjs';
 
 const names=['중국','미국','일본','네덜란드','영국','기타'];
 const flags=['🇨🇳','🇺🇸','🇯🇵','🇳🇱','🇬🇧','🌍'];
@@ -83,7 +86,7 @@ function quarterPanel(model) {
       ${kpi('전년 동분기 대비',change(q.yoy),'YoY')}
       ${kpi('직전 분기 대비',change(q.qoq),'QoQ')}
       ${kpi('추정 평균단가',unit(q),'달러 / kg')}
-      </div><p>${q.basis}</p><p>부분월 실적은 일평균에 그달의 일수를 곱해 월말 기준으로 환산합니다. 분기 추정은 이 월평균을 3개월에 적용한 값입니다.</p></div>`:''}
+      </div><p>${q.basis}</p><p>부분월 실적은 일평균에 그달의 일수를 곱해 월말 기준으로 환산합니다. 이를 반영한 월평균 × 3은 단순 환산이며 기업 가이던스나 공식 전망이 아닙니다.</p></div>`:''}
     <div class="rm-two">${chart('chartQuarterly','분기별 수출액 (백만 달러)') }${chart('chartQGrowth','분기별 YoY · QoQ 성장률')}</div>
     ${table('라면 분기별 수출 실적',['분기','수출액','YoY','QoQ','단가'],lines)}
   </section>`;
@@ -166,9 +169,9 @@ function drawCharts(host,model,charts) {
   mixed('chartUSMonthly',rows,'us','미국',labels);
 }
 
-export function mountRamen(host,trade,store,{standalone=false,warning=''}={}) {
-  const model=buildRamen(trade,store), charts=[];
-  host.innerHTML=hero(model,standalone,warning)+monthly(model)+quarterPanel(model)+countries(model)+
+export function mountRamen(host,trade,store,{standalone=false,warning='',memberState={records:[]},onSaved}={}) {
+  const model=buildRamen(trade,store,{memberRows:memberState.records.map(asSeries)}), charts=[];
+  host.innerHTML=hero(model,standalone,warning)+(standalone&&memberState.can_edit?editorHTML():'')+monthly(model)+quarterPanel(model)+countries(model)+
     `<footer>자료 · 한국무역통계진흥원 TRASS, 관세청, aT KATI 및 YM리서치 K-라면 대시보드 · HS 1902.30.1010<br>
     금액은 미 달러 기준이며 M은 백만, B는 십억입니다. 통관 실적은 국내 라면 전체 수출 기준으로 집계됩니다.</footer>`;
   const jump=e=>{
@@ -178,6 +181,7 @@ export function mountRamen(host,trade,store,{standalone=false,warning=''}={}) {
     el?.scrollIntoView({block:'start'});
   };
   host.addEventListener('click',jump);
+  if(standalone&&memberState.can_edit)bindEditor(host,memberState,onSaved);
   try {
     if (!window.Chart) throw new Error('Chart.js');
     drawCharts(host,model,charts);
