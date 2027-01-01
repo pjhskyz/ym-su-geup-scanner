@@ -1,0 +1,603 @@
+{
+ "schema_version": 2,
+ "id": "2027-01-02",
+ "kind": "reports",
+ "report_date": "2027-01-02",
+ "asof": "08:20",
+ "title": "연말 리포트 16건 — 현대차증권 한국타이어앤테크놀로지 목표주가 83,000원으로 상향, SK텔레콤 급락에도 본업은 그대로라는 평가, 네이버·두나무 결합 무산 뒤 선택지",
+ "editions": [
+  {
+   "asof": "08:20",
+   "total": 16
+  }
+ ],
+ "summary": [
+  {
+   "kind": "fact",
+   "text": "12월 30일 저녁 이후 네이버 증권에 올라온 16건입니다. 기업 7건, 산업 9건이고 모두 12월 31일 자입니다. 기업 리포트는 전부 현대차증권이 냈습니다. 이 가운데 카카오페이, 엘티씨, 하나증권 콘텐츠 캘린더는 지난 브리핑에 이미 실은 리포트입니다."
+  },
+  {
+   "kind": "fact",
+   "text": "현대차증권은 한국타이어앤테크놀로지를 80,000원에서 83,000원으로 올렸습니다. 유럽 관세가 사전 공개안보다 낮게 정해졌다는 이유입니다. SK텔레콤은 122,000원을 제시하며 급락 뒤 통신 본업이 업종 적정 수준의 절반 정도로 평가받고 있다고 했습니다. 하이트진로, HLB이노베이션, 코오롱글로벌도 나왔습니다."
+  },
+  {
+   "kind": "infer",
+   "text": "플랫폼 회사에 부담이 되는 자료가 겹쳤습니다. 유진투자증권은 네이버파이낸셜과 두나무의 결합이 막힌 뒤 사업 제휴로 바뀔 것으로 봤고, 현대차증권은 개인용 AI 에이전트가 플랫폼 광고를 깎아 먹는다고 했습니다. 1월 4일 개장 때 네이버와 카카오, 그리고 유가 급등으로 원가 전망이 흔들릴 수 있는 타이어주를 함께 확인할 만합니다."
+  }
+ ],
+ "basis": "목록·작성자·목표주가 방향은 FnGuide 기준이고, 목표주가 금액·작성 시점 주가·PDF는 네이버 증권 리서치 기준입니다. 요약은 FnGuide 공식 요약을 정리한 내부 브리핑과 네이버 증권의 요약 본문을 읽고 다시 쓴 것이며, 보고서 전체(PDF)는 확인하지 않았습니다. 투자의견·목표주가는 각 증권사의 것이고 이 브리핑의 의견이 아닙니다. 괴리율은 목표주가와 리포트 작성 시점 주가(네이버 증권 표기)로 계산했고, 네이버 증권에 없는 리포트는 비워 둡니다.",
+ "items": [
+  {
+   "id": "company-98983",
+   "nid": "company-98983",
+   "type": "company",
+   "no": 1,
+   "name": "SK텔레콤",
+   "code": "017670",
+   "sector": "커뮤니케이션서비스",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "높아진 투자 매력",
+   "opinion": "Buy",
+   "target": 122000.0,
+   "change": "",
+   "price": 72800.0,
+   "upside": 67.6,
+   "link": "https://m.stock.naver.com/research/company/98983",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_808737000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 SK텔레콤 주가가 크게 내렸지만 회사의 기초 체력은 달라진 것이 없다고 평가했습니다.",
+   "points": [
+    "앤트로픽 상장 뒤 이익을 실현하려는 매물이 나와 주가가 급락했다고 설명했습니다.",
+    "앤트로픽과 SK호라이즌 지분 가치를 빼면 통신 본업은 2027년 EV/EBITDA 1.7배로, 업종 적정 수준의 절반 정도라고 계산했습니다.",
+    "울산 AI 데이터센터가 가동되면 실적 기여가 커지고, 이익 회복과 배당 확대가 주가를 받쳐 줄 것으로 내다봤습니다."
+   ],
+   "checks": [
+    "지분 가치를 얼마로 잡았는지는 요약에 없습니다.",
+    "목표주가 방향은 FnGuide 목록을 읽지 못해 비어 있습니다."
+   ]
+  },
+  {
+   "id": "company-98987",
+   "nid": "company-98987",
+   "type": "company",
+   "no": 2,
+   "name": "한국타이어앤테크놀로지",
+   "code": "161390",
+   "sector": "경기관련소비재",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "관세 확정, 이제 원가 하락이 보인다",
+   "opinion": "Buy",
+   "target": 83000.0,
+   "change": "",
+   "price": 64700.0,
+   "upside": 28.3,
+   "link": "https://m.stock.naver.com/research/company/98987",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_755433000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 한국타이어앤테크놀로지의 유럽 관세 문제가 정리됐고 다음은 원가 하락이라고 봤습니다. 보고서는 목표주가를 80,000원에서 83,000원으로 올렸습니다.",
+   "points": [
+    "12월 5일 발효된 EU 상계관세에서 중국산 승용차·경트럭 타이어 세율이 23.94%로 정해졌습니다. 사전 공개안 27.5%보다 낮고, 금호·넥센의 28.72%보다도 유리합니다.",
+    "유가 하락의 효과는 3~4개월 늦게 나타나 2027년 2분기부터 이익 폭을 넓힐 것으로 예상했습니다.",
+    "목표주가는 1년 뒤 예상 주당순이익 12,322원에 P/E 6.7배를 곱한 값입니다."
+   ],
+   "checks": [
+    "12월 31일 미국 시장에서 유가가 6%가량 급등해, 유가 하락을 전제로 한 원가 전망은 다시 봐야 합니다.",
+    "방향 칸은 비어 있지만 요약에는 상향으로 적혀 있습니다."
+   ]
+  },
+  {
+   "id": "company-98989",
+   "nid": "company-98989",
+   "type": "company",
+   "no": 3,
+   "name": "카카오페이",
+   "code": "377300",
+   "sector": "IT",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "탄탄한 본업 위에 판은 더 커진다",
+   "opinion": "Buy",
+   "target": 43000.0,
+   "change": "",
+   "price": 32600.0,
+   "upside": 31.9,
+   "link": "https://m.stock.naver.com/research/company/98989",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_679120000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권의 카카오페이 분석으로, 올해 실적 개선을 자회사들이 함께 이끌었다는 내용입니다.",
+   "points": [
+    "3분기 누적 영업이익은 1,233억 원으로 317.4% 늘었고 영업수익은 9,374억 원(+36.1%)입니다.",
+    "카카오페이증권의 누적 순이익은 751억 원으로 1년 전의 3배를 넘었습니다.",
+    "4분기 이익은 3분기와 비슷하고, 2026년 영업이익은 1,566억 원으로 예상했습니다."
+   ],
+   "checks": [
+    "거래대금이 줄어 증권 쪽 개선은 제한적이라고 봤습니다.",
+    "12월 30일에 실은 리포트가 네이버 증권에 뒤늦게 올라온 것입니다."
+   ]
+  },
+  {
+   "id": "company-98984",
+   "nid": "company-98984",
+   "type": "company",
+   "no": 4,
+   "name": "하이트진로",
+   "code": "000080",
+   "sector": "필수소비재",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "주요이슈 및 실적전망",
+   "opinion": "Buy",
+   "target": 22000.0,
+   "change": "",
+   "price": 16330.0,
+   "upside": 34.7,
+   "link": "https://m.stock.naver.com/research/company/98984",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_228752000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 하이트진로의 술 판매가 부진해도 비용이 줄어 이익은 나아진다고 봤습니다.",
+   "points": [
+    "3분기 매출은 6,324억 원(-5.5%), 영업이익은 578억 원(+6.2%)입니다. 판매량은 맥주가 14%, 소주가 7% 줄었습니다.",
+    "3분기 이익에는 희망퇴직 비용 약 250억 원이 이미 들어가 있습니다.",
+    "4분기 영업이익은 120억 원으로 흑자 전환, 2027년은 1,977억 원(+7.2%)으로 전망했습니다."
+   ],
+   "checks": [
+    "10~11월에도 맥주 판매는 줄었습니다. 소주는 늘어난 것으로 나옵니다.",
+    "목표주가 방향은 FnGuide 목록을 읽지 못해 비어 있습니다."
+   ]
+  },
+  {
+   "id": "company-98986",
+   "nid": "company-98986",
+   "type": "company",
+   "no": 5,
+   "name": "HLB이노베이션",
+   "code": "024850",
+   "sector": "IT",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "예상보다 더 좋았던 데이터",
+   "opinion": "Buy",
+   "target": 25000.0,
+   "change": "",
+   "price": 15390.0,
+   "upside": 62.4,
+   "link": "https://m.stock.naver.com/research/company/98986",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_35929000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 HLB이노베이션의 혈액암 세포치료제 SynKIR-310 초기 임상 결과가 예상보다 좋았다고 평가했습니다.",
+   "points": [
+    "미국혈액학회(ASH) 구두 발표에서 환자 2명의 자료가 더해졌습니다. 평가할 수 있는 7명 중 6명이 반응했고 5명은 암이 사라진 완전관해였습니다.",
+    "첫 투여 환자는 12.9개월이 지난 시점에도 완전관해를 유지했습니다.",
+    "가장 높은 용량에서 확인된 부작용은 1등급 사이토카인 방출 증후군 1건이었습니다."
+   ],
+   "checks": [
+    "환자가 8명뿐인 초기 임상이고 관찰 기간이 짧습니다.",
+    "목표주가 방향은 FnGuide 목록을 읽지 못해 비어 있습니다."
+   ]
+  },
+  {
+   "id": "company-98988",
+   "nid": "company-98988",
+   "type": "company",
+   "no": 6,
+   "name": "엘티씨",
+   "code": "170920",
+   "sector": "IT",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "신규 Fab 투자와 NAND 고단화 수혜 본격화",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": 39850.0,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/company/98988",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_455591000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권의 엘티씨 분석으로, 메모리 회사의 새 공장 투자와 낸드 고단화가 함께 도움이 된다는 내용입니다.",
+   "points": [
+    "자회사 엘에스이는 고객사의 Y1 투자 시작으로 세정 장비 공급이 크게 늘어날 것으로 봤습니다.",
+    "엘티씨에이엠은 300단 이상 낸드 비중 확대의 혜택을 받고, 본사는 HBM4용 새 소재로 실적이 돌아설 것으로 기대했습니다."
+   ],
+   "checks": [
+    "투자의견과 목표주가가 없는 리포트입니다.",
+    "12월 29일에 실은 리포트가 네이버 증권에 뒤늦게 올라온 것입니다."
+   ]
+  },
+  {
+   "id": "company-98985",
+   "nid": "company-98985",
+   "type": "company",
+   "no": 7,
+   "name": "코오롱글로벌",
+   "code": "003070",
+   "sector": "산업재",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "실적전망과 성장성 모두 긍정적",
+   "opinion": "Buy",
+   "target": 13000.0,
+   "change": "",
+   "price": 7970.0,
+   "upside": 63.1,
+   "link": "https://m.stock.naver.com/research/company/98985",
+   "pdf": "https://stock.pstatic.net/stock-research/company/38/20261231_company_22829000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 코오롱글로벌이 본업 이익 개선과 풍력 사업 확대를 함께 기대할 수 있다고 봤습니다.",
+   "points": [
+    "주택 구성이 좋아지고 비주택 매출이 늘면서 건축 원가율이 나아지고 있습니다.",
+    "2025년 12월에 편입한 레저·자산관리 사업의 효과가 올해 1년 내내 반영됐습니다.",
+    "2025년에 손실을 한꺼번에 털어 내 추가 비용 위험은 크지 않다고 판단했습니다."
+   ],
+   "checks": [
+    "이익 전망 숫자는 요약에 없습니다.",
+    "목표주가 방향은 FnGuide 목록을 읽지 못해 비어 있습니다."
+   ]
+  },
+  {
+   "id": "industry-47704",
+   "nid": "industry-47704",
+   "type": "industry",
+   "no": 1,
+   "name": "게임",
+   "code": "",
+   "sector": "게임",
+   "broker": "IBK투자증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "[IBKS Daily] 인터넷/게임",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47704",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/40/20261231_industry_891837000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "IBK투자증권의 인터넷·게임 일일 뉴스 모음으로, 더블유게임즈의 새 배당정책을 다뤘습니다.",
+   "points": [
+    "2026~2028년 결산배당으로 연결 EBITDA의 15~20%를 지급하기로 했습니다.",
+    "3분기까지의 실적을 연간으로 바꿔 최소 비율로 계산하면 올해 배당은 400억 원이 넘습니다.",
+    "올해 계획했던 자사주 매입·소각은 배당 확대로 바꿉니다."
+   ],
+   "checks": []
+  },
+  {
+   "id": "industry-47705",
+   "nid": "industry-47705",
+   "type": "industry",
+   "no": 2,
+   "name": "유안타이슈테마",
+   "code": "",
+   "sector": "기타",
+   "broker": "유안타증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "[유안타이슈테마] 사이버 보안 종합대책",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47705",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/18/20261231_industry_882592000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유안타증권은 정부가 12월 16일 내놓은 사이버 보안·개인정보보호 대책을 정리했습니다.",
+   "points": [
+    "개인정보 유출 신고는 7월 이전 월 100건 미만에서 11월 487건으로 급증했습니다. 10월(235건)의 두 배가 넘습니다.",
+    "점검과 사후 제재 중심에서, 위협을 늘 살피고 침입이 있어도 피해를 줄이는 쪽으로 바꿔야 한다는 내용입니다."
+   ],
+   "checks": [
+    "대책의 예산과 관련 종목은 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47708",
+   "nid": "industry-47708",
+   "type": "industry",
+   "no": 3,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "유진투자증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "디지털자산-네이버·두나무 결합 무산, 이후의 선택지",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47708",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/63/20261231_industry_899937000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유진투자증권은 공정위가 네이버파이낸셜과 두나무의 결합을 막은 뒤, 지분을 섞지 않는 사업 제휴로 바뀔 가능성이 가장 크다고 봤습니다.",
+   "points": [
+    "공정위는 12월 30일 시장 지배력 강화와 원화 스테이블코인 선점 우려를 이유로 들었습니다.",
+    "발표 당일 두나무 장외 주가는 26.14% 내린 113,000원, 네이버는 1.65% 하락했습니다.",
+    "올해 두나무 지분을 산 하나은행·한화투자증권 등 5개사의 평가액은 산 값보다 약 1조 6,400억 원 줄었습니다."
+   ],
+   "checks": [
+    "두 회사는 계약을 다시 협의한다고 공시했고 방향은 정해지지 않았습니다."
+   ]
+  },
+  {
+   "id": "industry-47703",
+   "nid": "industry-47703",
+   "type": "industry",
+   "no": 4,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "유진투자증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "스페이스X, 달 통신망 루나링크 추진",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47703",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/63/20261231_industry_688789000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "유진투자증권은 스페이스X의 달 통신망 신청을 당장의 사업보다 주파수와 궤도를 먼저 차지하려는 움직임으로 해석했습니다.",
+   "points": [
+    "스페이스X는 12월 29일 미국 연방통신위원회에 위성 605기 규모의 루나링크 허가를 신청했습니다.",
+    "위성은 한 대에 약 2,500kg이고 스타십으로 쏘아 올려 지구의 스타링크망과 연결합니다."
+   ],
+   "checks": [
+    "신청서에는 발사 일정과 비용이 없고 심사는 접수 단계입니다."
+   ]
+  },
+  {
+   "id": "industry-47706",
+   "nid": "industry-47706",
+   "type": "industry",
+   "no": 5,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "하나증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "알아두면 쓸모있는 콘텐츠 캘린더",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47706",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/57/20261231_industry_620927000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "하나증권의 콘텐츠 일정 모음입니다.",
+   "points": [
+    "JYP와 SM의 신인 남자 그룹이 1월 11일 함께 데뷔하고, 방탄소년단은 일본 공연 9회를 추가했습니다.",
+    "스튜디오드래곤의 \"천천히 강렬하게\"는 12월 14~20일 넷플릭스 비영어 드라마 세계 2위였습니다."
+   ],
+   "checks": [
+    "12월 30일에 실은 리포트가 네이버 증권에 뒤늦게 올라온 것입니다."
+   ]
+  },
+  {
+   "id": "industry-47707",
+   "nid": "industry-47707",
+   "type": "industry",
+   "no": 6,
+   "name": "ESG",
+   "code": "",
+   "sector": "기타",
+   "broker": "한화투자증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "[ESG] 델리의 코브라, 하노이의 쥐, 이스라엘의 어린이집",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47707",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/-/20261231_industry_175564000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한화투자증권은 잘못 설계한 보상과 벌칙이 막으려던 행동을 오히려 늘릴 수 있다는 점을 세 가지 일화로 설명했습니다.",
+   "points": [
+    "코브라와 쥐에 포상금을 걸자 사람들이 몰래 길러 수가 더 늘었습니다.",
+    "어린이집은 지각 벌금을 도입한 뒤 늦는 부모가 많아졌고, 벌금을 없앤 뒤에도 예전 수준으로 돌아오지 않았습니다."
+   ],
+   "checks": [
+    "어떤 ESG 제도나 종목에 적용한 이야기인지는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47709",
+   "nid": "industry-47709",
+   "type": "industry",
+   "no": 7,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "한화투자증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "디지털자산 Weekly",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47709",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/16/20261231_industry_137788000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "한화투자증권의 디지털자산 주간 자료로, 미국 법원이 개별 주식 무기한선물 거래에 제동을 건 소식을 다뤘습니다.",
+   "points": [
+    "뉴욕남부연방법원은 12월 29일 칼시·코인베이스·비트노미얼에 대한 CFTC 승인의 효력을 잠정 정지했습니다.",
+    "만기가 없어 SEC가 맡는 증권 기반 스왑일 가능성이 크다고 봤고, 높은 레버리지와 시장 감시 공백도 문제로 들었습니다."
+   ],
+   "checks": [
+    "CFTC는 항소할 방침이어서 결론은 바뀔 수 있습니다."
+   ]
+  },
+  {
+   "id": "industry-47710",
+   "nid": "industry-47710",
+   "type": "industry",
+   "no": 8,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "B2C AI AGENT의 시작, 플랫폼의 종말?",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47710",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/38/20261231_industry_624398000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권은 개인용 AI 에이전트가 플랫폼과 광고 회사에 부정적이라는 의견을 유지했습니다.",
+   "points": [
+    "10월 14일 나온 피클은 두 달 만에 하루 이용자 150만 명(와이즈앱 기준)을 모아 메타 뮤즈의 50만 명을 앞섰습니다.",
+    "이용자가 기존 플랫폼에 덜 머물면 체류 시간에 기대는 광고가 타격을 받는다고 설명했습니다.",
+    "에이전트 광고 매출은 해가 두 번 바뀐 뒤에야 본격화돼, 그 전까지 플랫폼 회사의 이익률이 낮아질 것으로 봤습니다."
+   ],
+   "checks": [
+    "회사별 영향과 목표주가는 요약에 없습니다."
+   ]
+  },
+  {
+   "id": "industry-47711",
+   "nid": "industry-47711",
+   "type": "industry",
+   "no": 9,
+   "name": "기타 산업",
+   "code": "",
+   "sector": "기타",
+   "broker": "현대차증권",
+   "author": "",
+   "date": "2026-12-31",
+   "title": "일본 탐방후기: 다시 뛰는 사무라이 하트!",
+   "opinion": "",
+   "target": null,
+   "change": "",
+   "price": null,
+   "upside": null,
+   "link": "https://m.stock.naver.com/research/industry/47711",
+   "pdf": "https://stock.pstatic.net/stock-research/industry/38/20261231_industry_425773000.pdf",
+   "src": [
+    "naver"
+   ],
+   "added": "08:20",
+   "status": "summarized",
+   "one_line": "현대차증권의 일본 탐방 후기로, 일본을 변화는 느리지만 옛것을 잘 지키는 시장으로 묘사했습니다.",
+   "points": [
+    "록 밴드가 여전히 주류 장르이고, 이용자가 하던 게임을 오래 즐기는 점을 예로 들었습니다.",
+    "디지털 전환도 아직 더딘 나라라고 적었습니다."
+   ],
+   "checks": [
+    "어떤 회사를 다녀왔는지와 투자 결론은 요약에 없습니다."
+   ]
+  }
+ ],
+ "unverified": [
+  "FnGuide 목록을 읽지 못해 이번에는 네이버 증권 리서치에 올라온 리포트만 실었습니다.",
+  "수집 시각(08:20) 뒤에 올라온 리포트는 없습니다. 1월 1일과 2일 날짜의 리포트는 아직 없었습니다.",
+  "FnGuide 목록이 없어 작성자와 목표주가 방향 칸이 비어 있습니다. 한국타이어앤테크놀로지의 상향은 네이버 요약 본문에서 확인한 것입니다.",
+  "카카오페이(12/30), 엘티씨(12/29), 하나증권 콘텐츠 캘린더(12/30)는 지난 브리핑에 실은 리포트가 네이버 증권에 뒤늦게 올라온 것입니다. 요약에 더 적힌 숫자가 있어 그대로 두었습니다.",
+  "괴리율은 네이버 증권에 적힌 작성 시점 주가로 계산한 값이라 12월 30일 종가 기준과 다릅니다. 예를 들어 하이트진로는 16,330원으로 계산됐지만 종가는 15,240원이고, 엘티씨는 39,850원이 적혀 있지만 종가는 42,850원입니다.",
+  "미국 유가 급등(12월 31일)은 리포트가 아니라 1월 1일 모닝 브리핑의 자료입니다."
+ ],
+ "sources": [
+  {
+   "name": "FnGuide 리서치",
+   "what": "그날 전체 리포트 목록, 작성자, 목표주가 방향, 공식 요약(내부 리포트 브리핑 사이트를 거쳐 읽음)",
+   "url": "https://www.fnguide.com/Research/SearchReport"
+  },
+  {
+   "name": "네이버 증권 리서치",
+   "what": "투자의견, 목표주가, 작성 시점 주가, 요약 본문, 보고서 PDF",
+   "url": "https://m.stock.naver.com/research"
+  }
+ ],
+ "stats": {
+  "total": 16,
+  "company": 7,
+  "industry": 9,
+  "detailed": 16,
+  "unread": 0,
+  "up": 0,
+  "down": 0,
+  "new": 0
+ }
+}
