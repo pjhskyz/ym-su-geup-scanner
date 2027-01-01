@@ -97,6 +97,8 @@
     return /달러|\$|USD|[(:]\s*불|단위\s*불/i.test(s) ? 1 : null;
   }
   const weightUnit = s => (/kg|킬로/i.test(s) ? 1 : /톤|\bton/i.test(s) ? 1000 : null);
+  // 여러 HS 코드를 더한 품목은 코드를 +로 잇는다: '3304991000+3304999000'
+  const hsParts = hs => String(hs || '').split('+').filter(Boolean);
   const TOTAL = /^(총\s*계|합\s*계|소\s*계|계|전\s*체|total)$/i;
 
   // 머리글 여러 줄을 열마다 한 줄로 합친다. 합쳐진 칸(병합)의 빈자리는 왼쪽 글자로 채우되, 아래 줄에 글자가 있을 때만 채운다.
@@ -349,7 +351,9 @@
     for (const e of Array.isArray(releases?.entries) ? releases.entries : []) {
       const src = releases.sources?.[e?.source];
       if (!src?.label || !/^https:\/\/[a-z0-9.-]+\/[^\s"<>]*$/i.test(src.url) || typeof e.hs !== 'string') continue;
-      if (refuse([{...e, hs: e.hs === 'TOTAL' ? '00' : e.hs}], now)) continue;
+      // 합산 총액만 공개된 통계는 품목의 코드 묶음을 그대로 hs 에 적는다.
+      const parts = hsParts(e.hs);
+      if (refuse((parts.length > 1 ? parts : [e.hs === 'TOTAL' ? '00' : e.hs]).map(hs => ({...e, hs})), now)) continue;
       put(e.hs, e.name, e.flow, e.month, e.span, e.amount, e.weight, {label: src.label, url: src.url, rounded: !!e.rounded});
     }
     for (const [hs, node] of Object.entries(uploaded?.codes || {})) {
@@ -364,9 +368,42 @@
     return {codes};
   }
 
+  // 한 품목의 잠정치 이력. 여러 코드를 더한 품목은 같은 구간에 모든 코드의 값이 있을 때만 더하고,
+  // 코드별 값이 없는 구간에는 묶음 총액으로 공개된 값이 있으면 그것을 쓴다. 일부 코드만으로 더하지 않는다.
+  function series(store, hs, flow) {
+    const codes = store?.codes || {}, parts = hsParts(hs), own = codes[hs]?.[flow];
+    if (parts.length < 2) return own || null;
+    const out = {}, rows = parts.map(part => codes[part]?.[flow] || {});
+    for (const month of new Set([...Object.keys(own || {}), ...Object.keys(rows[0])])) {
+      for (const span of SPANS) {
+        const cells = rows.map(row => row[month]?.[span]), whole = own?.[month]?.[span];
+        if (cells.every(cell => isNumber(cell?.[0]))) {
+          const add = i => cells.reduce((sum, cell) => sum + cell[i], 0);
+          (out[month] ||= {})[span] = [add(0), cells.every(cell => isNumber(cell[1])) ? add(1) : null, {
+            label: `HS ${parts.length}개 합산`, rounded: cells.some(cell => cell[2]?.rounded), member: cells.every(cell => cell[2]?.member === true),
+            parts: cells.map((cell, i) => ({hs: parts[i], label: cell[2]?.label, url: cell[2]?.url}))}];
+        } else if (whole) (out[month] ||= {})[span] = whole;
+      }
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  // 합산 품목에서 아직 값이 없는 구성 코드. 단일 코드 품목이나 묶음 총액이 이미 있으면 빈 목록.
+  function missingParts(store, hs, flow, month, span) {
+    const parts = hsParts(hs);
+    if (parts.length < 2 || isNumber(series(store, hs, flow)?.[month]?.[span]?.[0])) return [];
+    return parts.filter(part => !isNumber(store?.codes?.[part]?.[flow]?.[month]?.[span]?.[0]));
+  }
+  // 조회할 HS 코드 목록. 합산 품목은 구성 코드로 풀고, 같은 코드는 한 번만 센다.
+  function trackedCodes(items) {
+    const out = new Map();
+    for (const {hs, label} of items || []) if (hsParts(hs).length < 2) out.set(hs, {hs, label});
+    for (const {hs, label} of items || []) for (const part of hsParts(hs)) if (!out.has(part)) out.set(part, {hs: part, label: label + ' 구성'});
+    return [...out.values()];
+  }
+
   // 공개 통계는 회원 원표의 수집 완료로 세지 않는다. 다중조회는 같은 자리수로 최대 3개까지 가능하다.
   function coverage(items, store, flow, month, span) {
-    const groups = [], status = items.map(({hs, label}) => {
+    const groups = [], status = trackedCodes(items).map(({hs, label}) => {
       const cell = store?.codes?.[hs]?.[flow]?.[month]?.[span];
       const available = isNumber(cell?.[0]), done = available && cell[2]?.member === true;
       return {hs, label, done, publicOnly: available && !done};
@@ -382,7 +419,7 @@
 
   // 기간 비교는 같은 HS·방향·구간에서만 한다. 월 전체에만 확정치를 비교 기준으로 허용한다.
   function timeline(item, store, flow, wanted = 'auto') {
-    const data = store?.codes?.[item?.hs]?.[flow];
+    const data = series(store, item?.hs, flow);
     if (!data) return null;
     const get = (m, s) => data[m]?.[s];
     const known = m => item[flow]?.[(item.months || []).indexOf(m)];
@@ -446,5 +483,5 @@
     });
   }
 
-  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, coverage, timeline, withTotals, compare};
+  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, hsParts, series, missingParts, trackedCodes, coverage, timeline, withTotals, compare};
 });

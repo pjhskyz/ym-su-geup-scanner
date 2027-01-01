@@ -96,6 +96,22 @@ def chunks(start: str, end: str, size: int = CHUNK_MONTHS) -> list:
     return [(months[i], months[min(i + size, len(months)) - 1]) for i in range(0, len(months), size)]
 
 
+def hs_parts(hs: str) -> list:
+    """추적 품목의 HS 코드 목록. '3304991000+3304999000'처럼 +로 이으면 여러 코드를 더한 품목이다."""
+    return [part for part in str(hs).split("+") if part]
+
+
+def sum_months(parts: list) -> dict:
+    """코드별 {월: {항목: 값}}을 더한다. 한 코드라도 값이 없는 달은 일부만 더한 값이 되지 않게 비워 둔다."""
+    if len(parts) == 1:
+        return parts[0]
+    out = {}
+    for month in set(parts[0]).intersection(*parts[1:]):
+        values = {field: [part[month].get(field) for part in parts] for field in FIELDS}
+        out[month] = {field: None if None in found else sum(found) for field, found in values.items()}
+    return out
+
+
 def normalize_key(key: str) -> str:
     """포털의 Encoding 키(%2B 등 포함)가 들어와도 한 번만 인코딩되도록 원문으로 되돌린다."""
     key = (key or "").strip()
@@ -400,6 +416,20 @@ def country_table(rows: list, hs: str | None = None) -> tuple:
     return table, published
 
 
+def sum_country_tables(parts: list) -> tuple:
+    """코드별 국가 표를 국가끼리 더한다. 모든 코드의 실적이 공표된 달만 공표된 것으로 본다."""
+    if len(parts) == 1:
+        return parts[0]
+    table, published = {}, set.intersection(*(months for _, months in parts))
+    for rows, _ in parts:
+        for country, row in rows.items():
+            slot = table.setdefault(country, {"name": row["name"], "exp": {}, "imp": {}})
+            for flow in FLOWS:
+                for month, value in row[flow].items():
+                    slot[flow][month] = slot[flow].get(month, 0) + value
+    return table, published
+
+
 def country_series(table: dict, codes, flow: str, months: list, published: set) -> list:
     """codes에 든 국가의 월별 합. 실적이 공표된 달에 행이 없는 국가는 0, 공표 전인 달은 None."""
     return [to_amount(sum(table[code][flow].get(month, 0) for code in codes if code in table)) if month in published else None for month in months]
@@ -437,10 +467,13 @@ def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, r
 def build_item_countries(item: dict, key: str, end: str, now: dt.datetime, rows_of) -> dict:
     """한 품목의 국가별 분해: 전체 합과 수출·수입 각각 상위 국가의 월별 금액. 실패하면 ValueError."""
     months = month_range(month_add(end, -(COUNTRY_MONTHS - 1)), end)
-    rows = []
-    for chunk_start, chunk_end in chunks(months[0], end):
-        rows.extend(rows_of("item_countries", ITEM_COUNTRY_URL, {"strtYymm": chunk_start, "endYymm": chunk_end, "hsSgn": item["hs"]}))
-    table, published = country_table(rows, item["hs"])
+    rows, parts = [], []
+    for hs in hs_parts(item["hs"]):
+        rows = []
+        for chunk_start, chunk_end in chunks(months[0], end):
+            rows.extend(rows_of("item_countries", ITEM_COUNTRY_URL, {"strtYymm": chunk_start, "endYymm": chunk_end, "hsSgn": hs}))
+        parts.append(country_table(rows, hs))
+    table, published = sum_country_tables(parts)
     if not published:
         raise ValueError("품목별 국가별 실적 행이 없습니다" + (": " + ", ".join(sorted(rows[0]))[:150] if rows else ""))
     out = {"hs": item["hs"], "months": months, "latest_month": max(published), "fetched_at": now.astimezone(KST).isoformat(timespec="seconds"),
@@ -562,8 +595,11 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         fresh, failed = {}, None
         for chunk_start, chunk_end in chunks(start, end):
             try:
-                check_budget()
-                fresh.update(fetcher(key, item["hs"], chunk_start, chunk_end))
+                got = []
+                for hs in hs_parts(item["hs"]):   # 여러 코드를 더한 품목은 코드마다 따로 받는다
+                    check_budget()
+                    got.append(fetcher(key, hs, chunk_start, chunk_end))
+                fresh.update(sum_months(got))
             except Exception as error:   # 한 품목의 예기치 않은 오류가 나머지 품목과 저장까지 막지 않게 한다
                 failed = describe(error)
                 break

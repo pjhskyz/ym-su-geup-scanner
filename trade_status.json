@@ -1,8 +1,8 @@
 {
- "attempted_at": "2027-01-01T17:05:24+09:00",
+ "attempted_at": "2027-01-01T19:17:52+09:00",
  "ok": true,
  "latest_month": "202611",
- "items": 28,
+ "items": 34,
  "failed": 0,
  "errors": [],
  "sections": {
@@ -11,7 +11,7 @@
     "month": "202612",
     "span": "m"
    },
-   "fetched_at": "2027-01-01T17:05:24+09:00"
+   "fetched_at": "2027-01-01T19:17:52+09:00"
   },
   "prelim_import": {
    "latest": null,
@@ -23,7 +23,7 @@
    "fetched_at": "2026-12-30T06:19:08+09:00"
   },
   "item_countries": {
-   "items": 28,
+   "items": 34,
    "latest_month": "202611"
   }
  },
@@ -31,7 +31,7 @@
  "section_errors": [
   {
    "section": "prelim_import_item",
-   "error": "HTTP 403 · API 활용신청 확인"
+   "error": "요청 실패: Remote end closed connection without response"
   },
   {
    "section": "prelim_import_country",
@@ -70,6 +70,18 @@
    "priodDt",
    "priodMon",
    "priodYear"
+  ],
+  "item_countries": [
+   "balPayments",
+   "expDlr",
+   "expWgt",
+   "hsCd",
+   "impDlr",
+   "impWgt",
+   "statCd",
+   "statCdCntnKor1",
+   "statKor",
+   "year"
   ]
  }
 }

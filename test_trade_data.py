@@ -529,6 +529,43 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual((crashed["latest_month"], crashed["nations"], crashed["prelim"]), ("202612", third["nations"], third["prelim"]), "새 구역이 터져도 품목 월별 실적은 발행하고 직전 값을 유지한다")
         self.assertEqual(T.status_doc(T.build(items[:1], None, "k", now, fetcher, rows_fetcher=crashing), now)["sections"]["prelim"], {"latest": None, "fetched_at": None})
 
+    def test_item_with_several_codes_is_summed_only_when_every_code_arrived(self):
+        now = dt.datetime(2026, 11, 23, 23, 20, tzinfo=T.KST)
+        items = [{"id": "sum", "label": "합산", "hs": "1111+2222"}]
+        amount, calls = {"1111": 100.0, "2222": 30.0}, []
+
+        def fetcher(key, hs, start, end):
+            calls.append(hs)
+            months = [m for m in T.month_range(start, end) if (hs, m) != ("2222", "202610")]
+            return {m: {"exp": amount[hs], "imp": 1.0, "exp_wgt": 10.0, "imp_wgt": None if hs == "2222" else 1.0} for m in months}
+
+        result = T.build(items, None, "k", now, fetcher, rows_fetcher=fake_rows([]))
+        item = result["items"][0]
+        self.assertEqual(sorted(set(calls)), ["1111", "2222"])
+        self.assertEqual((item["exp"][-2], item["exp_wgt"][-2], item["imp"][-2], item["imp_wgt"][-2]), (130.0, 20.0, 2.0, None))
+        self.assertIsNone(item["exp"][-1], "한 코드가 아직 공표되지 않은 달은 일부만 더하지 않는다")
+        countries = item["countries"]
+        self.assertEqual((countries["hs"], countries["total"]["exp"][-1]), ("1111+2222", 200))
+        self.assertEqual([(r["code"], r["values"][-1]) for r in countries["exp"]], [("US", 120), ("CN", 80)])
+
+        def second_fails(key, hs, start, end):
+            if hs == "2222":
+                raise ValueError("API 오류 22: LIMITED")
+            return fetcher(key, hs, start, end)
+
+        kept = T.build(items, result, "k", dt.datetime(2026, 12, 16, tzinfo=T.KST), second_fails, rows_fetcher=fake_rows([]))
+        self.assertEqual([e["hs"] for e in kept["errors"]], ["1111+2222"])
+        self.assertEqual((kept["items"][0]["exp"][-3], kept["items"][0]["exp"][-1]), (130.0, None), "실패하면 직전 합산값을 유지한다")
+
+    def test_tracked_items_file_is_valid(self):
+        items = json.loads((Path(T.__file__).parent / "trade_pipeline/items.json").read_text(encoding="utf-8"))["items"]
+        self.assertEqual(len({item["id"] for item in items}), len(items))
+        for item in items:
+            parts = T.hs_parts(item["hs"])
+            self.assertTrue(parts and len(set(parts)) == len(parts) and all(p.isdigit() and 2 <= len(p) <= 10 for p in parts), item["hs"])
+            for a in parts:
+                self.assertFalse(any(a != b and b.startswith(a) for b in parts), f"겹치는 코드를 더하면 이중 합산: {item['hs']}")
+
 
 if __name__ == "__main__":
     unittest.main()
