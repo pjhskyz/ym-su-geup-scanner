@@ -137,6 +137,10 @@
     "battery-202512": {
       "label": "머니레시피",
       "url": "https://moneyrecipe.blog/25-12-k-battery-export-preview/"
+    },
+    "badonions-202612-m": {
+      "label": "나쁜양파",
+      "url": "https://t.me/Badonions/9624"
     }
   },
   "entries": [
@@ -239,6 +243,10 @@
     {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202611","span":"m","amount":465000000,"rounded":true,"source":"battery-202611"},
     {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"d10","amount":98000000,"rounded":true,"source":"battery-202512"},
     {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"d20","amount":250000000,"rounded":true,"source":"battery-202512"},
-    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"m","amount":453000000,"rounded":true,"source":"battery-202512"}
+    {"hs":"850760","name":"리튬이온 배터리","flow":"exp","month":"202512","span":"m","amount":453000000,"rounded":true,"source":"battery-202512"},
+    {"hs":"3304991000+3304999000","name":"기초 화장품 합산","flow":"exp","month":"202612","span":"m","amount":1187700000,"weight":33361900,"rounded":true,"source":"badonions-202612-m"},
+    {"hs":"3304992000+330491+330430","name":"색조 화장품 합산","flow":"exp","month":"202612","span":"m","amount":105400000,"weight":2023700,"rounded":true,"source":"badonions-202612-m"},
+    {"hs":"3307904000","name":"마스크팩","flow":"exp","month":"202612","span":"m","amount":67130000,"weight":4573900,"rounded":true,"source":"badonions-202612-m"},
+    {"hs":"3305100000","name":"샴푸","flow":"exp","month":"202612","span":"m","amount":27770000,"weight":4027000,"rounded":true,"source":"badonions-202612-m"}
   ]
 }
