@@ -194,7 +194,38 @@ test('올리기 전 대조: 월 전체 값만 확정치와 비교한다', () => 
 test('추적 품목 목록과 함께 동작한다', () => {
   const data = JSON.parse(fs.readFileSync(__dirname + '/trade_data.json', 'utf8'));
   assert.ok(data.items.length > 0);
-  for (const i of data.items) assert.equal(L.toHs(i.hs), i.hs, i.label);
+  for (const i of data.items) for (const hs of L.hsParts(i.hs)) assert.equal(L.toHs(hs), hs, i.label);
+});
+
+test('합산 품목: 같은 구간에 구성 코드가 모두 있을 때만 더하고, 없으면 묶음 총액이나 미확인으로 둔다', () => {
+  const sources = {a:{label:'A',url:'https://a.example/x'}, b:{label:'B',url:'https://b.example/y'}}, hs = '3304991000+3304999000';
+  const entry = (code, month, span, amount, more={}) => ({hs:code,flow:'exp',month,span,amount,source:'a',...more});
+  const pub = {sources, entries:[
+    entry('3304991000','202612','d10',200,{weight:5}), entry('3304999000','202612','d10',100,{weight:4,source:'b',rounded:true}),
+    entry('3304991000','202612','d20',400), entry(hs,'202611','m',1000,{weight:30}), entry('3304991000','202611','m',600),
+    entry('3304991000+x','202611','m',1)]};
+  const store = L.combined(pub,null,NOW), data = L.series(store,hs,'exp');
+  assert.deepEqual(data['202612'].d10.slice(0,2),[300,9]);
+  assert.equal(data['202612'].d10[2].rounded,true);
+  assert.equal(data['202612'].d10[2].member,false);
+  assert.deepEqual(data['202612'].d10[2].parts.map(p=>p.url),['https://a.example/x','https://b.example/y']);
+  assert.equal(data['202612'].d20,undefined,'한 코드만 있으면 합산하지 않는다');
+  assert.equal(data['202611'].m[0],1000);
+  assert.equal(store.codes['3304991000+x'],undefined);
+  assert.deepEqual(L.missingParts(store,hs,'exp','202612','d20'),['3304999000']);
+  assert.deepEqual(L.missingParts(store,hs,'exp','202611','m'),[]);
+  assert.deepEqual(L.missingParts(store,'3304991000','exp','202612','m'),[]);
+  const item = {hs, months:['202511','202512'], exp:[500,700], imp:[0,0]}, line = L.timeline(item,store,'exp');
+  assert.equal(line.month+line.span,'202612d10');
+  assert.equal(line.amount,300);
+  const nov = L.timeline(item,store,'exp','m');
+  assert.equal(nov.yoy,100);
+  const items = [{hs:'3304991000',label:'기초'},{hs,label:'기초 합산'},{hs:'3307904000',label:'마스크팩'}];
+  assert.deepEqual(L.trackedCodes(items).map(i=>i.hs),['3304991000','3307904000','3304999000']);
+  const upload = ['3304991000','3304999000'].map((code,i)=>({hs:code,flow:'exp',month:'202612',span:'d20',amount:10+i,weight:1}));
+  const member = L.combined(pub,L.merge(null,upload,'2026-12-26'),NOW), cover = L.coverage(items,member,'exp','202612','d20');
+  assert.deepEqual([cover.done,cover.status.length,cover.groups],[2,3,[['3307904000']]]);
+  assert.deepEqual([L.series(member,hs,'exp')['202612'].d20[0],L.series(member,hs,'exp')['202612'].d20[2].member],[21,true]);
 });
 
 test('선택한 월·방향·구간에서 TRASS만 완료로 세고, 빠진 동일 길이 HS를 세 개씩 묶는다', () => {

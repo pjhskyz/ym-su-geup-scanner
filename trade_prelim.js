@@ -151,7 +151,7 @@
     form.result = null;
     const sources = [...form.sources, ...(form.pasted.trim() ? [{name: '붙여넣은 표', tables: [L.splitText(form.pasted)]}] : [])];
     if (!sources.length) return;
-    const items = trade.items || [], options = {month: form.month, span: form.span, flow: form.flow, unit: form.unit === 'auto' ? 'auto' : Number(form.unit), hs: form.hs || null, worldCount: form.worldCount, codes: items.map(i => i.hs), now: Date.now()};
+    const items = trade.items || [], options = {month: form.month, span: form.span, flow: form.flow, unit: form.unit === 'auto' ? 'auto' : Number(form.unit), hs: form.hs || null, worldCount: form.worldCount, codes: L.trackedCodes(items).map(i => i.hs), now: Date.now()};
     const found = new Map(), errors = [], notes = new Set();
     if (form.worldCount && (sources.length !== 1 || sources[0].tables.filter(t => t.length).length !== 1)) {
       form.result = {rows: [], notes: [], errors: ['국가 전체 원표는 한 번에 하나씩 넣어 주세요.']}; return;
@@ -179,7 +179,7 @@
     rows.forEach(e => { const smaller = L.SPANS.slice(0, L.SPANS.indexOf(e.span)).map(s => get(e, s)).filter(R.isNumber); e.shrunk = smaller.some(v => v > e.amount); });
     form.result = {rows, errors, notes: [...notes]};
   }
-  const labelOf = hs => { const item = (trade.items || []).find(i => hs === i.hs) || (trade.items || []).find(i => hs.startsWith(i.hs)); return item ? item.label : '—'; };
+  const labelOf = hs => { const codes = L.trackedCodes(trade.items), item = codes.find(i => hs === i.hs) || codes.find(i => hs.startsWith(i.hs)); return item ? item.label : '—'; };
 
   const precise = value => R.isNumber(value) ? value.toLocaleString('ko-KR', {maximumFractionDigits: 4}) : '—';
   function targets() {
@@ -192,7 +192,7 @@
         <td>${i.done ? '<span class="tp-ok">TRASS</span>' : i.publicOnly ? '공개 자료만' : '미수신'}</td>
         <td class="n">${precise(hit?.[0])}</td><td class="n">${precise(hit?.[1])}</td></tr>`;
     }).join('');
-    return `<div class="tp-codes"><h3 class="rs-sub">${flow === 'exp' ? '수출' : '수입'} · ${L.spanLabel(month, span, true)} · TRASS ${done}/${items.length}개${publicOnly ? ' · 공개 자료만 ' + publicOnly + '개' : ''}</h3>
+    return `<div class="tp-codes"><h3 class="rs-sub">${flow === 'exp' ? '수출' : '수입'} · ${L.spanLabel(month, span, true)} · TRASS ${done}/${status.length}개${publicOnly ? ' · 공개 자료만 ' + publicOnly + '개' : ''}</h3>
       ${batches ? `<p class="tp-msg"><a class="rs-link" target="_blank" rel="noopener noreferrer" href="https://www.bandtrass.or.kr/customs/total.do?command=CUS001View&amp;viewCode=CUS00401">TRASS 잠정치조회 ↗</a> · 빠진 품목을 누르면 다중조회용 HS 코드가 복사됩니다.</p><div class="tp-chips tp-group-codes">${batches}</div>` : ''}
       <details><summary>품목별 수신 현황과 TRASS 저장값</summary>
         <div class="rs-tablebox tp-preview"><table class="rs-table"><thead><tr><th>HS</th><th>품목</th><th>구분</th><th class="n">금액(달러)</th><th class="n">중량(kg)</th></tr></thead><tbody>${singles}</tbody></table></div>
@@ -224,7 +224,7 @@
       <div class="tp-row"><label>기준 구간<select class="search" data-tp-field="period">${periods.map(([m, s]) => option(m + s, L.spanLabel(m, s, true), form.month + form.span)).join('')}</select></label>
         <label>구분<select class="search" data-tp-field="flow">${option('exp', '수출', form.flow)}${option('imp', '수입', form.flow)}</select></label>
         <label>금액 단위<select class="search" data-tp-field="unit">${option('auto', '표에서 읽기', form.unit)}${option('1', '달러', form.unit)}${option('1000', '천 달러', form.unit)}${option('1000000', '백만 달러', form.unit)}</select></label>
-        <label>품목코드가 없는 표<select class="search" data-tp-field="hs">${option('', '해당 없음', form.hs)}${(trade.items || []).map(i => option(i.hs, `${i.label} ${i.hs}`, form.hs)).join('')}</select></label>
+        <label>품목코드가 없는 표<select class="search" data-tp-field="hs">${option('', '해당 없음', form.hs)}${L.trackedCodes(trade.items).map(i => option(i.hs, `${i.label} ${i.hs}`, form.hs)).join('')}</select></label>
         <label>국가 전체 검색결과(건)<input type="number" class="search" placeholder="국가별 원표만 입력" data-tp-field="worldCount" min="1" step="1" value="${esc(form.worldCount)}"></label></div>
       <p class="tp-msg">국가별 원표는 TRASS에서 ‘국가 전체’로 조회한 뒤 검색결과 건수를 입력하고 순번부터 중량까지 모든 행을 한 표로 넣어 주세요. 품목별 합계표는 건수를 비워 둡니다.</p>
       <div class="tp-inputs"><label class="tp-drop" tabindex="0"><input type="file" multiple accept=".xls,.xlsx,.csv,.txt,.html,.htm" hidden><b>XLSX·CSV 파일 고르기</b><span>${form.sources.length ? esc(form.sources.map(s => s.name).join(', ')) : '여러 개를 한 번에 골라도 되고, 여기로 끌어다 놓아도 됩니다'}</span></label>
