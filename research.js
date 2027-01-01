@@ -50,7 +50,14 @@
     try {
       const response = await fetch(FILES[key], {cache: 'no-store'});
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      cache[key] = {data: await response.json(), at: Date.now(), error: null};
+      let data = await response.json();
+      // 관세청 연결이 지연돼도 신규 품목의 잠정치 조회와 관리자 입력은 가능해야 한다.
+      if (key === 'trade' && Array.isArray(data?.items)) {
+        const catalog = await fetch('trade_pipeline/items.json', {cache:'no-store', signal:AbortSignal.timeout(4000)})
+          .then(r => r.ok ? r.json() : null).catch(() => null);
+        if (Array.isArray(catalog?.items)) data = L.withTradeCatalog(data, catalog.items);
+      }
+      cache[key] = {data, at: Date.now(), error: null};
     } catch (error) {
       cache[key] = {data: hit ? hit.data : null, at: Date.now(), error: error.message};
     }

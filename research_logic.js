@@ -64,6 +64,13 @@
     return Math.abs(million) >= 100 ? (million / 100).toFixed(2) + '억$' : million.toFixed(1) + '백만$';
   }
   // 품목 시계열(금액 USD·중량 kg) → 최신 관측월 지표. flow: 'exp' | 'imp'
+  function withTradeCatalog(data, catalog) {
+    const known = new Set(data.items.map(i => i.id));
+    const added = catalog.filter(i => i?.id && i.hs && !known.has(i.id));
+    if (!added.length) return data;
+    const blank = added.map(i => ({...i, months:[], exp:[], imp:[], exp_wgt:[], imp_wgt:[]}));
+    return {...data, items: [...data.items, ...blank]};
+  }
   function tradeMetrics(item, flow) {
     const amount = (item && item[flow]) || [], weight = (item && item[flow + '_wgt']) || [], months = (item && item.months) || [];
     const last = lastValid(amount);
@@ -284,7 +291,7 @@
   return {
     isNumber, signed, direction, formatDate, shortDate, capLabel,
     lastValid, previousValid, movingAverage, tail, periodReturn,
-    pctChange, formatMonth, usdLabel, tradeMetrics, yoySeries, unitSeries, sortBy,
+    pctChange, formatMonth, usdLabel, withTradeCatalog, tradeMetrics, yoySeries, unitSeries, sortBy,
     prelimSpanLabel, prelimPick, prelimRows, prelimExcluding, prelimSeries, nationMetrics, countryBreakdown,
     tileWeight, treemap, heatColor, heatmapRows, moveCounts, marketLabel, marketCounts, marketRows,
     marketReading, leaderScore, etfCandidates, etfLeaders, etfRebounds, quoteFromYahoo,

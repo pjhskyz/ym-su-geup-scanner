@@ -612,7 +612,8 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
         destination = item.get("destination")
         if before and before.get("destination") != destination:
             before = None
-        has_history = bool(before and any(v is not None for v in before.get("exp") or []))
+        has_history = bool(before and not before.get("history_pending")
+                           and any(v is not None for v in before.get("exp") or []))
         start = month_add(end, -(REFRESH_MONTHS - 1)) if has_history else months[0]
         fresh, failed = {}, None
         periods = chunks(start, end)
@@ -639,6 +640,9 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
             errors.append({"id": item["id"], "hs": item["hs"], "error": scrub(failed, key)})
         series = merge_series(before, fresh, months)
         entry = {"id": item["id"], "label": item["label"], "hs": item["hs"], "stocks": item.get("stocks") or [], **series}
+        # 신규 품목의 첫 수집이 일부만 성공하면 다음 회차에도 과거 구간을 마저 받는다.
+        if failed and not has_history:
+            entry["history_pending"] = True
         if destination:
             entry["destination"] = destination
             out_items.append(entry)

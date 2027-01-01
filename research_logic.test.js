@@ -245,3 +245,14 @@ test('히트맵 시장 전환: 시장 칸이 없는 예전 자료는 전환할 �
   assert.deepEqual(L.marketCounts([]), {KOSPI: 0, KOSDAQ: 0, unknown: 0, available: false});
   assert.deepEqual(L.marketCounts(undefined), {KOSPI: 0, KOSDAQ: 0, unknown: 0, available: false});
 });
+
+test('관세청 수집 대기 품목도 검색 가능하고 기존 자료와 결측을 보존한다', () => {
+  const old = {items:[{id:'makeup',hs:'3304992000',exp:[20]}]};
+  const next = L.withTradeCatalog(old,[{id:'makeup',hs:'3304992000'}, {id:'color_us',hs:'3304101000+3304992000+3304109000+3304209000',destination:'US'}]);
+  assert.equal(next.items.length,2);
+  assert.equal(next.items[0].exp[0],20);
+  assert.equal(next.items[1].destination,'US');
+  assert.equal(L.tradeMetrics(next.items[1],'exp'),null);
+  assert.equal(L.withTradeCatalog(next,next.items),next);
+  assert.equal(old.items.length,1);
+});
