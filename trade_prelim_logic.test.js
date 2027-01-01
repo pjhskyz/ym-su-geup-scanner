@@ -289,3 +289,34 @@ test('새해 첫날은 작년 12월 전체이며 다음 구간 전까지 월 확
   assert.equal(L.timeline({hs:'190230',months:[]},data,'imp').confirmed,false);
   assert.equal(L.timeline({hs:'190230',months:['202612'],imp:[1020]},data,'imp').confirmed,true);
 });
+
+test('미국향 색조 4개 전용 키: 세계 합계와 분리하고 같은 구간의 완전한 자료만 표시', () => {
+  const items = JSON.parse(fs.readFileSync(__dirname+'/trade_pipeline/items.json','utf8')).items;
+  const item = items.find(i=>i.id==='color_us');
+  assert.equal(item.destination,'US');
+  assert.deepEqual(L.hsParts(item.hs), L.US_COLOR);
+  const tracked = L.trackedCodes(items).map(i=>i.hs);
+  for (const hs of ['3304992000','3304999000','8543702020','3002491000','2934999000','8541430000'])
+    assert.equal(tracked.filter(k=>k===hs).length,1);
+  assert.ok(!tracked.includes('3304101000'));
+  const header = L.usHeader.split('\t');
+  const grid = [header,...L.US_COLOR.map((h,i)=>[h,'US',String(i+10),'1.25'])];
+  const r = L.readTable(grid,opts());
+  assert.deepEqual(r.errors,[]);
+  assert.equal(r.entries.length,4);
+  for (const bad of [[...grid,grid[1]],[header,[grid[1][0],'CN','200','1']],[header,['330410','US','12','1']],[header,[grid[1][0],'US','','1']]])
+    assert.equal(L.readTable(bad,opts()).entries.length,0);
+  assert.equal(L.readTable(grid,opts({flow:'imp'})).entries.length,0);
+  assert.ok(L.refuse([{...r.entries[0],hs:'US:1902301010'}],NOW));
+  assert.ok(L.refuse([{...r.entries[0],flow:'imp'}],NOW));
+  const world = {...r.entries[1],hs:'3304992000',amount:500};
+  const store = es => L.combined(null,L.merge(null,[world,...es],'2026-12-26'),NOW);
+  for (const e of r.entries) {
+    const partial=store(r.entries.map(x=>x===e?{...x,span:'d10'}:x));
+    assert.equal(L.timeline(item,partial,'exp'),null);
+  }
+  const db=store(r.entries), us=L.timeline(item,db,'exp');
+  assert.deepEqual([us.amount,us.weight,us.source.member],[46,5,true]);
+  assert.equal(L.timeline({hs:'3304992000'},db,'exp').amount,500);
+  assert.equal(L.timeline(item,db,'imp'),null);
+});

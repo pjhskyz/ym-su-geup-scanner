@@ -173,6 +173,25 @@
     return reason ? fail(reason) : {entries, notes: ['국가 전체 ' + count + '행 검산 완료 · 품목별 달러 및 kg 합계만 저장합니다.'], errors: [], dropped: 0};
   }
 
+  // 미국향은 같은 HS의 세계 수출과 별도 키로 보관한다. 다른 국가는 이 전용 입력을 받지 않는다.
+  const US_COLOR = ['3304101000','3304992000','3304109000','3304209000'];
+  const itemKey = item => item?.destination
+    ? hsParts(item.hs).map(h => item.destination + ':' + h).join('+') : item?.hs;
+  const usHeader = '품목코드\t목적국\t수출금액(달러)\t수출중량(kg)';
+  function readUS(grid, o, fail) {
+    if (o.flow !== 'exp' || o.worldCount || !['auto', 1].includes(o.unit) || grid[0].join('\t') !== usHeader || grid.length < 2)
+      return fail('미국향 색조화장품은 수출 · 달러 · 목적국 US 전용 표를 사용하세요.');
+    const entries = [];
+    for (const row of grid.slice(1)) {
+      const [hs, country, amount, weight] = row;
+      if (row.length !== 4 || !US_COLOR.includes(hs) || country !== 'US' || !/^\d+$/.test(amount) || !/^\d+(?:\.\d{1,2})?$/.test(weight))
+        return fail('미국향 색조화장품의 10자리 코드, US, 달러, kg를 확인하세요.');
+      entries.push({hs: 'US:' + hs, name:'색조화장품(미국)', month:o.month, span:o.span, flow:'exp', amount:Number(amount), weight:Number(weight)});
+    }
+    const error = refuse(entries, o.now);
+    return error ? fail(error) : {entries, notes:['미국향 전용 · 세계 합계와 별도 저장'], errors:[], dropped:0};
+  }
+
   // rows: 표의 칸(2차원 배열). o: {month, span, flow, unit('auto'|1|1000|1e6), hs(표에 품목코드가 없을 때), codes(추적 품목의 HS 목록), now}
   // 돌려주는 값: {entries, notes, errors, dropped}
   function readTable(rows, o) {
@@ -182,6 +201,7 @@
     const width = grid.reduce((max, row) => Math.max(max, row.length), 0);
     if (!grid.length || !width) return fail('표가 비어 있습니다.');
     if (!isMonth(o.month) || !SPANS.includes(o.span)) return fail('기준 구간을 골라 주세요.');
+    if (grid[0].join('\t') === usHeader || grid.some(row => row[1] === 'US' && US_COLOR.includes(row[0]))) return readUS(grid, o, fail);
     if (o.worldCount) return readWorldTable(grid, o);
     const year = o.month.slice(0, 4);
     if (grid.some(row => text(row[0]) === '순번' && text(row[3]) === '국가명' && text(row[5]).includes('원화'))) {
@@ -316,7 +336,8 @@
     if (entries.length > MAX_ENTRIES) return `한 번에 ${MAX_ENTRIES.toLocaleString('ko-KR')}칸까지만 저장할 수 있습니다.`;
     const seen = new Set();
     for (const e of entries) {
-      if (!e || typeof e.hs !== 'string' || typeof e.month !== 'string' || !/^\d{2,10}$/.test(e.hs) || !FLOWS.includes(e.flow) || !isMonth(e.month) || !SPANS.includes(e.span)) return '품목코드·구간 형식이 맞지 않는 값이 있습니다.';
+      const us = e?.flow === 'exp' && US_COLOR.some(h => e.hs === 'US:' + h);
+      if (!e || typeof e.hs !== 'string' || typeof e.month !== 'string' || (!us && !/^\d{2,10}$/.test(e.hs)) || !FLOWS.includes(e.flow) || !isMonth(e.month) || !SPANS.includes(e.span)) return '품목코드·구간 형식이 맞지 않는 값이 있습니다.';
       const key = [e.hs, e.month, e.span, e.flow].join('|');
       if (seen.has(key)) return '중복된 품목과 구간이 있습니다.';
       seen.add(key);
@@ -353,6 +374,7 @@
       if (!src?.label || !/^https:\/\/[a-z0-9.-]+\/[^\s"<>]*$/i.test(src.url) || typeof e.hs !== 'string') continue;
       // 합산 총액만 공개된 통계는 품목의 코드 묶음을 그대로 hs 에 적는다.
       const parts = hsParts(e.hs);
+      if (e.hs.includes(':') || e.destination) continue;
       if (refuse((parts.length > 1 ? parts : [e.hs === 'TOTAL' ? '00' : e.hs]).map(hs => ({...e, hs})), now)) continue;
       put(e.hs, e.name, e.flow, e.month, e.span, e.amount, e.weight, {label: src.label, url: src.url, rounded: !!e.rounded});
     }
@@ -395,6 +417,7 @@
   }
   // 조회할 HS 코드 목록. 합산 품목은 구성 코드로 풀고, 같은 코드는 한 번만 센다.
   function trackedCodes(items) {
+    items = (items || []).filter(item => !item.destination);
     const out = new Map();
     for (const {hs, label} of items || []) if (hsParts(hs).length < 2) out.set(hs, {hs, label});
     for (const {hs, label} of items || []) for (const part of hsParts(hs)) if (!out.has(part)) out.set(part, {hs: part, label: label + ' 구성'});
@@ -419,7 +442,7 @@
 
   // 기간 비교는 같은 HS·방향·구간에서만 한다. 월 전체에만 확정치를 비교 기준으로 허용한다.
   function timeline(item, store, flow, wanted = 'auto') {
-    const data = series(store, item?.hs, flow);
+    const data = series(store, itemKey(item), flow);
     if (!data) return null;
     const get = (m, s) => data[m]?.[s];
     const known = m => item[flow]?.[(item.months || []).indexOf(m)];
@@ -477,11 +500,11 @@
   // 올리기 전 대조: 지난달까지의 월 전체 값을 관세청 확정치와 비교한다. ok 는 ±1% 이내.
   function compare(entries, items) {
     return entries.map(e => {
-      const item = (items || []).find(i => i.hs === e.hs), i = item && e.span === 'm' ? item.months.indexOf(e.month) : -1, base = i >= 0 ? (item[e.flow] || [])[i] : null;
+      const item = (items || []).find(i => itemKey(i) === e.hs), i = item && e.span === 'm' ? item.months.indexOf(e.month) : -1, base = i >= 0 ? (item[e.flow] || [])[i] : null;
       const diff = pct(e.amount, base);
       return {...e, confirmed: isNumber(base) ? base : null, diff, ok: diff === null ? null : Math.abs(diff) <= 1};
     });
   }
 
-  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, hsParts, series, missingParts, trackedCodes, coverage, timeline, withTotals, compare};
+  return {SPANS, FLOWS, workdays, monthAdd, isMonth, latestDue, isPublished, spanLabel, toHs, toMonth, toSpan, toNumber, readTable, splitText, emptyStore, refuse, merge, combined, hsParts, series, missingParts, trackedCodes, coverage, timeline, withTotals, compare, itemKey, US_COLOR, usHeader};
 });

@@ -393,6 +393,7 @@
     lineChart('rsPrelimYoy', labels, [{label: '전년 동기 대비', data: series.yoy, borderColor: COLORS.up}], {decimals: 1, suffix: '%', baseline: 0, baselineLabel: '0'});
   }
 
+  const flowItems = trade => (trade.items || []).filter(i => !i.destination || state.trade.flow === 'exp');
   const itemPrelim = item => P?.timeline && TP?.data ? P.timeline(item, TP.data, state.trade.flow, period()) : null;
   function prelimAmount(v, rounded) {
     if (!L.isNumber(v)) return '—';
@@ -401,7 +402,7 @@
   }
   function contextGroups(item) {
     const trade = cache.trade?.data, flow = state.trade.flow;
-    if (!trade || !TP?.data) return '';
+    if (item.destination || !trade || !TP?.data) return '';
     const refs = [];
     const groupName = ({memory:'반도체', logic_ic:'반도체', semi_equip:'반도체 제조용장비', car:'승용차', ship:'선박', petroleum:'석유제품'})[item.id];
     if (groupName) {
@@ -417,7 +418,7 @@
     return refs.length ? `<div class="tp-refs"><strong>참고 · 집계 범위가 다른 관련 통계</strong>${refs.map(x=>`<div>${x}</div>`).join('')}</div>` : '';
   }
   function releaseHistory(item) {
-    const flow = state.trade.flow, data = P.series(TP?.data, item.hs, flow) || {};
+    const flow = state.trade.flow, data = P.series(TP?.data, P.itemKey(item), flow) || {};
     const months = Object.keys(data).filter(P.isMonth).sort().reverse().slice(0,12);
     if (months.length < 2) return '';
     const rows = months.map(month => {
@@ -443,7 +444,7 @@
   function prelimBlock(item) {
     if (!P || !TP) return '';
     const p = itemPrelim(item), due = P.latestDue(Date.now()), refs = contextGroups(item) + releaseHistory(item);
-    const at = period() === 'auto' ? due : {month: due.month, span: period()}, lacking = TP.data ? P.missingParts(TP.data, item.hs, state.trade.flow, at.month, at.span) : [];
+    const at = period() === 'auto' ? due : {month: due.month, span: period()}, lacking = TP.data ? P.missingParts(TP.data, P.itemKey(item), state.trade.flow, at.month, at.span) : [];
     const info = (TP.error ? `<small class="rs-warn">${esc(TP.error)}</small>` : '')
       + (lacking.length && P.isPublished(at.month, at.span, Date.now()) ? `<small>${P.spanLabel(at.month, at.span)} 합산 대기 · 미확인 코드 ${lacking.map(esc).join(', ')}</small>` : '');
     if (!p) {
@@ -466,7 +467,7 @@
   // 품목별
   function tradeRows(trade) {
     const t = state.trade, query = t.query.trim().toLowerCase();
-    const rows = (trade.items || []).map(item => ({item, m: L.tradeMetrics(item, t.flow), p: itemPrelim(item)})).filter(r => !query || r.item.label.toLowerCase().includes(query) || r.item.hs.includes(query) || (r.item.stocks || []).some(s => s.name.toLowerCase().includes(query) || s.code.includes(query)));
+    const rows = flowItems(trade).map(item => ({item, m: L.tradeMetrics(item, t.flow), p: itemPrelim(item)})).filter(r => !query || r.item.label.toLowerCase().replace(/\s/g,'').includes(query.replace(/\s/g,'')) || r.item.hs.includes(query) || (r.item.stocks || []).some(s => s.name.toLowerCase().includes(query) || s.code.includes(query)));
     // 검색어와 동일한 품목을 우선 배치한다. '라면'과 '기타 파스타·면류(라면 포함)'을 구분한다.
     const exact = rows.find(r => r.item.hs === query || r.item.label.toLowerCase() === query);
     if (exact && !t.selected) t.selected = exact.item.id;
@@ -495,6 +496,7 @@
     paintTradeDetail(trade);
   }
   function countryBlock(item) {
+    if (item.destination) return '';
     const b = L.countryBreakdown(item.countries, state.trade.flow), name = flowName();
     if (!b) return `<h3 class="rs-sub">국가별 ${name}</h3>${missing(item.countries ? `이 품목의 국가별 ${name} 실적이 없습니다.` : '국가별 실적을 아직 받지 못했습니다. 다음 수집 뒤에 표시됩니다.')}`;
     const line = (r, cls = '') => `<tr class="${cls}"><td>${esc(r.name)}${r.code.length === 2 ? ` <small class="rs-dim">${esc(r.code)}</small>` : ''}</td><td class="n">${L.usdLabel(r.m && r.m.amount)}</td><td class="n">${L.isNumber(r.share) ? num(r.share, 1) + '%' : '—'}</td><td class="n">${pct(r.m && r.m.yoy, 1)}</td><td class="n">${L.usdLabel(r.m && r.m.sum12)}</td><td class="n">${pct(r.m && r.m.sum12Yoy, 1)}</td></tr>`;
@@ -510,6 +512,7 @@
     if (!item) { box.innerHTML = missing('품목을 선택하세요.'); return; }
     const m = L.tradeMetrics(item, t.flow), name = flowName();
     box.innerHTML = `<div class="rs-panel-head"><div><h2>${esc(item.label)} · ${name}</h2><p>HS ${hsText(item.hs)} · ${m ? '확정 ' + L.formatMonth(m.month) + ' 기준' : '관측값 없음'}</p></div><div class="rs-tools">${(item.stocks || []).map(s => `<button class="btn" data-code="${esc(s.code)}">${esc(s.name)} 상세 →</button>`).join('')}</div></div>
+      ${item.destination ? '<p class="rs-note">한국 → 미국 수출 · 립스틱, 기타 색조화장품, 립밤·틴트, 기타 눈화장품 4개 코드의 같은 기간 실적이 모두 있을 때 합산합니다.</p>' : ''}
       ${prelimBlock(item)}
       ${P && TP ? `<h3 class="rs-sub">월 확정치 · ${m ? L.formatMonth(m.month) : '—'}</h3>` : ''}<div class="rs-stats"><div><span>최근월 금액</span><b>${L.usdLabel(m && m.amount)}</b><small>YoY ${L.signed(m && m.yoy, 1)} · MoM ${L.signed(m && m.mom, 1)}</small></div><div><span>12개월 누적</span><b>${L.usdLabel(m && m.sum12)}</b><small>전년 같은 기간 대비 ${L.signed(m && m.sum12Yoy, 1)}</small></div><div><span>단가(금액 ÷ 중량)</span><b>${m && L.isNumber(m.unit) ? num(m.unit, 2) + ' $/kg' : '—'}</b><small>YoY ${L.signed(m && m.unitYoy, 1)}</small></div></div>
       <div class="rs-grid rs-g3">${chartCard('rsTradeAmount', '월별 금액', '백만 달러')}${chartCard('rsTradeYoy', '전년 동월 대비', '%')}${chartCard('rsTradeUnit', '단가', '달러/kg')}</div>
@@ -635,17 +638,17 @@
   function paintPrelimStatus(trade) {
     const chip = document.getElementById('rsPrelimChip'), button = document.getElementById('rsPrelimUpload');
     if (!chip || !button) return;
-    const found = (trade.items || []).map(itemPrelim).filter(p=>p && !p.confirmed), latest = found.map(p => p.month + P.SPANS.indexOf(p.span)).sort().pop();
+    const found = flowItems(trade).map(itemPrelim).filter(p=>p && !p.confirmed), latest = found.map(p => p.month + P.SPANS.indexOf(p.span)).sort().pop();
     chip.hidden = !found.length; button.hidden = !TP.canEdit();
     if (latest) {
       const month = latest.slice(0, 6), span = P.SPANS[Number(latest.slice(6))];
       const rows = found.filter(p => p.month === month && p.span === span), member = rows.filter(p => p.source?.member).length;
-      chip.textContent = `${flowName()} 잠정 ${P.spanLabel(month, span)} · ${rows.length}/${trade.items.length}개 · ${member ? 'TRASS ' + member + '개' : '공개 자료'}`;
+      chip.textContent = `${flowName()} 잠정 ${P.spanLabel(month, span)} · ${rows.length}/${flowItems(trade).length}개 · ${member ? 'TRASS ' + member + '개' : '공개 자료'}`;
     }
   }
   function tradeDigest(trade) {
     if (!trade || !(trade.items || []).length) return pendingCard('수출입 모니터', '품목별 수출입 금액과 전년 대비 증감은 관세청 통계 인증키를 등록한 뒤 표시됩니다.', 'trade');
-    const top = L.sortBy(trade.items.map(item => ({item, m: L.tradeMetrics(item, 'exp')})).filter(r => r.m && L.isNumber(r.m.yoy)), r => r.m.yoy, -1).slice(0, 5);
+    const top = L.sortBy(trade.items.filter(i=>!i.destination).map(item => ({item, m: L.tradeMetrics(item, 'exp')})).filter(r => r.m && L.isNumber(r.m.yoy)), r => r.m.yoy, -1).slice(0, 5);
     const pick = L.prelimPick(trade.prelim, null), total = pick && L.prelimRows(trade.prelim, 'item', pick)[0];
     const headline = total && L.isNumber(total.amount) ? `<div class="rs-stats"><div><span>수출 잠정치 · ${L.formatMonth(pick.month)} ${L.prelimSpanLabel(pick.span)}</span><b>${L.usdLabel(total.amount)}</b><small>전년 동기 대비 ${L.signed(total.yoy, 1)} · 전월 동기 대비 ${L.signed(total.mom, 1)}</small></div></div>` : '';
     return panel('수출입 모니터', `수출 전년 동월 대비 상위 · 확정 ${L.formatMonth(trade.latest_month)}`, headline + (top.length ? `<ol class="rs-rank">${top.map((r, i) => `<li><i>${i + 1}</i><div><b>${esc(r.item.label)}</b><small>${L.formatMonth(r.m.month)} · ${L.usdLabel(r.m.amount)} · ${(r.item.stocks || []).map(s => esc(s.name)).join(', ')}</small></div><em class="rs-${L.direction(r.m.yoy)}">${L.signed(r.m.yoy, 1)}</em></li>`).join('')}</ol>` : missing('전년 동월과 비교할 수 있는 품목이 없습니다.')), '<button class="rs-link" data-rs-go="trade">수출입 분석 →</button>');

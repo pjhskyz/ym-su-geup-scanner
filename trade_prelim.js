@@ -177,11 +177,22 @@
     if (found.size > changes.length) notes.add(`기존 TRASS 저장값과 같은 ${found.size - changes.length}건은 그대로 유지합니다.`);
     const rows = L.compare(changes, items), get = (e, span) => { const hit = found.get([e.hs, e.flow, e.month, span].join('|')); if (hit) return hit.amount; const kept = (((codes[e.hs] || {})[e.flow] || {})[e.month] || {})[span]; return kept ? kept[0] : null; };
     rows.forEach(e => { const smaller = L.SPANS.slice(0, L.SPANS.indexOf(e.span)).map(s => get(e, s)).filter(R.isNumber); e.shrunk = smaller.some(v => v > e.amount); });
+    if (rows.some(e => e.hs.startsWith('US:'))) {
+      if (rows.some(e => !e.hs.startsWith('US:'))) errors.push('미국향과 전 세계 자료를 따로 저장하세요.');
+      if (rows.some(e => e.shrunk)) errors.push('미국향 수출 누계가 감소했습니다. 구간과 금액을 다시 확인하세요.');
+    }
     form.result = {rows, errors, notes: [...notes]};
   }
-  const labelOf = hs => { const codes = L.trackedCodes(trade.items), item = codes.find(i => hs === i.hs) || codes.find(i => hs.startsWith(i.hs)); return item ? item.label : '—'; };
+  const labelOf = hs => { if (hs.startsWith('US:')) return '색조화장품(미국)'; const codes = L.trackedCodes(trade.items), item = codes.find(i => hs === i.hs) || codes.find(i => hs.startsWith(i.hs)); return item ? item.label : '—'; };
 
   const precise = value => R.isNumber(value) ? value.toLocaleString('ko-KR', {maximumFractionDigits: 4}) : '—';
+  function usTargets() {
+    if (form.flow !== 'exp' || !trade.items.some(i => i.destination === 'US')) return '';
+    const missing = L.US_COLOR.filter(hs => !cache.data.codes['US:' + hs]?.exp?.[form.month]?.[form.span]?.[2]?.member);
+    return `<div class="tp-codes"><h3 class="rs-sub">색조화장품(미국) · 수출 · TRASS ${L.US_COLOR.length-missing.length}/${L.US_COLOR.length}개</h3>
+      ${missing.length ? `<p class="tp-msg">미확인 HS ${missing.join(', ')} · 미국향만 별도 입력하세요. 목적국은 US, 단위는 달러와 kg입니다.</p>
+        <button type="button" class="rs-link" data-tp-copy="${esc(L.usHeader)}">미국향 표 머리글 복사</button>` : ''}</div>`;
+  }
   function targets() {
     const {month, span, flow} = form, items = trade.items || [];
     const {status, groups, done, publicOnly} = L.coverage(items, cache.data, flow, month, span);
@@ -220,7 +231,7 @@
     const option = (value, label, now) => `<option value="${esc(value)}"${String(value) === String(now) ? ' selected' : ''}>${esc(label)}</option>`;
     box.innerHTML = `<div class="rs-panel-head"><div><h2>TRASS 잠정치 올리기</h2><p>TRASS 잠정치조회에서 받은 XLSX·CSV 파일을 넣거나 표를 복사해 붙여넣으면 품목별로 나눠 담습니다. 저장한 자료는 로그인한 회원에게만 보입니다.</p></div><div class="rs-tools">${log ? `<span class="rs-dim tp-last">마지막 저장 ${esc(new Date(log.at).toLocaleString('ko-KR', {timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}))} · ${log.values}칸</span><button type="button" class="btn" data-tp="undo"${form.busy ? ' disabled' : ''}>직전 저장 되돌리기</button>` : ''}<button type="button" class="btn" data-tp="close">닫기</button></div></div>
       ${form.message ? `<p class="tp-msg ${form.message.bad ? 'bad' : 'good'}" role="status">${esc(form.message.text)}</p>` : ''}
-      ${targets()}
+      ${targets()}${usTargets()}
       <div class="tp-row"><label>기준 구간<select class="search" data-tp-field="period">${periods.map(([m, s]) => option(m + s, L.spanLabel(m, s, true), form.month + form.span)).join('')}</select></label>
         <label>구분<select class="search" data-tp-field="flow">${option('exp', '수출', form.flow)}${option('imp', '수입', form.flow)}</select></label>
         <label>금액 단위<select class="search" data-tp-field="unit">${option('auto', '표에서 읽기', form.unit)}${option('1', '달러', form.unit)}${option('1000', '천 달러', form.unit)}${option('1000000', '백만 달러', form.unit)}</select></label>

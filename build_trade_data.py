@@ -464,6 +464,25 @@ def build_nations(previous: dict | None, key: str, end: str, now: dt.datetime, r
             "countries": len(table), "rows": out}, []
 
 
+def destination_exports(rows: list, hs: str, country: str) -> dict:
+    """목적국·10자리 HS가 일치하는 월별 수출만 반환한다. 누락은 0으로 간주하지 않는다."""
+    result = {}
+    for row in rows:
+        month = period_month(row.get("year"))
+        if not month or (row.get("statCd") or "").strip().upper() != country:
+            continue
+        if re.sub(r"\D", "", row.get("hsCd") or "") != hs:
+            continue
+        if month in result:
+            raise ValueError(f"{country} {hs} {month} 수출 중복")
+        result[month] = {}
+        for field in ("exp", "exp_wgt"):
+            value = to_number(row.get(XML_FIELDS[field]))
+            if value is not None and 0 <= value < float("inf"):
+                result[month][field] = value
+    return result
+
+
 def build_item_countries(item: dict, key: str, end: str, now: dt.datetime, rows_of) -> dict:
     """한 품목의 국가별 분해: 전체 합과 수출·수입 각각 상위 국가의 월별 금액. 실패하면 ValueError."""
     months = month_range(month_add(end, -(COUNTRY_MONTHS - 1)), end)
@@ -590,23 +609,40 @@ def build(items: list, previous: dict | None, key: str, now: dt.datetime, fetche
     out_items, errors = [], []
     for item in items:
         before = old.get(item["id"]) if old.get(item["id"], {}).get("hs") == item["hs"] else None
+        destination = item.get("destination")
+        if before and before.get("destination") != destination:
+            before = None
         has_history = bool(before and any(v is not None for v in before.get("exp") or []))
         start = month_add(end, -(REFRESH_MONTHS - 1)) if has_history else months[0]
         fresh, failed = {}, None
-        for chunk_start, chunk_end in chunks(start, end):
+        periods = chunks(start, end)
+        if destination:
+            periods.reverse()  # 새 목적국은 최근 실적부터 확보한다.
+        for chunk_start, chunk_end in periods:
             try:
                 got = []
                 for hs in hs_parts(item["hs"]):   # 여러 코드를 더한 품목은 코드마다 따로 받는다
                     check_budget()
-                    got.append(fetcher(key, hs, chunk_start, chunk_end))
+                    if destination:
+                        rows = rows_of("item_countries", ITEM_COUNTRY_URL,
+                                       {"strtYymm": chunk_start, "endYymm": chunk_end, "hsSgn": hs})
+                        got.append(destination_exports(rows, hs, destination))
+                    else:
+                        got.append(fetcher(key, hs, chunk_start, chunk_end))
                 fresh.update(sum_months(got))
             except Exception as error:   # 한 품목의 예기치 않은 오류가 나머지 품목과 저장까지 막지 않게 한다
                 failed = describe(error)
                 break
+        if destination and not failed and not any(row.get("exp") is not None for row in fresh.values()):
+            failed = f"{destination} 수출 합산 대기 · 구성 코드 실적 미확인"
         if failed:
             errors.append({"id": item["id"], "hs": item["hs"], "error": scrub(failed, key)})
         series = merge_series(before, fresh, months)
         entry = {"id": item["id"], "label": item["label"], "hs": item["hs"], "stocks": item.get("stocks") or [], **series}
+        if destination:
+            entry["destination"] = destination
+            out_items.append(entry)
+            continue
         countries = (before or {}).get("countries")
         # 월별 실적이 실패한 품목이나, 국가 분해가 연달아 실패한 뒤에는 이번 수집에서 더 시도하지 않는다
         # (재시도 대기가 쌓여 작업 제한 시간을 넘기지 않게). 그 품목은 직전 국가 분해를 유지한다.

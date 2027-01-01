@@ -557,6 +557,32 @@ class TradeDataTest(unittest.TestCase):
         self.assertEqual([e["hs"] for e in kept["errors"]], ["1111+2222"])
         self.assertEqual((kept["items"][0]["exp"][-3], kept["items"][0]["exp"][-1]), (130.0, None), "실패하면 직전 합산값을 유지한다")
 
+    def test_us_color_only_counts_complete_destination_exports(self):
+        items = json.loads(Path(T.__file__).with_name("trade_pipeline").joinpath("items.json").read_text(encoding="utf-8"))["items"]
+        item = next(i for i in items if i["id"] == "color_us")
+        codes = ["3304101000", "3304992000", "3304109000", "3304209000"]
+        self.assertEqual(T.hs_parts(item["hs"]), codes)
+        def rows(url, key, params):
+            if url != T.ITEM_COUNTRY_URL or not params["strtYymm"] <= "202611" <= params["endYymm"]:
+                return []
+            hs = params["hsSgn"]
+            us = dict(nation_row("202611", "US", "미국", 10, 999), hsCd=hs, expWgt=2)
+            return [us, dict(us,statCd="CN"), dict(us,hsCd="3304")] + (
+                [] if hs == codes[-1] else [dict(us,year="202610")])
+        now = dt.datetime(2027, 1, 1, 14, tzinfo=T.KST)
+        world = mock.Mock(side_effect=AssertionError("unexpected world query"))
+        out = T.build([item], None, "test", now, world, rows)
+        world.assert_not_called()
+        got = out["items"][0]
+        self.assertEqual(got["destination"], "US")
+        self.assertEqual(got["exp"][-2:], [None, 40])
+        self.assertEqual(got["exp_wgt"][-1], 8)
+        self.assertIsNone(got["imp"][-1])
+        self.assertNotIn("countries", got)
+        row = dict(nation_row("202611", "US", "미국", 10, 0), hsCd=codes[0])
+        with self.assertRaises(ValueError):
+            T.destination_exports([row, row], codes[0], "US")
+
     def test_tracked_items_file_is_valid(self):
         items = json.loads((Path(T.__file__).parent / "trade_pipeline/items.json").read_text(encoding="utf-8"))["items"]
         self.assertEqual(len({item["id"] for item in items}), len(items))
